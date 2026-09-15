@@ -1,0 +1,269 @@
+# Decision support
+
+## 1. What the output actually claims
+
+The system reports, for one free-text description:
+
+- an **indicator count** — how many items of a published screening questionnaire the
+  text positively supported, out of that questionnaire's full maximum;
+- how many items the text **did not address**, stated separately;
+- an **evidence strength band** describing the amount of information found;
+- a **recommended next step**, chosen by documented rules;
+- the **evidence** retrieved, with citations;
+- the **limitations** that apply.
+
+It does not claim a diagnosis, a probability of disease, or a severity. The wording
+used throughout is *symptom indicator*, *evidence*, *possible pattern*, *recommended
+clinical evaluation*.
+
+## 2. The clinical basis
+
+The methodology is an adaptation of the **Michigan Neuropathy Screening Instrument
+(MNSI)** questionnaire.
+
+The MNSI is a real, published, widely used two-part screening tool
+(Feldman et al., *Diabetes Care* 1994): a 15-item self-administered yes/no
+questionnaire about sensation in the legs and feet, plus a lower-extremity
+examination covering inspection, vibration sense and ankle reflexes.
+
+From the University of Michigan scoring instructions:
+
+- most items award **1 point** for the answer indicating abnormality;
+- items 4 (muscle cramps) and 10 (generalised weakness) award **0 points** for either
+  answer — they are recorded but carry no screening weight;
+- items 7 (cannot tell hot from cold water) and 13 (cannot sense feet when walking)
+  are **reverse scored** — the point is awarded for the *inability*;
+- the questionnaire maximum is **13**.
+
+Published cut-points: **≥ 7** originally (Feldman 1994), and **≥ 4** reported as
+improving performance in the DCCT/EDIC type 1 cohort (Herman et al., *Diabet Med*
+2012).
+
+Only the **questionnaire** component can be informed by what a person writes. The
+examination component cannot be, and the instrument's published screening performance
+depends on it. That boundary defines the whole scope of this system.
+
+## 3. Why this is not the MNSI
+
+Stated prominently in the UI, in the API response and here, because it is the central
+methodological caveat.
+
+A validated questionnaire yields a definite yes or no for **every** item, and its
+cut-points were derived on that basis. Spontaneous free text behaves differently: a
+person mentions two or three things and says nothing about the rest. **Silence is not
+a negative answer.**
+
+So a score computed from free text is not the instrument's score and must not be
+compared against its cut-points as though it were. The honest reporting form, which
+this system uses, is:
+
+> `3 / 13 indicators supported` — `3 items addressed` — `10 items not addressed`
+
+with "these are **not** counted as no" rendered directly beside the number.
+
+The band boundaries still reference the published cut-points (4 and 7), but only to
+*order* evidence strength, never to assert that a screening threshold was met.
+
+## 4. How the engine works
+
+`backend/app/decision/engine.py` — a **pure function** `evaluate(entities, ruleset)`.
+No randomness, no model call, no clock, no database read. Identical input always
+gives identical output.
+
+It contains **no clinical content**. Search it for "burning": nothing. It knows how
+to sum points, test a small predicate vocabulary, and pick the highest-priority
+matching rule. Everything clinical comes from
+`knowledge/rules/decision_rules.yaml`.
+
+### Step 1 — Build the clinical picture
+
+Extracted entities are folded into three deliberately separate buckets:
+
+| Bucket | Meaning |
+|---|---|
+| `present` | usable positive evidence (above `min_entity_confidence`, not negated) |
+| `negated` | the user explicitly denied it — counts as **assessed**, scores nothing |
+| `below_threshold` | detected but too weak to score — retained so the UI can explain why a visible mention did not affect the result |
+
+### Step 2 — Fire indicators
+
+Each indicator declares the concepts that constitute positive evidence for it:
+
+```yaml
+- key: burning_pain_legs_feet
+  instrument_item: 2
+  points: 1
+  polarity: positive
+  location_required: true
+  concepts: [symptom.burning]
+```
+
+An indicator fires when at least one of its concepts is present, un-negated, above
+the confidence floor, and — where `location_required` — a qualifying body location
+(`foot`, `leg`, `toe`) was found anywhere in the text.
+
+Two guards are worth calling out:
+
+**`location_required`.** "जलन है" with no body part does not score a limb-specific
+item. The indicator is marked `blocked` with a reason, which the UI displays, rather
+than silently ignored.
+
+**`requires_any_symptom`.** Applies to items whose concept set includes a
+*qualifier* rather than a finding. "worse at night" is meaningless with no symptom to
+qualify; "chalta hoon" ("I walk") is not a report of pain on walking. This guard was
+added after evaluation showed `nange pair chalta hoon` firing
+`legs_hurt_when_walking`.
+
+**No double counting.** Several concepts may map to one item — `symptom.tingling` and
+`symptom.pins_and_needles` both map to instrument item 5 — and the item fires once.
+
+### Step 3 — Score with a visible denominator
+
+```
+indicator_score       = sum of points over fired indicators
+max_assessable_score  = sum of points over all scored indicators (= 13)
+assessed_item_count   = items with positive OR explicit negative evidence
+unassessed_item_count = scored items − assessed_item_count
+```
+
+`max_assessable_score` is the full instrument maximum, not "items we happened to
+assess". Using the latter would inflate the apparent score of a short description.
+
+### Step 4 — Band
+
+| Band | Score | Basis |
+|---|---|---|
+| `insufficient_information` | 0 | no scored indicator supported |
+| `limited` | 1 | |
+| `moderate` | 2–3 | below the revised cut-point |
+| `substantial` | 4–6 | reaches the revised MNSI-Q cut-point (Herman 2012) |
+| `extensive` | ≥ 7 | reaches the original threshold (Feldman 1994) |
+
+### Step 5 — Recommendation
+
+Rules are evaluated in descending priority; the first whose predicates all hold wins.
+
+| Priority | Key | Condition |
+|---|---|---|
+| 100 | `urgent_foot_assessment` | any red flag present |
+| 80 | `clinical_evaluation_indicated` | score ≥ 4 |
+| 70 | `discuss_at_next_review_escalated` | score ≥ 2 **and** an escalating modifier |
+| 60 | `discuss_at_next_review` | score ≥ 1 |
+| 10 | `no_indicators_identified` | always (fallback) |
+
+Red flags outrank every score-based rule: an active foot wound needs attention
+regardless of how many sensory indicators were reported.
+
+The predicate vocabulary is fixed and small: `red_flags_present`,
+`min_indicator_score`, `max_indicator_score`, `min_assessed_items`, `escalated`,
+`always`. **An unknown predicate raises** rather than evaluating false — a typo in
+the ruleset must not silently change clinical behaviour. Asserted by
+`test_unknown_predicate_raises_rather_than_evaluating_false`.
+
+A ruleset with no unconditional fallback also raises, so there is no path where the
+engine returns nothing.
+
+### Step 6 — Modifiers and context
+
+Modifiers annotate the result and may raise recommendation urgency. They **never
+change the score**, so the number shown maps one-to-one onto instrument items.
+Asserted by `test_modifiers_never_change_the_score`.
+
+| Modifier | Condition | Escalates? |
+|---|---|---|
+| `chronic_duration` | duration ≥ 90 days | no |
+| `bilateral_distribution` | bilateral pattern detected | no |
+| `progressive_course` | described as worsening | **yes** |
+| `severe_intensity` | severity concept present | no |
+| `additional_risk_factors` | ≥ 1 vascular/metabolic risk factor | no |
+| `barefoot_exposure` | barefoot walking mentioned | no |
+
+`context_requirements` add interpretive notes. If no diabetes history is stated, a
+limitation is added: the instrument was developed for people with diabetes, so its
+applicability is uncertain.
+
+## 5. Red flags
+
+Detected independently of the score, sourced from NICE NG19 and NIDDK:
+
+| Key | Trigger |
+|---|---|
+| `active_foot_wound` | wound, ulcer, non-healing sore |
+| `possible_foot_infection` | discharge, spreading redness, foul smell, fever |
+| `tissue_necrosis` | blackened skin or tissue |
+| `injury_not_felt` | an injury noticed only afterwards |
+
+Each carries its source URL, shown in the UI.
+
+## 6. Safety wording
+
+The ruleset declares `prohibited_output_phrases` and the disclaimer text, in English
+and Hindi. The disclaimer is read from the **stored ruleset** for each assessment, so
+a historical result always displays the safety wording that applied when it was
+generated.
+
+`standing_limitations` are attached to every assessment:
+
+1. research prototype; does not diagnose; not a validated instrument;
+2. the count comes from free text where most items are unaddressed;
+3. the MNSI examination component cannot be assessed from text at all;
+4. these symptoms also occur in vitamin B12 deficiency, thyroid disease, kidney
+   disease and peripheral artery disease;
+5. up to about half of people with diabetic neuropathy report **no** symptoms, so a
+   low count cannot exclude the condition.
+
+Point 5 is why `no_indicators_identified` explicitly says *"This is not evidence that
+neuropathy is absent"*, asserted by a test.
+
+The frontend reinforces this in presentation: evidence-strength badges use a
+single-hue progression rather than a red/amber/green traffic light, because the score
+is an indicator count and not a danger rating. Red is reserved for genuine red flags.
+Asserted by `evidenceStrengthClasses` tests.
+
+## 7. Measured correctness
+
+`python ml/scripts/evaluate_decision.py --split test --mode both`
+
+Two modes, measuring different things:
+
+**`gold`** — engine run on gold annotated entities. Isolates the engine: does it
+implement the documented item mapping? Errors here are engine bugs, never extraction
+errors.
+
+**`pipeline`** — end-to-end from raw text. Compounds extraction error with engine
+behaviour.
+
+| | test | dev | train |
+|---|---|---|---|
+| gold indicator F1 | **1.000** | **1.000** | 0.973 |
+| gold band accuracy | **1.000** | **1.000** | 0.933 |
+| gold determinism check | PASS | PASS | PASS |
+| pipeline indicator F1 | 0.941 | 0.889 | 0.899 |
+| pipeline band accuracy | 1.000 | 0.923 | 0.822 |
+
+Perfect gold-mode scores on test and dev mean the engine faithfully implements the
+mapping. Expected indicators were written from the instrument specification
+*independently of engine output*, so this is not circular. The three train-split gold
+disagreements are annotation-versus-specification judgement calls, discussed in
+[`EVALUATION.md`](EVALUATION.md).
+
+The determinism check runs the engine twice per example on identical input and
+requires byte-identical output.
+
+## 8. Changing the methodology
+
+1. Edit `knowledge/rules/decision_rules.yaml`.
+2. Bump `version`.
+3. `python scripts/init_knowledge.py`.
+
+The new version is inserted and marked active; the previous row is retained and
+deactivated. Assessments keep a foreign key to the ruleset they used, so old results
+remain interpretable against the methodology that produced them.
+
+Validate before committing:
+
+```bash
+python scripts/init_knowledge.py --check                # parses and validates, no writes
+python ml/scripts/build_dataset.py                      # checks expected_indicators exist
+cd backend && pytest tests/test_decision_engine.py -q   # 30+ engine assertions
+```

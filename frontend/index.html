@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Research prototype: transformer-based clinical symptom understanding and knowledge-integrated decision support for diabetic neuropathy from Hindi and Hinglish free text."
+    />
+    <!--
+      Noto Sans Devanagari is loaded for correct Hindi rendering. Devanagari has
+      complex conjuncts and matra positioning that most default system fonts
+      render poorly or inconsistently across platforms.
+      preconnect first so the font request starts before CSS is parsed.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Title is replaced at runtime from /api/meta so APP_NAME stays authoritative. -->
+    <title>Diabetic Neuropathy Decision Support</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      This application requires JavaScript. It performs live transformer
+      inference against a local API and cannot function as a static page.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

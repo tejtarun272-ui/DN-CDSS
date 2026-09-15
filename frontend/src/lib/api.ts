@@ -1,0 +1,228 @@
+/**
+ * API client.
+ *
+ * Responsibilities kept in one place so no component talks to `fetch` directly:
+ *
+ * - resolve URLs through `apiUrl()` (no hardcoded hosts anywhere);
+ * - enforce a timeout via `AbortSignal`, because a cold transformer load can take
+ *   tens of seconds and a hung request must surface as an error, not a spinner
+ *   that never resolves;
+ * - translate the backend's error envelope into a typed `ApiError` carrying the
+ *   stable `code`, so the UI can branch on `model_unavailable` vs
+ *   `knowledge_base_unavailable` and show a useful message rather than "failed".
+ */
+
+import { apiUrl, config } from './config';
+import type {
+  ApiErrorBody,
+  Assessment,
+  AssessmentSummary,
+  EvaluationIndex,
+  Health,
+  KnowledgeDocumentDetail,
+  KnowledgeDocumentSummary,
+  KnowledgeStatus,
+  Meta,
+  ModelInfo,
+  Page,
+  RulesetDetail,
+  Statistics,
+  TerminologyConcept,
+} from './types';
+
+/** Error thrown for any non-2xx response or transport failure. */
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly technicalMessage?: string;
+  readonly detail?: Record<string, unknown>;
+
+  constructor(
+    message: string,
+    options: {
+      code?: string;
+      status?: number;
+      technicalMessage?: string;
+      detail?: Record<string, unknown>;
+    } = {},
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = options.code ?? 'network_error';
+    this.status = options.status ?? 0;
+    this.technicalMessage = options.technicalMessage;
+    this.detail = options.detail;
+  }
+
+  /** True when the failure is a dependency being down rather than bad input. */
+  get isDependencyFailure(): boolean {
+    return [
+      'model_unavailable',
+      'knowledge_base_unavailable',
+      'decision_rules_unavailable',
+      'database_unavailable',
+    ].includes(this.code);
+  }
+}
+
+function isErrorBody(value: unknown): value is ApiErrorBody {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'error' in value &&
+    typeof (value as { error: unknown }).error === 'object'
+  );
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'DELETE';
+  body?: unknown;
+  /** Overrides the default timeout; assessment uses a longer one. */
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, timeoutMs = config.requestTimeoutMs, signal } = options;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs);
+  // Allow a caller (React Query cancellation, component unmount) to abort too.
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(path), {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (cause) {
+    clearTimeout(timeout);
+    const aborted = cause instanceof Error && cause.name === 'AbortError';
+    throw new ApiError(
+      aborted
+        ? 'The request took too long and was cancelled. The model may still be loading; please try again.'
+        : 'Could not reach the analysis server. Check that the backend is running.',
+      {
+        code: aborted ? 'timeout' : 'network_error',
+        technicalMessage: cause instanceof Error ? cause.message : String(cause),
+      },
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  let payload: unknown = null;
+  const text = await response.text();
+  if (text.length > 0) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = null;
+    }
+  }
+
+  if (!response.ok) {
+    if (isErrorBody(payload)) {
+      throw new ApiError(payload.error.message, {
+        code: payload.error.code,
+        status: response.status,
+        technicalMessage: payload.error.technical_message,
+        detail: payload.error.detail,
+      });
+    }
+    throw new ApiError(`Request failed with status ${response.status}.`, {
+      code: 'http_error',
+      status: response.status,
+    });
+  }
+
+  return payload as T;
+}
+
+function query(params: Record<string, string | number | boolean | undefined | null>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      search.set(key, String(value));
+    }
+  }
+  const rendered = search.toString();
+  return rendered ? `?${rendered}` : '';
+}
+
+export const api = {
+  meta: () => request<Meta>('/meta'),
+  health: () => request<Health>('/health'),
+
+  createAssessment: (text: string, signal?: AbortSignal) =>
+    request<Assessment>('/assessment', {
+      method: 'POST',
+      body: { text },
+      // Generous: the first request of a cold process pays for model loading.
+      timeoutMs: config.requestTimeoutMs,
+      signal,
+    }),
+
+  getAssessment: (id: string) => request<Assessment>(`/assessment/${encodeURIComponent(id)}`),
+
+  listAssessments: (params: {
+    limit?: number;
+    offset?: number;
+    language?: string;
+    evidence_strength?: string;
+  }) => request<Page<AssessmentSummary>>(`/assessment${query(params)}`),
+
+  deleteAssessment: (id: string) =>
+    request<void>(`/assessment/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  listKnowledge: (params: {
+    limit?: number;
+    offset?: number;
+    category?: string;
+    search?: string;
+    concept_key?: string;
+  }) => request<Page<KnowledgeDocumentSummary>>(`/knowledge${query(params)}`),
+
+  getKnowledgeDocument: (identifier: string) =>
+    request<KnowledgeDocumentDetail>(`/knowledge/${encodeURIComponent(identifier)}`),
+
+  knowledgeStatus: () => request<KnowledgeStatus>('/knowledge/status'),
+
+  listConcepts: (params: { entity_type?: string; include_reference_only?: boolean }) =>
+    request<TerminologyConcept[]>(`/knowledge/concepts${query(params)}`),
+
+  ruleset: () => request<RulesetDetail>('/knowledge/ruleset'),
+
+  modelInfo: () => request<ModelInfo>('/model/info'),
+  statistics: () => request<Statistics>('/statistics'),
+  evaluation: () => request<EvaluationIndex>('/evaluation'),
+};
+
+/** Query keys, centralised so cache invalidation stays consistent. */
+export const queryKeys = {
+  meta: ['meta'] as const,
+  health: ['health'] as const,
+  assessment: (id: string) => ['assessment', id] as const,
+  assessments: (params: Record<string, unknown>) => ['assessments', params] as const,
+  knowledge: (params: Record<string, unknown>) => ['knowledge', params] as const,
+  knowledgeDocument: (id: string) => ['knowledge', 'document', id] as const,
+  knowledgeStatus: ['knowledge', 'status'] as const,
+  concepts: (params: Record<string, unknown>) => ['concepts', params] as const,
+  ruleset: ['ruleset'] as const,
+  modelInfo: ['model-info'] as const,
+  statistics: ['statistics'] as const,
+  evaluation: ['evaluation'] as const,
+};

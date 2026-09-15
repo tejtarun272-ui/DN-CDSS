@@ -1,0 +1,317 @@
+# =============================================================================
+# Clinical terminology: risk factors, medical history, red flags
+# and reference-only concepts
+# =============================================================================
+# `matchable: false` marks concepts that exist purely so knowledge documents can
+# be linked to a shared vocabulary. They are never grounded from user text - the
+# system will not claim to have detected "peripheral artery disease" from a
+# symptom description.
+# =============================================================================
+
+terminology_version: "2026.09.1"
+
+concepts:
+  # -------------------------------------------------------------------------
+  # RISK_FACTOR
+  # -------------------------------------------------------------------------
+  - concept_key: risk_factor.diabetes
+    entity_type: RISK_FACTOR
+    label_en: "Diabetes mellitus"
+    label_hi: "मधुमेह / डायबिटीज"
+    semantic_group: primary_risk
+    description: "Stated history of diabetes - the precondition for a diabetic neuropathy assessment."
+    variants:
+      - { form: "मधुमेह", language: hi, script: devanagari, type: canonical }
+      - { form: "डायबिटीज", language: hi, script: devanagari, type: synonym }
+      - { form: "डायबिटिज", language: hi, script: devanagari, type: spelling_variant, weight: 0.95 }
+      - { form: "शुगर", language: hi, script: devanagari, type: colloquial }
+      - { form: "शुगर की बीमारी", language: hi, script: devanagari, type: colloquial }
+      - { form: "शुगर है", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      - { form: "diabetes", language: en, script: latin, type: synonym }
+      - { form: "madhumeh", language: hinglish, script: latin, type: transliteration }
+      - { form: "sugar", language: hinglish, script: latin, type: colloquial }
+      - { form: "shugar", language: hinglish, script: latin, type: spelling_variant, weight: 0.9 }
+      - { form: "sugar ki bimari", language: hinglish, script: latin, type: colloquial }
+      - { form: "diabetic", language: en, script: latin, type: synonym }
+
+  - concept_key: risk_factor.poor_glycaemic_control
+    entity_type: RISK_FACTOR
+    label_en: "Poorly controlled blood glucose"
+    label_hi: "शुगर नियंत्रित नहीं"
+    semantic_group: metabolic
+    variants:
+      - { form: "शुगर नियंत्रित नहीं", language: hi, script: devanagari, type: canonical }
+      - { form: "शुगर कंट्रोल नहीं", language: hi, script: devanagari, type: synonym }
+      - { form: "शुगर बहुत बढ़ी हुई", language: hi, script: devanagari, type: synonym }
+      - { form: "शुगर ज्यादा रहती है", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      - { form: "sugar control nahi", language: hinglish, script: latin, type: transliteration }
+      - { form: "sugar badhi hui hai", language: hinglish, script: latin, type: transliteration }
+      - { form: "sugar zyada rehti hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "uncontrolled sugar", language: en, script: latin, type: synonym }
+      - { form: "high blood sugar", language: en, script: latin, type: synonym }
+      - { form: "poor glycaemic control", language: en, script: latin, type: synonym }
+
+  - concept_key: risk_factor.hyperlipidaemia
+    entity_type: RISK_FACTOR
+    label_en: "Raised blood fats / cholesterol"
+    label_hi: "कोलेस्ट्रॉल बढ़ा हुआ"
+    semantic_group: metabolic
+    variants:
+      - { form: "कोलेस्ट्रॉल बढ़ा हुआ", language: hi, script: devanagari, type: canonical }
+      - { form: "कोलेस्ट्रॉल", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "चर्बी बढ़ी हुई", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "cholesterol", language: en, script: latin, type: synonym, weight: 0.9 }
+      - { form: "cholesterol badha hua", language: hinglish, script: latin, type: transliteration }
+      - { form: "high cholesterol", language: en, script: latin, type: synonym }
+      - { form: "triglycerides", language: en, script: latin, type: synonym, weight: 0.9 }
+
+  - concept_key: risk_factor.hypertension
+    entity_type: RISK_FACTOR
+    label_en: "High blood pressure"
+    label_hi: "उच्च रक्तचाप"
+    semantic_group: vascular
+    variants:
+      - { form: "उच्च रक्तचाप", language: hi, script: devanagari, type: canonical }
+      - { form: "ब्लड प्रेशर", language: hi, script: devanagari, type: synonym }
+      - { form: "बीपी", language: hi, script: devanagari, type: colloquial }
+      - { form: "बीपी हाई", language: hi, script: devanagari, type: colloquial }
+      - { form: "bp high", language: hinglish, script: latin, type: colloquial }
+      - { form: "blood pressure", language: en, script: latin, type: synonym }
+      - { form: "hypertension", language: en, script: latin, type: synonym }
+
+  - concept_key: risk_factor.smoking
+    entity_type: RISK_FACTOR
+    label_en: "Smoking"
+    label_hi: "धूम्रपान"
+    semantic_group: lifestyle
+    variants:
+      - { form: "धूम्रपान", language: hi, script: devanagari, type: canonical }
+      - { form: "सिगरेट", language: hi, script: devanagari, type: synonym }
+      - { form: "बीड़ी", language: hi, script: devanagari, type: synonym }
+      - { form: "तंबाकू", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "dhumrapan", language: hinglish, script: latin, type: transliteration }
+      - { form: "cigarette", language: en, script: latin, type: synonym }
+      - { form: "beedi", language: hinglish, script: latin, type: transliteration }
+      - { form: "smoking", language: en, script: latin, type: synonym }
+      - { form: "tambaku", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+
+  - concept_key: risk_factor.alcohol
+    entity_type: RISK_FACTOR
+    label_en: "Alcohol use"
+    label_hi: "शराब का सेवन"
+    semantic_group: lifestyle
+    variants:
+      - { form: "शराब का सेवन", language: hi, script: devanagari, type: canonical }
+      - { form: "शराब", language: hi, script: devanagari, type: synonym }
+      - { form: "sharab", language: hinglish, script: latin, type: transliteration }
+      - { form: "alcohol", language: en, script: latin, type: synonym }
+      - { form: "daru", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+
+  - concept_key: risk_factor.barefoot_walking
+    entity_type: RISK_FACTOR
+    label_en: "Walking barefoot"
+    label_hi: "नंगे पैर चलना"
+    semantic_group: behavioural
+    description: "Named explicitly by the IWGDF prevention guideline as a behaviour to avoid in at-risk feet."
+    variants:
+      - { form: "नंगे पैर चलना", language: hi, script: devanagari, type: canonical }
+      - { form: "नंगे पैर", language: hi, script: devanagari, type: synonym }
+      - { form: "बिना चप्पल चलना", language: hi, script: devanagari, type: synonym }
+      - { form: "nange pair chalna", language: hinglish, script: latin, type: transliteration }
+      - { form: "nange pair", language: hinglish, script: latin, type: transliteration }
+      - { form: "bina chappal", language: hinglish, script: latin, type: transliteration }
+      - { form: "barefoot", language: en, script: latin, type: synonym }
+      - { form: "walking barefoot", language: en, script: latin, type: synonym }
+
+  - concept_key: risk_factor.kidney_disease
+    entity_type: RISK_FACTOR
+    label_en: "Kidney disease"
+    label_hi: "गुर्दे की बीमारी"
+    semantic_group: comorbidity
+    variants:
+      - { form: "गुर्दे की बीमारी", language: hi, script: devanagari, type: canonical }
+      - { form: "किडनी की बीमारी", language: hi, script: devanagari, type: synonym }
+      - { form: "किडनी", language: hi, script: devanagari, type: colloquial, weight: 0.85 }
+      - { form: "kidney ki bimari", language: hinglish, script: latin, type: transliteration }
+      - { form: "gurde ki bimari", language: hinglish, script: latin, type: transliteration }
+      - { form: "kidney disease", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # MEDICAL_HISTORY
+  # -------------------------------------------------------------------------
+  - concept_key: medical_history.type_1_diabetes
+    entity_type: MEDICAL_HISTORY
+    label_en: "Type 1 diabetes"
+    label_hi: "टाइप 1 मधुमेह"
+    semantic_group: diabetes_type
+    variants:
+      - { form: "टाइप 1 मधुमेह", language: hi, script: devanagari, type: canonical }
+      - { form: "टाइप वन डायबिटीज", language: hi, script: devanagari, type: synonym }
+      - { form: "type 1 diabetes", language: en, script: latin, type: synonym }
+      - { form: "type one diabetes", language: en, script: latin, type: synonym }
+
+  - concept_key: medical_history.type_2_diabetes
+    entity_type: MEDICAL_HISTORY
+    label_en: "Type 2 diabetes"
+    label_hi: "टाइप 2 मधुमेह"
+    semantic_group: diabetes_type
+    variants:
+      - { form: "टाइप 2 मधुमेह", language: hi, script: devanagari, type: canonical }
+      - { form: "टाइप टू डायबिटीज", language: hi, script: devanagari, type: synonym }
+      - { form: "type 2 diabetes", language: en, script: latin, type: synonym }
+      - { form: "type two diabetes", language: en, script: latin, type: synonym }
+
+  - concept_key: medical_history.diabetes_duration
+    entity_type: MEDICAL_HISTORY
+    label_en: "Duration of diabetes"
+    label_hi: "मधुमेह की अवधि"
+    semantic_group: diabetes_type
+    matchable: false
+    description: >-
+      Reference-only concept. Duration is not grounded from a lexicon; it is
+      produced by the pattern-based DURATION extractor and attached to a
+      diabetes mention by the attribute linker.
+
+  - concept_key: medical_history.foot_ulcer
+    entity_type: MEDICAL_HISTORY
+    label_en: "Previous foot ulcer or open sore"
+    label_hi: "पैर में घाव का इतिहास"
+    semantic_group: foot_history
+    variants:
+      - { form: "पैर में घाव हुआ था", language: hi, script: devanagari, type: canonical }
+      - { form: "पहले घाव हुआ था", language: hi, script: devanagari, type: synonym }
+      - { form: "पुराना घाव", language: hi, script: devanagari, type: synonym }
+      - { form: "छाला हुआ था", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "pair mein ghav hua tha", language: hinglish, script: latin, type: transliteration }
+      - { form: "purana ghav", language: hinglish, script: latin, type: transliteration }
+      - { form: "chhala hua tha", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "had an open sore", language: en, script: latin, type: synonym }
+      - { form: "previous foot ulcer", language: en, script: latin, type: synonym }
+
+  - concept_key: medical_history.amputation
+    entity_type: MEDICAL_HISTORY
+    label_en: "Previous amputation"
+    label_hi: "अंग कटने का इतिहास"
+    semantic_group: foot_history
+    variants:
+      - { form: "उंगली कटवानी पड़ी", language: hi, script: devanagari, type: canonical }
+      - { form: "अंग काटना पड़ा", language: hi, script: devanagari, type: synonym }
+      - { form: "पैर कट गया", language: hi, script: devanagari, type: synonym }
+      - { form: "ungli katwani padi", language: hinglish, script: latin, type: transliteration }
+      - { form: "pair kat gaya", language: hinglish, script: latin, type: transliteration }
+      - { form: "amputation", language: en, script: latin, type: synonym }
+      - { form: "amputated", language: en, script: latin, type: synonym }
+
+  - concept_key: medical_history.diagnosed_neuropathy
+    entity_type: MEDICAL_HISTORY
+    label_en: "Previously told they have diabetic neuropathy"
+    label_hi: "पहले न्यूरोपैथी बताई गई है"
+    semantic_group: prior_diagnosis
+    description: "A clinician has already given this diagnosis. Corresponds to a scored MNSI questionnaire item."
+    variants:
+      - { form: "डॉक्टर ने न्यूरोपैथी बताई है", language: hi, script: devanagari, type: canonical }
+      - { form: "नस की कमजोरी बताई है", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "न्यूरोपैथी", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "doctor ne neuropathy bataya hai", language: hinglish, script: latin, type: transliteration }
+      - { form: "neuropathy", language: en, script: latin, type: synonym, weight: 0.9 }
+      - { form: "diabetic neuropathy diagnosed", language: en, script: latin, type: synonym }
+      - { form: "nerve damage diagnosed", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # RED_FLAG  (findings that need prompt clinical contact regardless of score)
+  # -------------------------------------------------------------------------
+  - concept_key: red_flag.foot_wound
+    entity_type: RED_FLAG
+    label_en: "Active foot wound, ulcer or non-healing sore"
+    label_hi: "पैर में खुला घाव"
+    semantic_group: active_foot_problem
+    variants:
+      - { form: "पैर में खुला घाव", language: hi, script: devanagari, type: canonical }
+      - { form: "घाव", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "घाव भर नहीं रहा", language: hi, script: devanagari, type: synonym }
+      - { form: "नासूर", language: hi, script: devanagari, type: synonym }
+      - { form: "छाला", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "पैर में छेद", language: hi, script: devanagari, type: colloquial, weight: 0.85 }
+      - { form: "ghav", language: hinglish, script: latin, type: transliteration, weight: 0.85 }
+      - { form: "ghav bhar nahi raha", language: hinglish, script: latin, type: transliteration }
+      - { form: "pair mein ghav", language: hinglish, script: latin, type: transliteration }
+      - { form: "chhala", language: hinglish, script: latin, type: transliteration, weight: 0.85 }
+      - { form: "open sore", language: en, script: latin, type: synonym }
+      - { form: "foot ulcer", language: en, script: latin, type: synonym }
+      - { form: "wound not healing", language: en, script: latin, type: synonym }
+
+  - concept_key: red_flag.infection_signs
+    entity_type: RED_FLAG
+    label_en: "Signs suggesting foot infection"
+    label_hi: "संक्रमण के लक्षण"
+    semantic_group: active_foot_problem
+    variants:
+      - { form: "संक्रमण के लक्षण", language: hi, script: devanagari, type: canonical }
+      - { form: "मवाद निकल रहा", language: hi, script: devanagari, type: synonym }
+      - { form: "पस निकलना", language: hi, script: devanagari, type: synonym }
+      - { form: "लाल और सूजा हुआ", language: hi, script: devanagari, type: synonym }
+      - { form: "बदबू आ रही", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "बुखार", language: hi, script: devanagari, type: synonym, weight: 0.8 }
+      - { form: "mawad nikal raha", language: hinglish, script: latin, type: transliteration }
+      - { form: "pus nikalna", language: hinglish, script: latin, type: transliteration }
+      - { form: "laal aur suja hua", language: hinglish, script: latin, type: transliteration }
+      - { form: "bukhar", language: hinglish, script: latin, type: transliteration, weight: 0.8 }
+      - { form: "pus discharge", language: en, script: latin, type: synonym }
+      - { form: "red and swollen", language: en, script: latin, type: synonym }
+      - { form: "foul smell from wound", language: en, script: latin, type: synonym }
+
+  - concept_key: red_flag.gangrene
+    entity_type: RED_FLAG
+    label_en: "Blackened tissue on the foot"
+    label_hi: "पैर का काला पड़ना"
+    semantic_group: active_foot_problem
+    variants:
+      - { form: "पैर का काला पड़ना", language: hi, script: devanagari, type: canonical }
+      - { form: "उंगली काली पड़ गई", language: hi, script: devanagari, type: synonym }
+      - { form: "काला पड़ गया", language: hi, script: devanagari, type: synonym }
+      - { form: "गैंग्रीन", language: hi, script: devanagari, type: synonym }
+      - { form: "kala pad gaya", language: hinglish, script: latin, type: transliteration }
+      - { form: "ungli kali pad gayi", language: hinglish, script: latin, type: transliteration }
+      - { form: "gangrene", language: en, script: latin, type: synonym }
+      - { form: "blackened toe", language: en, script: latin, type: synonym }
+
+  - concept_key: red_flag.unnoticed_injury
+    entity_type: RED_FLAG
+    label_en: "Injury noticed only later because sensation is reduced"
+    label_hi: "चोट का पता देर से चला"
+    semantic_group: active_foot_problem
+    variants:
+      - { form: "चोट का पता देर से चला", language: hi, script: devanagari, type: canonical }
+      - { form: "चोट लगी पता नहीं चला", language: hi, script: devanagari, type: synonym }
+      - { form: "कांटा चुभा पता नहीं चला", language: hi, script: devanagari, type: synonym }
+      - { form: "chot lagi pata nahi chala", language: hinglish, script: latin, type: transliteration }
+      - { form: "kanta chubha pata nahi chala", language: hinglish, script: latin, type: transliteration }
+      - { form: "did not notice the injury", language: en, script: latin, type: synonym }
+      - { form: "unnoticed injury", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # Reference-only clinical concepts (knowledge linking; never grounded)
+  # -------------------------------------------------------------------------
+  - { concept_key: clinical_concept.dspn, entity_type: CLINICAL_CONCEPT, label_en: "Distal symmetric polyneuropathy", matchable: false }
+  - { concept_key: clinical_concept.autonomic_neuropathy, entity_type: CLINICAL_CONCEPT, label_en: "Diabetic autonomic neuropathy", matchable: false }
+  - { concept_key: clinical_concept.asymptomatic_neuropathy, entity_type: CLINICAL_CONCEPT, label_en: "Asymptomatic neuropathy", matchable: false }
+  - { concept_key: clinical_concept.mnsi, entity_type: CLINICAL_CONCEPT, label_en: "Michigan Neuropathy Screening Instrument", matchable: false }
+  - { concept_key: clinical_concept.screening, entity_type: CLINICAL_CONCEPT, label_en: "Screening", matchable: false }
+  - { concept_key: clinical_concept.screening_threshold, entity_type: CLINICAL_CONCEPT, label_en: "Screening cut-point", matchable: false }
+  - { concept_key: clinical_concept.nerve_conduction_study, entity_type: CLINICAL_CONCEPT, label_en: "Nerve conduction study", matchable: false }
+  - { concept_key: clinical_concept.loss_of_protective_sensation, entity_type: CLINICAL_CONCEPT, label_en: "Loss of protective sensation", matchable: false }
+  - { concept_key: clinical_concept.peripheral_artery_disease, entity_type: CLINICAL_CONCEPT, label_en: "Peripheral artery disease", matchable: false }
+  - { concept_key: clinical_concept.risk_stratification, entity_type: CLINICAL_CONCEPT, label_en: "Foot risk stratification", matchable: false }
+  - { concept_key: clinical_concept.monofilament_test, entity_type: CLINICAL_CONCEPT, label_en: "Monofilament test", matchable: false }
+  - { concept_key: clinical_concept.vibration_test, entity_type: CLINICAL_CONCEPT, label_en: "Vibration perception test", matchable: false }
+  - { concept_key: clinical_concept.foot_examination, entity_type: CLINICAL_CONCEPT, label_en: "Foot examination", matchable: false }
+  - { concept_key: clinical_concept.recommended_evaluation, entity_type: CLINICAL_CONCEPT, label_en: "Recommended clinical evaluation", matchable: false }
+  - { concept_key: clinical_concept.differential_diagnosis, entity_type: CLINICAL_CONCEPT, label_en: "Differential diagnosis", matchable: false }
+  - { concept_key: clinical_concept.vitamin_b12_deficiency, entity_type: CLINICAL_CONCEPT, label_en: "Vitamin B12 deficiency", matchable: false }
+  - { concept_key: clinical_concept.urgent_referral, entity_type: CLINICAL_CONCEPT, label_en: "Urgent referral", matchable: false }
+  - { concept_key: clinical_concept.charcot_foot, entity_type: CLINICAL_CONCEPT, label_en: "Charcot foot", matchable: false }
+  - { concept_key: clinical_concept.self_care, entity_type: CLINICAL_CONCEPT, label_en: "Foot self-care", matchable: false }
+  - { concept_key: clinical_concept.glycaemic_control, entity_type: CLINICAL_CONCEPT, label_en: "Glycaemic control", matchable: false }
+  - { concept_key: clinical_concept.footwear, entity_type: CLINICAL_CONCEPT, label_en: "Protective footwear", matchable: false }
+  - { concept_key: clinical_concept.symptomatic_treatment, entity_type: CLINICAL_CONCEPT, label_en: "Symptomatic treatment of neuropathic pain", matchable: false }
+  - { concept_key: clinical_concept.methodological_limitation, entity_type: CLINICAL_CONCEPT, label_en: "Methodological limitation", matchable: false }

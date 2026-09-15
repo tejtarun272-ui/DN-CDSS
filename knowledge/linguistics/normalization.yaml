@@ -1,0 +1,356 @@
+# =============================================================================
+# Text normalisation resources (Phase 5 / Phase 8)
+# =============================================================================
+# Three separate normalisation layers are defined here, and they are applied for
+# different purposes. Keeping them apart is what prevents normalisation from
+# corrupting the text the user sees or the text the transformer reads.
+#
+#   1. `surface`   - conservative clean-up applied once to the input. Safe:
+#                    preserves meaning and (critically) character offsets are
+#                    recomputed so entity highlighting still lines up.
+#   2. `romanization_folding` - aggressive phonetic folding of Latin-script
+#                    Hinglish. Used ONLY to compute the orthographic similarity
+#                    channel of the grounding score. Never displayed, never fed
+#                    to the encoder, because it is lossy.
+#   3. `stopwords` - function words excluded from candidate span generation, so
+#                    the encoder is not asked to embed "में" on its own.
+# =============================================================================
+
+resource_version: "2026.09.1"
+
+surface:
+  # Unicode normal form applied first. NFC keeps Devanagari conjuncts composed,
+  # which is what the tokenizers of both candidate models expect.
+  unicode_form: NFC
+
+  # Zero-width and control characters that survive copy-paste from WhatsApp,
+  # PDFs and IME keyboards. Removed because they split tokens invisibly.
+  remove_characters:
+    - "\u200b"   # zero width space
+    - "\u200c"   # zero width non-joiner
+    - "\u200d"   # zero width joiner
+    - "\u200e"   # left-to-right mark
+    - "\u200f"   # right-to-left mark
+    - "\ufeff"   # byte order mark
+    - "\u00ad"   # soft hyphen
+
+  # Devanagari digits -> ASCII, so one numeric parser handles "३" and "3".
+  digit_map:
+    "०": "0"
+    "१": "1"
+    "२": "2"
+    "३": "3"
+    "४": "4"
+    "५": "5"
+    "६": "6"
+    "७": "7"
+    "८": "8"
+    "९": "9"
+
+  # ---------------------------------------------------------------------------
+  # Nukta folding
+  # ---------------------------------------------------------------------------
+  # The nukta (U+093C) is a combining dot below. Unicode deliberately does NOT
+  # compose base+nukta sequences for these consonants (they are on the composition
+  # exclusion list), so they always arrive as two codepoints and cannot be
+  # expressed as single-character map entries.
+  #
+  # Hindi writers freely omit the nukta on Perso-Arabic loan consonants, so
+  # "ज़्यादा" and "ज्यादा" are the same word and must normalise together.
+  # ड़ and ढ़ are deliberately NOT listed: in Hindi they are distinct phonemes
+  # (retroflex flaps), and dropping their nukta would merge different words.
+  drop_nukta_after:
+    - "क"
+    - "ख"
+    - "ग"
+    - "ज"
+    - "ज़"
+    - "फ"
+    - "य"
+
+  # Single-character equivalences.
+  character_map:
+    "।": "."      # Devanagari danda -> full stop for sentence splitting
+    "॥": "."
+    "“": '"'
+    "”": '"'
+    "‘": "'"
+    "’": "'"
+    "—": "-"
+    "–": "-"
+
+  # Collapse repeated characters used for emphasis ("जलnnnn", "paaaaain").
+  # Applies to runs longer than this length; 2 is kept because Hindi
+  # transliteration legitimately doubles consonants ("sunnpan").
+  max_repeated_characters: 2
+
+  # Collapse all whitespace runs to a single space and trim.
+  collapse_whitespace: true
+
+# ---------------------------------------------------------------------------
+# Phonetic folding for Latin-script Hinglish
+# ---------------------------------------------------------------------------
+# Ordered list of regex replacements, applied to lower-cased Latin text only.
+# Purpose: make "sunnpan", "sunnapan", "soonapaan" collapse to a common key so
+# an unseen spelling still scores highly on the orthographic channel.
+#
+# This is deliberately lossy and deliberately NOT used as the model input.
+romanization_folding:
+  lowercase: true
+  rules:
+    - { pattern: "aa+", replace: "a" }
+    - { pattern: "ee+", replace: "i" }
+    - { pattern: "ii+", replace: "i" }
+    - { pattern: "oo+", replace: "u" }
+    - { pattern: "uu+", replace: "u" }
+    - { pattern: "ph", replace: "f" }
+    - { pattern: "kh", replace: "k" }
+    - { pattern: "gh", replace: "g" }
+    - { pattern: "th", replace: "t" }
+    - { pattern: "dh", replace: "d" }
+    - { pattern: "bh", replace: "b" }
+    - { pattern: "ch", replace: "c" }
+    - { pattern: "sh", replace: "s" }
+    - { pattern: "z", replace: "j" }
+    - { pattern: "v", replace: "w" }
+    - { pattern: "y$", replace: "i" }
+    - { pattern: "([bcdfgjklmnpqrstwx])\\1+", replace: "\\1" }
+    - { pattern: "[^a-z0-9 ]", replace: "" }
+    - { pattern: " +", replace: " " }
+
+# ---------------------------------------------------------------------------
+# Stopwords excluded from candidate span *boundaries*
+# ---------------------------------------------------------------------------
+# A candidate n-gram is discarded when it consists only of these tokens, or
+# when it starts/ends with one. Content words are kept, so "पैरों में जलन"
+# still yields the span "जलन" and the span "पैरों".
+stopwords:
+  hi:
+    - "है"
+    - "हैं"
+    - "हूँ"
+    - "हूं"
+    - "था"
+    - "थी"
+    - "थे"
+    - "में"
+    - "मे"
+    - "का"
+    - "के"
+    - "की"
+    - "को"
+    - "से"
+    - "पर"
+    - "और"
+    - "या"
+    - "भी"
+    - "ही"
+    - "तो"
+    - "यह"
+    - "वह"
+    - "जो"
+    - "जिस"
+    - "जिसे"
+    - "भर"
+    - "मुझे"
+    - "मेरे"
+    - "मेरी"
+    - "मेरा"
+    - "मैं"
+    - "आप"
+    - "हो"
+    - "होता"
+    - "होती"
+    - "होते"
+    - "रहा"
+    - "रही"
+    - "रहे"
+    - "गया"
+    - "गयी"
+    - "जाता"
+    - "लगता"
+    - "एक"
+    - "कुछ"
+    - "अब"
+    - "जब"
+    - "कि"
+    # Negation particles and clause conjunctions: excluded from span boundaries
+    # so text fragments around a negation are never offered to the grounder.
+    # This does NOT affect negation detection, which reads the raw token stream.
+    - "नहीं"
+    - "नही"
+    - "ना"
+    - "न"
+    - "लेकिन"
+    - "मगर"
+    - "परंतु"
+    - "किंतु"
+  hinglish:
+    - "hai"
+    - "hain"
+    - "hoon"
+    - "hun"
+    - "tha"
+    - "thi"
+    - "the"
+    - "mein"
+    - "me"
+    - "ka"
+    - "ke"
+    - "ki"
+    - "ko"
+    - "se"
+    - "par"
+    - "aur"
+    - "ya"
+    - "bhi"
+    - "hi"
+    - "to"
+    - "yeh"
+    - "woh"
+    - "jo"
+    - "jis"
+    - "mujhe"
+    - "mere"
+    - "meri"
+    - "mera"
+    - "main"
+    - "aap"
+    - "ho"
+    - "hota"
+    - "hoti"
+    - "hote"
+    - "raha"
+    - "rahi"
+    - "rahe"
+    - "rehta"
+    - "rehti"
+    - "gaya"
+    - "jata"
+    - "lagta"
+    - "kuch"
+    - "ab"
+    - "jab"
+    - "ki"
+    - "nahi"
+    - "nahin"
+    - "na"
+    - "lekin"
+    - "magar"
+  en:
+    - "a"
+    - "an"
+    - "the"
+    - "is"
+    - "am"
+    - "are"
+    - "was"
+    - "were"
+    - "be"
+    - "been"
+    - "have"
+    - "has"
+    - "had"
+    - "do"
+    - "does"
+    - "did"
+    - "i"
+    - "my"
+    - "me"
+    - "in"
+    - "on"
+    - "at"
+    - "of"
+    - "for"
+    - "to"
+    - "and"
+    - "or"
+    - "but"
+    - "it"
+    - "this"
+    - "that"
+    - "there"
+    - "get"
+    - "getting"
+    - "feel"
+    - "feels"
+    - "feeling"
+    - "also"
+    - "very"
+    - "some"
+    - "with"
+    - "from"
+    - "since"
+    - "no"
+    - "not"
+    - "never"
+    - "however"
+    - "although"
+
+# ---------------------------------------------------------------------------
+# Candidate span generation limits
+# ---------------------------------------------------------------------------
+# Sentence-encoder embeddings of 1-2 character strings are unstable: a Devanagari
+# fragment such as "जो" lands close to unrelated clinical terms, and character
+# trigram overlap on such short strings is dominated by the padding sentinels.
+# Single-token candidates shorter than this are therefore not offered to the
+# grounder. Multi-token spans are exempt, so "bp high" still works even though
+# "bp" alone would be skipped.
+span_generation:
+  min_single_token_chars: 3
+
+# ---------------------------------------------------------------------------
+# Language identification thresholds
+# ---------------------------------------------------------------------------
+# Deliberately a transparent script- and lexicon-based classifier rather than a
+# black-box language ID model: the three classes we must separate (Hindi in
+# Devanagari, romanised Hindi, English) are distinguished almost perfectly by
+# script ratio plus a small function-word lexicon, and the decision stays
+# explainable in the UI.
+language_identification:
+  # Fraction of alphabetic characters in Devanagari above which text is treated
+  # as Devanagari-script Hindi.
+  devanagari_dominant_ratio: 0.5
+  # Below this ratio, Devanagari presence is treated as incidental.
+  devanagari_minimal_ratio: 0.05
+  # For Latin-script text: fraction of tokens matching the Hindi function-word
+  # list above which the text is classified as Hinglish rather than English.
+  hinglish_marker_ratio: 0.12
+  # Latin-script markers that reliably indicate romanised Hindi.
+  hinglish_markers:
+    - "hai"
+    - "hain"
+    - "mein"
+    - "mera"
+    - "mere"
+    - "meri"
+    - "mujhe"
+    - "kya"
+    - "aur"
+    - "nahi"
+    - "nahin"
+    - "raat"
+    - "din"
+    - "bahut"
+    - "zyada"
+    - "jyada"
+    - "thoda"
+    - "kabhi"
+    - "hota"
+    - "hoti"
+    - "rehta"
+    - "rehti"
+    - "lagta"
+    - "pair"
+    - "pairon"
+    - "haath"
+    - "dard"
+    - "jalan"
+    - "sunn"
+    - "se"
+    - "ko"
+    - "ka"
+    - "ki"
+    - "saal"
+    - "mahine"
+    - "hafte"

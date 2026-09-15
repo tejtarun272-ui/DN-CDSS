@@ -1,0 +1,14 @@
+# Development and test dependencies. Install on top of requirements.txt:
+#   pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+
+-r requirements.txt
+
+pytest==9.1.1
+pytest-cov==7.1.0
+
+# httpx powers fastapi.testclient
+httpx==0.28.1
+
+# Linting (configuration lives in backend/pyproject.toml).
+# Not pinned to a patch release because it is not part of any research result.
+ruff>=0.6,<1.0

@@ -1,0 +1,569 @@
+/**
+ * Research dashboard.
+ *
+ * Hard rule: every figure comes from `GET /api/statistics`, which aggregates
+ * stored rows. When `has_data` is false the page says "No assessment data
+ * available yet" and renders no charts at all. There are no seeded series, no
+ * sample data and no placeholder numbers anywhere in this file.
+ *
+ * Evaluation metrics are read from `GET /api/evaluation`, which reports
+ * "Not evaluated yet" for any report that has not been generated, together with
+ * the command that produces it.
+ */
+
+import { useQuery } from '@tanstack/react-query';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
+import { EmptyState, ErrorState, LoadingState } from '@/components/States';
+import { api, queryKeys } from '@/lib/api';
+import { formatMs, formatNumber, formatPercent, humaniseKey } from '@/lib/format';
+import type { CountedItem } from '@/lib/types';
+
+const PIE_COLOURS = ['#0f766e', '#0284c7', '#7c3aed', '#c026d3', '#ea580c', '#65a30d'];
+
+export function DashboardPage() {
+  const stats = useQuery({
+    queryKey: queryKeys.statistics,
+    queryFn: () => api.statistics(),
+    refetchInterval: 30_000,
+  });
+  const evaluation = useQuery({
+    queryKey: queryKeys.evaluation,
+    queryFn: () => api.evaluation(),
+  });
+
+  if (stats.isLoading) return <LoadingState title="Loading research statistics" />;
+  if (stats.isError) return <ErrorState error={stats.error} onRetry={() => stats.refetch()} />;
+  if (!stats.data) return <EmptyState title="No statistics available" />;
+
+  const data = stats.data;
+  const knowledge = data.knowledge as Record<string, unknown>;
+  const terminology = (knowledge.terminology ?? {}) as Record<string, number>;
+  const ruleset = knowledge.active_ruleset as Record<string, unknown> | null;
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-2xl font-bold text-slate-900">Research dashboard</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Aggregates computed from stored assessments. Nothing on this page is simulated: if a figure
+          is absent, the underlying data does not exist yet.
+        </p>
+      </header>
+
+      {/* ------------------------------------------- corpus / model state */}
+      <section aria-labelledby="corpus-heading">
+        <h2 id="corpus-heading" className="text-base font-bold text-slate-900">
+          Knowledge and model configuration
+        </h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Knowledge documents" value={formatNumber(Number(knowledge.documents ?? 0))} />
+          <Stat
+            label="Embedded passages"
+            value={formatNumber(Number(knowledge.embedded_chunks ?? 0))}
+          />
+          <Stat
+            label="Clinical concepts"
+            value={formatNumber(Number(terminology.matchable_concepts ?? 0))}
+          />
+          <Stat
+            label="Recognised terms"
+            value={formatNumber(Number(terminology.variants ?? 0))}
+          />
+        </div>
+        {ruleset ? (
+          <p className="mt-3 text-xs text-slate-500">
+            Active ruleset{' '}
+            <span className="font-mono">
+              {String(ruleset.ruleset_key)} v{String(ruleset.version)}
+            </span>{' '}
+            &middot; {String(ruleset.scored_indicator_count)} scored indicators of{' '}
+            {String(ruleset.indicator_count)} &middot; maximum score {String(ruleset.max_score)}
+          </p>
+        ) : null}
+      </section>
+
+      {/* ----------------------------------------------- no data yet path */}
+      {!data.has_data ? (
+        <EmptyState
+          title="No assessment data available yet"
+          description="Statistics, symptom frequencies and confidence distributions appear here once assessments have been run. No placeholder figures are shown."
+          action={
+            <a href="/assessment" className="btn-primary">
+              Run the first assessment
+            </a>
+          }
+        />
+      ) : (
+        <>
+          {/* ------------------------------------------------- headline */}
+          <section aria-labelledby="volume-heading">
+            <h2 id="volume-heading" className="text-base font-bold text-slate-900">
+              Assessment volume
+            </h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Stat label="Total assessments" value={formatNumber(data.total_assessments)} />
+              <Stat label="Completed" value={formatNumber(data.completed_assessments)} />
+              <Stat
+                label="With red flags"
+                value={formatNumber(data.red_flag_assessment_count)}
+                emphasis={data.red_flag_assessment_count > 0}
+              />
+              <Stat
+                label="Negated mention rate"
+                value={formatPercent(data.negation_rate, 1)}
+                hint="share of extracted mentions the system detected as denied"
+              />
+            </div>
+          </section>
+
+          {/* ---------------------------------------------- distributions */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ChartCard
+              title="Input language"
+              subtitle="Detected language class per assessment"
+              items={data.assessments_by_language}
+            >
+              <ResponsiveContainer width="100%" height={240}>
+                <PieChart>
+                  <Pie
+                    data={data.assessments_by_language.map((item) => ({
+                      name: humaniseKey(item.key),
+                      value: item.count,
+                    }))}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={50}
+                    outerRadius={85}
+                    paddingAngle={2}
+                  >
+                    {data.assessments_by_language.map((item, index) => (
+                      <Cell key={item.key} fill={PIE_COLOURS[index % PIE_COLOURS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard
+              title="Evidence strength distribution"
+              subtitle="Band assigned by the decision ruleset"
+              items={data.assessments_by_evidence_strength}
+            >
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart
+                  data={data.assessments_by_evidence_strength.map((item) => ({
+                    name: humaniseKey(item.key),
+                    count: item.count,
+                  }))}
+                  margin={{ top: 8, right: 8, bottom: 40, left: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    angle={-25}
+                    textAnchor="end"
+                    height={60}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#0284c7" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard
+              title="Symptom frequencies"
+              subtitle="Distinct symptom concepts extracted (negated mentions excluded)"
+              items={data.symptom_frequencies}
+            >
+              <ResponsiveContainer width="100%" height={Math.max(240, data.symptom_frequencies.length * 32)}>
+                <BarChart
+                  layout="vertical"
+                  data={data.symptom_frequencies.map((item) => ({
+                    name: item.label ?? humaniseKey(item.key),
+                    count: item.count,
+                  }))}
+                  margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#0f766e" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard
+              title="Screening indicators fired"
+              subtitle="How often each instrument item was supported by text"
+              items={data.indicator_fire_counts}
+            >
+              <ResponsiveContainer
+                width="100%"
+                height={Math.max(240, data.indicator_fire_counts.length * 32)}
+              >
+                <BarChart
+                  layout="vertical"
+                  data={data.indicator_fire_counts.map((item) => ({
+                    name: item.label ?? humaniseKey(item.key),
+                    count: item.count,
+                  }))}
+                  margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="name" width={180} tick={{ fontSize: 10 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#7c3aed" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+
+          {/* -------------------------------------------------- numerics */}
+          <section aria-labelledby="numeric-heading">
+            <h2 id="numeric-heading" className="text-base font-bold text-slate-900">
+              Measured distributions
+            </h2>
+            <div className="mt-3 grid gap-4 lg:grid-cols-2">
+              <StatTable
+                title="Grounding score of extracted mentions"
+                caption="Fused embedding + orthographic similarity. A similarity, not a calibrated probability."
+                stats={data.confidence_statistics}
+              />
+              <StatTable
+                title="Indicator score"
+                caption="Count of supported screening items per assessment."
+                stats={data.indicator_score_statistics}
+              />
+              <StatTable
+                title="Retrieval similarity"
+                caption="Cosine similarity of retrieved knowledge passages."
+                stats={data.retrieval_statistics}
+              />
+              <StatTable
+                title="End-to-end latency (ms)"
+                caption="Wall-clock time for the full pipeline."
+                stats={data.latency_statistics}
+                formatter={formatMs}
+              />
+            </div>
+          </section>
+
+          {/* ------------------------------------------- risk + entities */}
+          {data.risk_factor_frequencies.length > 0 || data.entity_type_frequencies.length > 0 ? (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {data.risk_factor_frequencies.length > 0 ? (
+                <CountList
+                  title="Risk factors and history detected"
+                  items={data.risk_factor_frequencies}
+                />
+              ) : null}
+              {data.entity_type_frequencies.length > 0 ? (
+                <CountList
+                  title="Extracted entities by type"
+                  items={data.entity_type_frequencies}
+                />
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* ------------------------------------------- model versions */}
+          {data.model_versions.length > 0 ? (
+            <section aria-labelledby="models-heading" className="card">
+              <div className="card-header">
+                <div>
+                  <h2 id="models-heading" className="text-base font-bold text-slate-900">
+                    Model versions used
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    One row per unique model plus configuration fingerprint, so results stay
+                    attributable.
+                  </p>
+                </div>
+              </div>
+              <div className="card-body overflow-x-auto">
+                <table className="table-clean">
+                  <thead>
+                    <tr>
+                      <th scope="col">Role</th>
+                      <th scope="col">Model</th>
+                      <th scope="col">Params</th>
+                      <th scope="col">Device</th>
+                      <th scope="col">Fingerprint</th>
+                      <th scope="col" className="text-right">
+                        Assessments
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.model_versions.map((version) => (
+                      <tr key={String(version.id)}>
+                        <td className="text-slate-700">{String(version.role)}</td>
+                        <td className="font-mono text-xs text-slate-700">
+                          {String(version.model_name)}
+                        </td>
+                        <td className="text-slate-700">
+                          {version.num_parameters
+                            ? `${(Number(version.num_parameters) / 1e6).toFixed(1)}M`
+                            : '\u2014'}
+                        </td>
+                        <td className="text-slate-700">{String(version.device ?? '\u2014')}</td>
+                        <td className="font-mono text-xs text-slate-500">
+                          {String(version.config_fingerprint)}
+                        </td>
+                        <td className="text-right font-mono text-slate-700">
+                          {String(version.assessment_count)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
+        </>
+      )}
+
+      {/* ----------------------------------------------- evaluation */}
+      <section aria-labelledby="evaluation-heading" className="card">
+        <div className="card-header">
+          <div>
+            <h2 id="evaluation-heading" className="text-base font-bold text-slate-900">
+              Model evaluation
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Read from generated report files. A report that has not been run reports itself as such
+              rather than showing invented metrics.
+            </p>
+          </div>
+        </div>
+        <div className="card-body">
+          {evaluation.isLoading ? <LoadingState title="Loading evaluation reports" /> : null}
+          {evaluation.isError ? <ErrorState error={evaluation.error} compact /> : null}
+          {evaluation.data ? (
+            <ul className="space-y-3">
+              {evaluation.data.reports.map((report) => (
+                <li key={report.name} className="rounded-lg border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-800">
+                      {humaniseKey(report.name)}
+                    </p>
+                    <span
+                      className={`badge ${
+                        report.available
+                          ? 'bg-teal-100 text-teal-900'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {report.available ? 'available' : (report.message ?? 'not available')}
+                    </span>
+                  </div>
+                  {report.available && report.payload ? (
+                    <EvaluationSummary payload={report.payload} generatedAt={report.generated_at} />
+                  ) : report.command ? (
+                    <pre className="mt-2 overflow-x-auto rounded bg-slate-900 px-3 py-2 text-xs text-slate-100">
+                      <code>{report.command}</code>
+                    </pre>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Renders whichever headline metrics a report happens to contain. */
+function EvaluationSummary({
+  payload,
+  generatedAt,
+}: {
+  payload: Record<string, unknown>;
+  generatedAt: string | null;
+}) {
+  const metrics = (payload.metrics ?? payload.overall ?? {}) as Record<string, unknown>;
+  const numeric = Object.entries(metrics).filter(
+    (entry): entry is [string, number] => typeof entry[1] === 'number',
+  );
+
+  return (
+    <div className="mt-2">
+      {generatedAt ? (
+        <p className="text-xs text-slate-500">Generated {generatedAt}</p>
+      ) : null}
+      {numeric.length > 0 ? (
+        <dl className="mt-2 flex flex-wrap gap-2">
+          {numeric.map(([key, value]) => (
+            <div key={key} className="rounded-lg bg-slate-50 px-2.5 py-1">
+              <dt className="text-xs text-slate-500">{humaniseKey(key)}</dt>
+              <dd className="font-mono text-sm font-semibold text-slate-800">
+                {value.toFixed(4)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs font-medium text-slate-500">
+          Full report
+        </summary>
+        <pre className="mt-1 max-h-72 overflow-auto rounded bg-slate-900 p-3 text-xs text-slate-100">
+          {JSON.stringify(payload, null, 2)}
+        </pre>
+      </details>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  hint,
+  emphasis = false,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  emphasis?: boolean;
+}) {
+  return (
+    <div className={`card ${emphasis ? 'border-alert-200' : ''}`}>
+      <div className="card-body">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+        <p className={`mt-1 text-xl font-bold ${emphasis ? 'text-alert-700' : 'text-slate-900'}`}>
+          {value}
+        </p>
+        {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function ChartCard({
+  title,
+  subtitle,
+  items,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  items: CountedItem[];
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="card">
+      <div className="card-header">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+        </div>
+      </div>
+      <div className="card-body">
+        {items.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-500">No data recorded yet.</p>
+        ) : (
+          children
+        )}
+      </div>
+    </section>
+  );
+}
+
+function StatTable({
+  title,
+  caption,
+  stats,
+  formatter,
+}: {
+  title: string;
+  caption: string;
+  stats: Record<string, number> | null;
+  formatter?: (value: number) => string;
+}) {
+  const render = (value: number) => (formatter ? formatter(value) : value.toFixed(4));
+  return (
+    <div className="card">
+      <div className="card-header">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">{caption}</p>
+        </div>
+      </div>
+      <div className="card-body">
+        {!stats ? (
+          <p className="text-sm text-slate-500">Not measured yet.</p>
+        ) : (
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {(['count', 'min', 'mean', 'max'] as const).map((key) =>
+              typeof stats[key] === 'number' ? (
+                <div key={key}>
+                  <dt className="text-xs uppercase tracking-wide text-slate-500">{key}</dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900">
+                    {key === 'count' ? formatNumber(stats[key]) : render(stats[key] as number)}
+                  </dd>
+                </div>
+              ) : null,
+            )}
+            {typeof stats.distinct_chunks_retrieved === 'number' ? (
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-slate-500">distinct chunks</dt>
+                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900">
+                  {formatNumber(stats.distinct_chunks_retrieved)}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CountList({ title, items }: { title: string; items: CountedItem[] }) {
+  const max = Math.max(...items.map((item) => item.count), 1);
+  return (
+    <section className="card">
+      <div className="card-header">
+        <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+      </div>
+      <div className="card-body">
+        <ul className="space-y-2">
+          {items.map((item) => (
+            <li key={item.key}>
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="text-slate-700">{item.label ?? humaniseKey(item.key)}</span>
+                <span className="font-mono text-slate-600">{item.count}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded bg-slate-100">
+                <div
+                  className="h-full rounded bg-brand-500"
+                  style={{ width: `${(item.count / max) * 100}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,301 @@
+# =============================================================================
+# Knowledge documents: clinical concepts, evaluation methods, red flags,
+# and patient education
+# =============================================================================
+
+corpus_version: "2026.09.1"
+
+documents:
+  # -------------------------------------------------------------------------
+  # clinical_concept
+  # -------------------------------------------------------------------------
+  - doc_key: concept_mnsi_two_part_instrument
+    title: "What the Michigan Neuropathy Screening Instrument is"
+    category: clinical_concept
+    source: mnsi_feldman_1994
+    language: en
+    summary: "MNSI is a two-part screening tool: a 15-item self-administered questionnaire plus a lower-extremity examination."
+    content: |
+      The Michigan Neuropathy Screening Instrument was introduced as the first step
+      of a two-step outpatient programme for identifying and staging diabetic
+      neuropathy. Step one is the MNSI itself: a brief questionnaire together with
+      a screening examination. Step two, for those who screen positive, is a
+      quantitative neurological examination combined with nerve conduction studies,
+      called the Michigan Diabetic Neuropathy Score.
+
+      The questionnaire part consists of 15 yes/no questions about sensation in the
+      legs and feet, covering pain, numbness and temperature sensitivity. The
+      examination part involves inspection of the feet plus assessment of vibration
+      sense and ankle reflexes.
+
+      Only the questionnaire component can, in principle, be informed by what a
+      person writes about their own symptoms. The examination component cannot be,
+      and this boundary defines exactly what a text-based decision support system
+      is and is not able to contribute.
+    related_concepts:
+      - clinical_concept.mnsi
+      - clinical_concept.screening
+      - clinical_concept.nerve_conduction_study
+
+  - doc_key: concept_mnsi_questionnaire_scoring
+    title: "MNSI questionnaire scoring and published cut-points"
+    category: clinical_concept
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Thirteen of the fifteen questionnaire items carry a point; two are recorded but unscored. Published cut-points are 7 or more, and 4 or more in a later revision."
+    content: |
+      In the published scoring instructions, most questionnaire items award one
+      point for the response indicating abnormality. Two items - muscle cramps and
+      generalised weakness - award zero points for either answer. Two items are
+      scored in reverse, that is, a point is awarded for a negative answer: the
+      inability to distinguish hot from cold water, and the inability to sense the
+      feet while walking.
+
+      The original threshold for an abnormal questionnaire result was a score of
+      seven or more. A later analysis using DCCT/EDIC data reported that lowering
+      the cut point to four or more abnormal items improved the performance of the
+      questionnaire as a measure of distal symmetrical peripheral neuropathy in
+      type 1 diabetes.
+
+      Two properties of this scheme are essential to any faithful automated
+      adaptation: item weights are not uniform in meaning, and reverse-scored items
+      exist. Both are reasons to represent the instrument as declarative data with
+      explicit polarity, rather than as conditional logic.
+    related_concepts:
+      - clinical_concept.mnsi
+      - clinical_concept.screening_threshold
+
+  - doc_key: concept_free_text_adaptation_limits
+    title: "Why free text cannot fully reproduce a questionnaire score"
+    category: clinical_concept
+    source: mnsi_herman_2012
+    language: en
+    summary: "A questionnaire yields an answer for every item; spontaneous free text leaves most items simply unaddressed."
+    content: |
+      A validated questionnaire produces a definite yes or no for every item, and
+      its published cut-points were derived on that basis. Spontaneous free-text
+      description behaves differently: a person may mention two or three symptoms
+      and say nothing at all about the remaining items. Silence is not a negative
+      answer.
+
+      Consequently a score computed from free text is not the validated instrument
+      score and must not be compared against the published cut-points as though it
+      were. The scientifically defensible reporting form is a count of indicators
+      that were positively supported by the text, stated alongside the number of
+      items the text could not speak to, so the denominator is visible.
+
+      This distinction is the core methodological caveat of a text-driven screening
+      aid and should be stated wherever a score is displayed.
+    related_concepts:
+      - clinical_concept.screening_threshold
+      - clinical_concept.mnsi
+      - clinical_concept.methodological_limitation
+
+  - doc_key: concept_loss_of_protective_sensation
+    title: "Loss of protective sensation"
+    category: clinical_concept
+    source: iwgdf_prevention_2023
+    language: en
+    summary: "Loss of protective sensation is one of the two findings that move a person with diabetes out of the lowest foot-risk category."
+    content: |
+      In the IWGDF framework, loss of protective sensation together with peripheral
+      artery disease are the findings screened for annually in people at very low
+      risk, because the presence of either changes the risk category and therefore
+      the required frequency of review.
+
+      Loss of protective sensation is established by examination, using instruments
+      such as a monofilament, not by symptom report. A person may describe marked
+      numbness and still have intact protective sensation on testing, or describe
+      no numbness at all and be found to have lost it. Symptom text can raise the
+      suspicion; only examination can establish the finding.
+    related_concepts:
+      - clinical_concept.loss_of_protective_sensation
+      - clinical_concept.monofilament_test
+      - symptom.numbness
+
+  # -------------------------------------------------------------------------
+  # evaluation  (what a clinician would actually do next)
+  # -------------------------------------------------------------------------
+  - doc_key: evaluation_annual_foot_examination
+    title: "Components of the recommended foot and neurological examination"
+    category: evaluation
+    source: niddk_peripheral_neuropathy
+    language: en
+    summary: "Recommended at least annually: inspection, vibration testing with a tuning fork, monofilament testing, gait review and balance testing."
+    content: |
+      NIDDK advises that a person with diabetes should have a thorough examination
+      of sensation in the feet and legs at least once a year. During that
+      examination the clinician inspects the feet for problems and checks blood
+      flow and sensation, including:
+
+      - placing a tuning fork against the great toes and higher on the feet to
+        check whether vibration can be felt;
+      - touching each foot and some toes with a nylon strand, known as the
+        monofilament test, to see whether the contact is felt;
+      - reviewing gait, that is, the pattern of walking;
+      - testing balance.
+
+      Temperature sensation may also be checked. Practical advice for patients
+      includes removing socks and shoes in the examination room as a prompt for the
+      clinician to examine the feet at every visit.
+    related_concepts:
+      - clinical_concept.monofilament_test
+      - clinical_concept.vibration_test
+      - clinical_concept.foot_examination
+      - clinical_concept.recommended_evaluation
+
+  - doc_key: evaluation_exclude_other_causes
+    title: "Tests used to exclude other causes of nerve damage"
+    category: evaluation
+    source: niddk_peripheral_neuropathy
+    language: en
+    summary: "Blood tests may be used to look for thyroid disease, kidney disease or low vitamin B12, which can also damage nerves."
+    content: |
+      Diagnosis is based on symptoms, family and medical history, physical
+      examination and tests. Additional tests may be performed to rule out other
+      causes of nerve damage, including blood tests for thyroid problems, kidney
+      disease, or low vitamin B12 levels. If vitamin B12 is low, further tests are
+      done to establish why; metformin use is among the recognised causes, and
+      where metformin is responsible it can be continued alongside B12
+      supplementation.
+
+      For a decision support system this is a decisive point: symptoms consistent
+      with diabetic neuropathy are also consistent with several other treatable
+      conditions. A text-based tool can therefore only ever indicate that
+      evaluation is warranted; it can never attribute a cause.
+    related_concepts:
+      - clinical_concept.differential_diagnosis
+      - clinical_concept.vitamin_b12_deficiency
+      - clinical_concept.recommended_evaluation
+
+  # -------------------------------------------------------------------------
+  # red_flag
+  # -------------------------------------------------------------------------
+  - doc_key: red_flag_foot_ulcer_or_infection
+    title: "Active foot wound, ulcer or infection requires prompt assessment"
+    category: red_flag
+    source: nice_ng19
+    language: en
+    summary: "NICE NG19 sets out urgent referral pathways for active diabetic foot problems, within one working day and 24 hours for hospital cases."
+    content: |
+      NICE guideline NG19 describes referral arrangements for active diabetic foot
+      problems. For a person in hospital with a diabetic foot problem, referral to
+      the multidisciplinary foot care service is specified within 24 hours of the
+      initial foot examination, with transfer of responsibility to a consultant
+      member of that service when the foot problem is the dominant reason for
+      inpatient care. The guideline also describes a foot protection service so
+      that people at higher risk are seen quickly for more detailed advice and
+      support.
+
+      Any description of a break in the skin, an ulcer, a wound that is not
+      healing, discharge, swelling with redness, or blackened tissue on the foot of
+      a person with diabetes is therefore not a routine screening finding. It is a
+      reason for prompt clinical contact, regardless of what any symptom score
+      indicates.
+    related_concepts:
+      - red_flag.foot_wound
+      - red_flag.infection_signs
+      - clinical_concept.urgent_referral
+
+  - doc_key: red_flag_unnoticed_injury
+    title: "Injuries that go unnoticed because sensation is reduced"
+    category: red_flag
+    source: niddk_peripheral_neuropathy
+    language: en
+    summary: "When feeling is lost, pressure and injury may go unnoticed, allowing blisters and sores that heal poorly and can become infected."
+    content: |
+      Peripheral neuropathy can lead to blisters and sores. When feeling in the
+      feet is lost, pressure or injury may not be noticed, so damage progresses to
+      blistering and ulceration. Diabetes can make such wounds difficult to heal
+      and increases the likelihood of infection, and these sores and infections can
+      result in the loss of a toe, a foot, or part of a leg. Finding and treating
+      foot problems early reduces the chance of serious infection.
+
+      Nerve damage of this type can also change the shape of the feet and toes. A
+      rare condition affecting some people with diabetes is Charcot's foot, in
+      which the bones and tissue of the foot are damaged.
+
+      Peripheral neuropathy additionally increases the likelihood of losing balance
+      and falling, raising the risk of fractures and other injuries, and chronic
+      neuropathic pain can contribute to grief, anxiety and depression.
+    related_concepts:
+      - red_flag.foot_wound
+      - red_flag.unnoticed_injury
+      - clinical_concept.charcot_foot
+      - symptom.imbalance
+
+  # -------------------------------------------------------------------------
+  # patient_education
+  # -------------------------------------------------------------------------
+  - doc_key: education_daily_foot_care
+    title: "Daily foot care and prevention"
+    category: patient_education
+    source: niddk_peripheral_neuropathy
+    language: en
+    summary: "Managing glucose, blood pressure and cholesterol, plus daily foot checks, reduce the problems caused by neuropathy."
+    content: |
+      Problems caused by peripheral neuropathy can be reduced by managing diabetes,
+      which means managing blood glucose, blood pressure and cholesterol. Staying
+      close to agreed target values helps prevent nerve damage from worsening.
+
+      Practical steps include checking the feet for problems every day and taking
+      care of the feet generally, and contacting or seeing a clinician promptly if
+      any foot problem is noticed. A foot examination is advised at least once a
+      year, and more often where foot problems already exist; referral to a
+      podiatrist may follow.
+    related_concepts:
+      - clinical_concept.self_care
+      - clinical_concept.glycaemic_control
+      - clinical_concept.recommended_evaluation
+
+  - doc_key: education_protective_footwear
+    title: "Protecting at-risk feet: footwear behaviour"
+    category: patient_education
+    source: iwgdf_prevention_2023
+    language: en
+    summary: "People at risk are advised not to walk barefoot, not to walk in socks without shoes, and not to wear thin-soled slippers, indoors or outdoors."
+    content: |
+      The IWGDF prevention guideline recommends educating people with diabetes who
+      are at risk of foot ulceration, and then encouraging and reminding them, to
+      protect their feet. The specific behaviours named are: avoid walking
+      barefoot, avoid walking in socks without shoes, and avoid walking in
+      thin-soled slippers - and these apply both indoors and outdoors.
+
+      This recommendation is worth surfacing in an Indian context, where removing
+      footwear indoors and in places of worship is culturally routine, and where
+      thin-soled chappals are common everyday footwear.
+    related_concepts:
+      - risk_factor.barefoot_walking
+      - clinical_concept.self_care
+      - clinical_concept.footwear
+
+  - doc_key: education_pain_management_scope
+    title: "What treatment can and cannot change"
+    category: patient_education
+    source: niddk_peripheral_neuropathy
+    language: en
+    summary: "Medicines used for neuropathic pain relieve symptoms but do not reverse the underlying nerve damage."
+    content: |
+      Clinicians may prescribe medicines and other treatments for neuropathic pain.
+      Classes described in NIDDK patient information include certain
+      antidepressants - tricyclics such as nortriptyline, desipramine, imipramine
+      and amitriptyline, and others such as duloxetine, venlafaxine, paroxetine and
+      citalopram - anticonvulsants such as gabapentin and pregabalin, and topical
+      preparations such as lidocaine creams, patches or sprays.
+
+      An important qualification is that although these medicines can help with
+      pain, they do not change the nerve damage itself; if a given medicine
+      produces no improvement there is no benefit in continuing it, and an
+      alternative may be tried. All medicines have side effects, some are not
+      recommended for older adults or for people with other conditions such as
+      heart disease, and some clinicians advise against relying on over-the-counter
+      painkillers for nerve pain. Non-drug options mentioned include physical
+      therapy to improve strength and balance, and a bed cradle to keep bedding off
+      the legs and feet during sleep.
+
+      This system does not recommend, select or adjust any medicine. Prescribing
+      decisions belong to a qualified clinician.
+    related_concepts:
+      - clinical_concept.symptomatic_treatment
+      - clinical_concept.recommended_evaluation
+      - symptom.pain

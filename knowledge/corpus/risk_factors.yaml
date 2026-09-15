@@ -1,0 +1,129 @@
+# =============================================================================
+# Knowledge documents: risk factors and relevant medical history
+# =============================================================================
+
+corpus_version: "2026.09.1"
+
+documents:
+  - doc_key: risk_hyperglycaemia_and_duration
+    title: "Chronic hyperglycaemia and diabetes duration as drivers of nerve damage"
+    category: risk_factor
+    source: niddk_peripheral_neuropathy
+    language: en
+    summary: "Sustained high blood glucose and high blood fats damage nerves and the small vessels supplying them."
+    content: |
+      Over time, high blood glucose together with raised blood fats such as
+      triglycerides can damage nerves and the small blood vessels that supply
+      those nerves, producing peripheral neuropathy.
+
+      Two consequences follow for a screening system. First, a stated history of
+      diabetes is essential context: identical sensory complaints carry a
+      different prior probability of diabetic neuropathy in someone with
+      long-standing diabetes than in someone without. Second, glycaemic control is
+      the modifiable factor most directly linked to progression, which is why
+      recommendations centre on metabolic management rather than on symptom relief
+      alone.
+    related_concepts:
+      - risk_factor.diabetes
+      - risk_factor.poor_glycaemic_control
+      - risk_factor.hyperlipidaemia
+      - medical_history.diabetes_duration
+
+  - doc_key: risk_screening_intervals_ada
+    title: "Who should be screened for distal symmetric polyneuropathy, and how often"
+    category: risk_factor
+    source: ada_position_statement_2017
+    language: en
+    summary: "ADA advises annual assessment for DSPN in all people with type 2 diabetes and in type 1 diabetes of five or more years' duration."
+    content: |
+      The American Diabetes Association position statement on diabetic neuropathy
+      advises that people with type 2 diabetes, and people who have had type 1
+      diabetes for five years or more, should be assessed annually for distal
+      symmetric polyneuropathy using medical history together with simple clinical
+      tests.
+
+      The statement also emphasises that a substantial proportion of affected
+      people are asymptomatic: symptoms may be reported by only about half, so
+      absence of complaints does not exclude neuropathy. For a symptom-driven
+      screening tool this is the single most important limitation to state
+      explicitly - a low indicator count from free text cannot be read as absence
+      of disease.
+    related_concepts:
+      - risk_factor.diabetes
+      - medical_history.type_1_diabetes
+      - medical_history.type_2_diabetes
+      - medical_history.diabetes_duration
+      - clinical_concept.asymptomatic_neuropathy
+
+  - doc_key: risk_dspn_most_prevalent_form
+    title: "Distal symmetric polyneuropathy is the most prevalent form"
+    category: risk_factor
+    source: ada_position_statement_2017
+    language: en
+    summary: "DSPN and cardiovascular autonomic neuropathy are the best-studied forms; DSPN is linked to ulceration, infection and amputation."
+    content: |
+      Among the diabetic neuropathies, distal symmetric polyneuropathy (DSPN) and
+      the diabetic autonomic neuropathies - particularly cardiovascular autonomic
+      neuropathy - are the most studied. Atypical forms also exist. Diabetic
+      neuropathies are described in the position statement as the most prevalent
+      chronic complications of diabetes.
+
+      DSPN is associated with severe downstream complications including foot
+      ulceration and infection, which can progress to lower-limb amputation. This
+      is the clinical justification for treating sensory foot symptoms in a person
+      with diabetes as warranting evaluation rather than reassurance.
+    related_concepts:
+      - clinical_concept.dspn
+      - clinical_concept.autonomic_neuropathy
+      - risk_factor.diabetes
+
+  - doc_key: risk_prior_ulcer_and_amputation
+    title: "Previous foot ulceration or amputation as risk history"
+    category: risk_factor
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Past open sore on the foot is a scored MNSI item; previous amputation is recorded on the questionnaire."
+    content: |
+      The MNSI questionnaire asks whether the person has ever had an open sore on
+      the foot, which scores one point, and whether they have ever had an
+      amputation.
+
+      A history of ulceration or amputation is among the strongest predictors of
+      future foot complications, which is why guideline risk-stratification systems
+      place such individuals in their highest surveillance categories. When a
+      free-text description mentions a past or present foot wound, that is a
+      finding requiring prompt clinical attention in its own right, independent of
+      any symptom score.
+    related_concepts:
+      - medical_history.foot_ulcer
+      - medical_history.amputation
+      - red_flag.foot_wound
+
+  - doc_key: risk_stratification_iwgdf
+    title: "IWGDF risk stratification and screening frequency"
+    category: risk_factor
+    source: iwgdf_prevention_2023
+    language: en
+    summary: "Screening frequency escalates with risk; loss of protective sensation and peripheral artery disease define the lowest categories."
+    content: |
+      The 2023 IWGDF prevention guideline recommends screening a person with
+      diabetes who is at very low risk of foot ulceration once a year for loss of
+      protective sensation and for peripheral artery disease, in order to establish
+      whether they have moved into a higher-risk category. People already at
+      higher risk are screened more frequently and additional risk factors are
+      assessed.
+
+      In the IWGDF stratification, someone with neither loss of protective
+      sensation nor peripheral artery disease is the lowest category and needs only
+      annual screening; someone with either of those findings, but no further risk
+      factors, moves into the next category with more frequent review.
+
+      The guideline also advises educating and repeatedly reminding at-risk
+      individuals to protect their feet - specifically not to walk barefoot, not to
+      walk in socks without shoes, and not to walk in thin-soled slippers, whether
+      indoors or outdoors.
+    related_concepts:
+      - clinical_concept.loss_of_protective_sensation
+      - clinical_concept.peripheral_artery_disease
+      - clinical_concept.risk_stratification
+      - risk_factor.barefoot_walking

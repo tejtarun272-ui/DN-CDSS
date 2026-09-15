@@ -1,0 +1,225 @@
+# =============================================================================
+# Knowledge documents: symptom indicators of diabetic peripheral neuropathy
+# =============================================================================
+# All content is paraphrased from the referenced sources. `related_concepts`
+# links each document to terminology concept keys, which lets the retriever
+# build concept-specific queries and lets the evaluation script measure
+# retrieval relevance against a declared gold mapping.
+# =============================================================================
+
+corpus_version: "2026.09.1"
+
+documents:
+  - doc_key: symptom_overview_distal_sensory
+    title: "Typical distribution of diabetic peripheral neuropathy symptoms"
+    category: symptom
+    source: niddk_peripheral_neuropathy
+    language: en
+    summary: "Diabetes-related peripheral nerve damage usually starts in the feet and legs and may later involve the hands and arms."
+    content: |
+      Peripheral neuropathy is nerve damage that most often involves the feet and
+      legs, and can later affect the hands and arms. It is a common complication:
+      published estimates indicate up to about half of people living with diabetes
+      develop peripheral neuropathy.
+
+      Sensations reported in the affected limbs include burning, tingling described
+      as "pins and needles", numbness, pain, and weakness. Some people notice
+      reduced ability to sense pain or temperature in the affected areas.
+
+      Symptoms are frequently worse at night. In most people the pattern is
+      symmetrical, affecting both sides of the body, although one-sided symptoms
+      are possible. This distal, symmetrical, lower-limb-predominant pattern is the
+      reason a description that mentions both feet is considered more consistent
+      with the classic presentation than an isolated single-limb complaint.
+    related_concepts:
+      - symptom.burning
+      - symptom.tingling
+      - symptom.numbness
+      - symptom.pain
+      - symptom.weakness
+      - body_location.foot
+      - body_location.leg
+      - temporal_pattern.nocturnal
+      - temporal_pattern.bilateral
+
+  - doc_key: symptom_burning_pain
+    title: "Burning pain in the legs and feet as a screening indicator"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Burning pain in the legs or feet is one of the scored items of the Michigan Neuropathy Screening Instrument questionnaire."
+    content: |
+      The self-administered questionnaire of the Michigan Neuropathy Screening
+      Instrument (MNSI) asks directly whether the person ever experiences burning
+      pain in the legs and/or feet. An affirmative answer contributes one point to
+      the questionnaire score.
+
+      Burning is classified as a "positive" sensory symptom: it reflects abnormal
+      spontaneous activity in damaged small sensory nerve fibres rather than loss
+      of function. Positive sensory symptoms are the complaints that most often
+      bring a person to seek care, which is why free-text descriptions of
+      neuropathy so frequently begin with a burning sensation.
+    related_concepts:
+      - symptom.burning
+      - symptom.pain
+      - body_location.foot
+      - body_location.leg
+
+  - doc_key: symptom_numbness_loss_of_sensation
+    title: "Numbness and reduced sensation in the legs and feet"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Numbness of the legs or feet, and inability to sense the feet while walking, are both scored MNSI questionnaire items."
+    content: |
+      The MNSI questionnaire asks whether the legs and/or feet feel numb, and
+      separately whether the person is able to sense their feet while walking. A
+      report of numbness scores one point; being unable to sense the feet when
+      walking also scores one point.
+
+      Numbness is a "negative" sensory symptom, reflecting loss of large-fibre
+      sensory function. Clinically it carries particular weight because loss of
+      protective sensation is what allows unnoticed injury, and therefore
+      ulceration, to occur. A person who reports numbness may paradoxically
+      describe fewer painful symptoms while being at higher risk of foot
+      complications.
+    related_concepts:
+      - symptom.numbness
+      - symptom.loss_of_sensation
+      - body_location.foot
+      - body_location.leg
+
+  - doc_key: symptom_prickling_tingling
+    title: "Prickling and tingling sensations"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Prickling feelings in the legs or feet form a scored item of the MNSI questionnaire."
+    content: |
+      The MNSI questionnaire includes a question on prickling feelings in the legs
+      or feet; an affirmative response scores one point.
+
+      Prickling and tingling, often described by patients as "pins and needles",
+      are paraesthesiae - positive sensory phenomena arising from irritable
+      damaged sensory axons. In Hindi these are commonly described with words such
+      as jhanjhanahat or sui chubhna ("needles pricking"), so a symptom
+      understanding system for Hindi input must map several distinct expressions
+      onto this single clinical concept.
+    related_concepts:
+      - symptom.tingling
+      - symptom.pins_and_needles
+      - body_location.foot
+      - body_location.leg
+
+  - doc_key: symptom_allodynia_hypersensitivity
+    title: "Hypersensitivity to touch and pain from bed covers"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Feet that are too sensitive to touch, and pain when bed covers touch the skin, are two separately scored MNSI items."
+    content: |
+      Two MNSI questionnaire items address abnormal sensitivity: whether the feet
+      are too sensitive to touch, and whether it hurts when bed covers touch the
+      skin. Each scores one point when answered affirmatively.
+
+      Pain provoked by a stimulus that is not normally painful, such as light
+      bedding contact, is termed allodynia. Its presence points to sensitisation
+      within the pain pathway and is characteristic of painful neuropathy. Because
+      bedding contact happens at night, this symptom is often reported together
+      with night-time worsening.
+    related_concepts:
+      - symptom.hypersensitivity
+      - symptom.allodynia
+      - symptom.pain
+      - body_location.foot
+      - temporal_pattern.nocturnal
+
+  - doc_key: symptom_temperature_discrimination
+    title: "Impaired ability to distinguish hot from cold water"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Inability to tell hot water from cold water in the bath or shower is a scored MNSI item (scored when the answer is 'no')."
+    content: |
+      The MNSI questionnaire asks whether the person can tell hot water from cold
+      water when getting into the tub or shower. Here the point is scored for a
+      negative answer, that is, for the inability to discriminate temperature.
+
+      Loss of thermal discrimination indicates small-fibre sensory involvement and
+      carries a direct safety consequence: scald injuries can occur without the
+      person noticing. Because the scoring polarity is reversed for this item, a
+      symptom understanding system must correctly interpret a *loss* of ability
+      rather than treating any mention of temperature as a positive finding.
+    related_concepts:
+      - symptom.temperature_insensitivity
+      - symptom.loss_of_sensation
+      - body_location.foot
+
+  - doc_key: symptom_nocturnal_worsening
+    title: "Night-time worsening of neuropathic symptoms"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Whether symptoms are worse at night is a scored MNSI questionnaire item, and night-time predominance is described in patient-education material."
+    content: |
+      The MNSI questionnaire asks whether symptoms are worse at night; an
+      affirmative answer scores one point. Patient-education material from NIDDK
+      likewise notes that symptoms of diabetic peripheral neuropathy are often
+      worse at night.
+
+      Nocturnal predominance is therefore a temporal feature with recognised
+      screening value, not merely incidental detail. Hindi free-text descriptions
+      very often encode it (for example "raat mein zyada hota hai"), so capturing
+      temporal expressions is directly useful for indicator scoring.
+    related_concepts:
+      - temporal_pattern.nocturnal
+      - symptom.pain
+      - symptom.burning
+
+  - doc_key: symptom_walking_pain_and_gait
+    title: "Leg pain on walking and gait changes"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Leg pain when walking is a scored MNSI item; NIDDK also lists gait change, imbalance and falls."
+    content: |
+      The MNSI questionnaire asks whether the legs hurt when walking, which scores
+      one point when present. NIDDK patient information additionally describes
+      changes in the way a person walks, loss of balance with an increased
+      tendency to fall, loss of muscle tone in the hands and feet, pain on
+      walking, difficulty sensing movement or position, and swollen feet.
+
+      Note that leg pain on walking is not specific to nerve damage: it also
+      occurs in peripheral artery disease. This overlap is one reason a free-text
+      screening tool cannot substitute for clinical examination and vascular
+      assessment.
+    related_concepts:
+      - symptom.pain_on_walking
+      - symptom.imbalance
+      - symptom.weakness
+      - body_location.leg
+      - body_location.foot
+
+  - doc_key: symptom_muscle_cramps_unscored
+    title: "Muscle cramps: reported but not scored in the MNSI questionnaire"
+    category: symptom
+    source: mnsi_scoring_umich
+    language: en
+    summary: "Muscle cramps and generalised weakness appear on the MNSI questionnaire but contribute no points."
+    content: |
+      Two items on the MNSI questionnaire - muscle cramps in the legs and/or feet,
+      and feeling weak all over most of the time - are recorded but contribute zero
+      points to the score regardless of the answer.
+
+      This design detail matters for an automated system. Cramps are a frequent
+      complaint in Hindi symptom narratives, but according to the instrument they
+      do not add screening weight, because they are common in the general
+      population and poorly specific for neuropathy. A faithful implementation
+      must therefore detect such a mention, display it, and still assign it no
+      score - which is only possible if scoring weights live in data rather than
+      being implied by code.
+    related_concepts:
+      - symptom.cramps
+      - symptom.generalised_weakness
+      - body_location.leg
+      - body_location.foot

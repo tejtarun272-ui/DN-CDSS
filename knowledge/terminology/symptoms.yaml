@@ -1,0 +1,337 @@
+# =============================================================================
+# Clinical terminology: symptom concepts (Hindi / Hinglish / English)
+# =============================================================================
+# This file *is* the normalisation layer. A span of user text is grounded to a
+# concept by comparing it against the `variants` below, so supporting a new
+# dialect word is a data edit followed by `python -m app.knowledge.loader`
+# (or `scripts/init_knowledge.py`) - never a code change.
+#
+# Field reference
+# ---------------
+# concept_key      Stable identifier. Referenced by the decision ruleset and by
+#                  knowledge documents. Never reuse or repurpose a key.
+# entity_type      Label from the annotation schema (docs/DATASET.md).
+# matchable        false => reference-only concept used for linking knowledge
+#                  documents; the grounding step skips it entirely.
+# semantic_group   Used for reporting and for the "positive vs negative sensory
+#                  symptom" distinction that matters clinically.
+# variants[].type  canonical | synonym | transliteration | colloquial |
+#                  spelling_variant
+# variants[].weight  Multiplies the grounding score. Loose colloquialisms are
+#                  down-weighted so they can still match but need a stronger
+#                  embedding signal to win.
+#
+# Why include English variants at all?
+# -----------------------------------
+# Real Hinglish input mixes scripts and languages inside one sentence
+# ("mere pair mein burning aur sunnpan hai"). The encoder is multilingual, so
+# holding all three surface families in one concept lets a single similarity
+# search handle code-mixed text without a separate translation step.
+# =============================================================================
+
+terminology_version: "2026.09.1"
+
+concepts:
+  # -------------------------------------------------------------------------
+  # Positive sensory symptoms (abnormal spontaneous sensation)
+  # -------------------------------------------------------------------------
+  - concept_key: symptom.burning
+    entity_type: SYMPTOM
+    label_en: "Burning sensation"
+    label_hi: "जलन"
+    semantic_group: sensory_positive
+    description: "Burning or scalding sensation, typically in the feet or legs."
+    variants:
+      - { form: "जलन", language: hi, script: devanagari, type: canonical }
+      - { form: "जलन होना", language: hi, script: devanagari, type: synonym }
+      - { form: "जलना", language: hi, script: devanagari, type: synonym }
+      - { form: "जल रहे", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      - { form: "जलते हैं", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      - { form: "जलन और दर्द", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "आग लगना", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "तपन", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "jalan", language: hinglish, script: latin, type: transliteration }
+      - { form: "jalna", language: hinglish, script: latin, type: transliteration }
+      - { form: "jalte hain", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "jalte", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "jalan hoti hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "jalann", language: hinglish, script: latin, type: spelling_variant, weight: 0.85 }
+      - { form: "burning", language: en, script: latin, type: synonym }
+      - { form: "burning sensation", language: en, script: latin, type: synonym }
+      - { form: "burning pain", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.tingling
+    entity_type: SYMPTOM
+    label_en: "Tingling"
+    label_hi: "झनझनाहट"
+    semantic_group: sensory_positive
+    description: "Tingling or prickling paraesthesia."
+    variants:
+      - { form: "झनझनाहट", language: hi, script: devanagari, type: canonical }
+      - { form: "झुनझुनी", language: hi, script: devanagari, type: synonym }
+      - { form: "झनझनाना", language: hi, script: devanagari, type: synonym }
+      - { form: "सिहरन", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "चींटियाँ चलना", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "jhanjhanahat", language: hinglish, script: latin, type: transliteration }
+      - { form: "jhunjhuni", language: hinglish, script: latin, type: transliteration }
+      - { form: "jhanjhanahat hoti hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "jhanjhanat", language: hinglish, script: latin, type: spelling_variant, weight: 0.85 }
+      - { form: "tingling", language: en, script: latin, type: synonym }
+      - { form: "tingling sensation", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.pins_and_needles
+    entity_type: SYMPTOM
+    label_en: "Prickling / pins and needles"
+    label_hi: "सुई चुभना"
+    semantic_group: sensory_positive
+    description: "Prickling sensation likened to needles; a distinct descriptor that maps to the same screening item as tingling."
+    variants:
+      - { form: "सुई चुभना", language: hi, script: devanagari, type: canonical }
+      - { form: "सुई जैसी चुभन", language: hi, script: devanagari, type: synonym }
+      - { form: "काँटे चुभना", language: hi, script: devanagari, type: synonym }
+      - { form: "चुभन", language: hi, script: devanagari, type: synonym }
+      - { form: "sui chubhna", language: hinglish, script: latin, type: transliteration }
+      - { form: "sui chubhti hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "kante chubhna", language: hinglish, script: latin, type: transliteration }
+      - { form: "chubhan", language: hinglish, script: latin, type: transliteration }
+      - { form: "pins and needles", language: en, script: latin, type: synonym }
+      - { form: "prickling", language: en, script: latin, type: synonym }
+      - { form: "prickling feeling", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.pain
+    entity_type: SYMPTOM
+    label_en: "Pain"
+    label_hi: "दर्द"
+    semantic_group: sensory_positive
+    description: "Pain in the affected limb, without further qualification."
+    variants:
+      - { form: "दर्द", language: hi, script: devanagari, type: canonical }
+      - { form: "दर्द होना", language: hi, script: devanagari, type: synonym }
+      - { form: "पीड़ा", language: hi, script: devanagari, type: synonym }
+      - { form: "तकलीफ", language: hi, script: devanagari, type: colloquial, weight: 0.75 }
+      - { form: "दुखना", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "dard", language: hinglish, script: latin, type: transliteration }
+      - { form: "dard hota hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "dard rehta hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "peeda", language: hinglish, script: latin, type: transliteration }
+      - { form: "dukhna", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "pain", language: en, script: latin, type: synonym }
+      - { form: "ache", language: en, script: latin, type: synonym, weight: 0.9 }
+
+  - concept_key: symptom.hypersensitivity
+    entity_type: SYMPTOM
+    label_en: "Hypersensitivity to touch"
+    label_hi: "छूने पर अधिक संवेदनशीलता"
+    semantic_group: sensory_positive
+    description: "Feet abnormally sensitive to light touch."
+    variants:
+      - { form: "छूने से दर्द", language: hi, script: devanagari, type: canonical }
+      - { form: "छूने पर दर्द", language: hi, script: devanagari, type: synonym }
+      - { form: "हल्का छूने से भी दर्द", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      - { form: "अतिसंवेदनशीलता", language: hi, script: devanagari, type: synonym }
+      - { form: "chhune se dard", language: hinglish, script: latin, type: transliteration }
+      - { form: "chune se dard", language: hinglish, script: latin, type: spelling_variant, weight: 0.9 }
+      - { form: "touch karne se dard", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "too sensitive to touch", language: en, script: latin, type: synonym }
+      - { form: "sensitive to touch", language: en, script: latin, type: synonym }
+      - { form: "hypersensitivity", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.allodynia
+    entity_type: SYMPTOM
+    label_en: "Pain from bedding contact (allodynia)"
+    label_hi: "चादर छूने से दर्द"
+    semantic_group: sensory_positive
+    description: "Pain provoked by normally non-painful contact such as bed covers."
+    variants:
+      - { form: "चादर छूने से दर्द", language: hi, script: devanagari, type: canonical }
+      - { form: "कंबल से दर्द", language: hi, script: devanagari, type: synonym }
+      - { form: "बिस्तर की चादर से दर्द", language: hi, script: devanagari, type: synonym }
+      - { form: "chadar se dard", language: hinglish, script: latin, type: transliteration }
+      - { form: "kambal se dard", language: hinglish, script: latin, type: transliteration }
+      - { form: "bedsheet se dard", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "bed covers hurt", language: en, script: latin, type: synonym }
+      - { form: "allodynia", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # Negative sensory symptoms (loss of function)
+  # -------------------------------------------------------------------------
+  - concept_key: symptom.numbness
+    entity_type: SYMPTOM
+    label_en: "Numbness"
+    label_hi: "सुन्नपन"
+    semantic_group: sensory_negative
+    description: "Numbness or deadness of the feet or legs."
+    variants:
+      - { form: "सुन्नपन", language: hi, script: devanagari, type: canonical }
+      - { form: "सुन्न", language: hi, script: devanagari, type: synonym }
+      - { form: "सुन्न होना", language: hi, script: devanagari, type: synonym }
+      - { form: "सुन्न पड़ जाना", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      - { form: "सुनापन", language: hi, script: devanagari, type: spelling_variant, weight: 0.9 }
+      - { form: "जड़ता", language: hi, script: devanagari, type: synonym, weight: 0.8 }
+      - { form: "sunnpan", language: hinglish, script: latin, type: transliteration }
+      - { form: "sunnapan", language: hinglish, script: latin, type: spelling_variant }
+      - { form: "sunn", language: hinglish, script: latin, type: transliteration }
+      - { form: "sunn ho jate hain", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "sunnpann", language: hinglish, script: latin, type: spelling_variant, weight: 0.85 }
+      - { form: "numbness", language: en, script: latin, type: synonym }
+      - { form: "numb", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.loss_of_sensation
+    entity_type: SYMPTOM
+    label_en: "Reduced or absent sensation"
+    label_hi: "महसूस न होना"
+    semantic_group: sensory_negative
+    description: "Inability to feel the feet, including while walking."
+    variants:
+      - { form: "महसूस नहीं होता", language: hi, script: devanagari, type: canonical }
+      - { form: "पता नहीं चलता", language: hi, script: devanagari, type: synonym }
+      - { form: "संवेदना कम", language: hi, script: devanagari, type: synonym }
+      - { form: "चलते समय पैर महसूस नहीं होते", language: hi, script: devanagari, type: synonym }
+      - { form: "एहसास नहीं होता", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "mehsoos nahi hota", language: hinglish, script: latin, type: transliteration }
+      - { form: "pata nahi chalta", language: hinglish, script: latin, type: transliteration }
+      - { form: "ehsaas nahi hota", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "feel nahi hota", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "cannot feel my feet", language: en, script: latin, type: synonym }
+      - { form: "loss of sensation", language: en, script: latin, type: synonym }
+      - { form: "reduced sensation", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.temperature_insensitivity
+    entity_type: SYMPTOM
+    label_en: "Cannot distinguish hot from cold"
+    label_hi: "गरम-ठंडा पता न चलना"
+    semantic_group: sensory_negative
+    description: "Impaired thermal discrimination, e.g. cannot tell hot water from cold."
+    variants:
+      - { form: "गरम ठंडा पता नहीं चलता", language: hi, script: devanagari, type: canonical }
+      - { form: "गरम और ठंडे में फर्क नहीं", language: hi, script: devanagari, type: synonym }
+      - { form: "गरम पानी ठंडा पानी पहचान नहीं", language: hi, script: devanagari, type: synonym }
+      - { form: "garam thanda pata nahi chalta", language: hinglish, script: latin, type: transliteration }
+      - { form: "garam thanda farak nahi", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "hot cold difference nahi pata", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "cannot tell hot from cold", language: en, script: latin, type: synonym }
+      - { form: "cannot feel temperature", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # Motor / functional symptoms
+  # -------------------------------------------------------------------------
+  - concept_key: symptom.weakness
+    entity_type: SYMPTOM
+    label_en: "Limb weakness"
+    label_hi: "कमजोरी"
+    semantic_group: motor
+    description: "Weakness of the legs, feet, hands or arms."
+    variants:
+      - { form: "कमजोरी", language: hi, script: devanagari, type: canonical }
+      - { form: "पैरों में कमजोरी", language: hi, script: devanagari, type: synonym }
+      - { form: "ताकत कम", language: hi, script: devanagari, type: synonym }
+      - { form: "जान नहीं है", language: hi, script: devanagari, type: colloquial, weight: 0.75 }
+      - { form: "kamzori", language: hinglish, script: latin, type: transliteration }
+      - { form: "kamjori", language: hinglish, script: latin, type: spelling_variant }
+      - { form: "pairon mein kamzori", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "weakness", language: en, script: latin, type: synonym }
+      - { form: "weak legs", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.generalised_weakness
+    entity_type: SYMPTOM
+    label_en: "Generalised weakness"
+    label_hi: "पूरे शरीर में कमजोरी"
+    semantic_group: constitutional
+    description: "Feeling weak all over most of the time. Recorded by the MNSI questionnaire but unscored."
+    variants:
+      - { form: "पूरे शरीर में कमजोरी", language: hi, script: devanagari, type: canonical }
+      - { form: "हर समय कमजोरी", language: hi, script: devanagari, type: synonym }
+      - { form: "थकान रहती है", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "poore sharir mein kamzori", language: hinglish, script: latin, type: transliteration }
+      - { form: "thakan rehti hai", language: hinglish, script: latin, type: transliteration, weight: 0.85 }
+      - { form: "weak all over", language: en, script: latin, type: synonym }
+      - { form: "generalised weakness", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.cramps
+    entity_type: SYMPTOM
+    label_en: "Muscle cramps"
+    label_hi: "ऐंठन"
+    semantic_group: motor
+    description: "Cramping of leg or foot muscles. Recorded by the MNSI questionnaire but unscored."
+    variants:
+      - { form: "ऐंठन", language: hi, script: devanagari, type: canonical }
+      - { form: "मरोड़", language: hi, script: devanagari, type: synonym }
+      - { form: "अकड़न", language: hi, script: devanagari, type: synonym }
+      - { form: "नस चढ़ना", language: hi, script: devanagari, type: colloquial, weight: 0.85 }
+      - { form: "ainthan", language: hinglish, script: latin, type: transliteration }
+      - { form: "marod", language: hinglish, script: latin, type: transliteration }
+      - { form: "akdan", language: hinglish, script: latin, type: transliteration }
+      - { form: "nas chadhna", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "cramps", language: en, script: latin, type: synonym }
+      - { form: "muscle cramps", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.pain_on_walking
+    entity_type: SYMPTOM
+    label_en: "Leg pain on walking"
+    label_hi: "चलने पर दर्द"
+    semantic_group: functional
+    description: "Pain in the legs brought on by walking."
+    variants:
+      - { form: "चलने पर दर्द", language: hi, script: devanagari, type: canonical }
+      - { form: "चलते समय दर्द", language: hi, script: devanagari, type: synonym }
+      - { form: "चलने में तकलीफ", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "थोड़ा चलने पर दर्द", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      - { form: "chalne par dard", language: hinglish, script: latin, type: transliteration }
+      - { form: "chalte samay dard", language: hinglish, script: latin, type: transliteration }
+      - { form: "chalne mein takleef", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "legs hurt when I walk", language: en, script: latin, type: synonym }
+      - { form: "pain on walking", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.imbalance
+    entity_type: SYMPTOM
+    label_en: "Imbalance or falls"
+    label_hi: "संतुलन बिगड़ना"
+    semantic_group: functional
+    description: "Loss of balance, unsteadiness or falls."
+    variants:
+      - { form: "संतुलन बिगड़ना", language: hi, script: devanagari, type: canonical }
+      - { form: "लड़खड़ाना", language: hi, script: devanagari, type: synonym }
+      - { form: "गिर जाना", language: hi, script: devanagari, type: synonym }
+      - { form: "चलने में लड़खड़ाहट", language: hi, script: devanagari, type: synonym }
+      - { form: "santulan bigadna", language: hinglish, script: latin, type: transliteration }
+      - { form: "ladkhadana", language: hinglish, script: latin, type: transliteration }
+      - { form: "gir jata hoon", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "balance kharab", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "loss of balance", language: en, script: latin, type: synonym }
+      - { form: "unsteady walking", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # Skin / trophic changes
+  # -------------------------------------------------------------------------
+  - concept_key: symptom.dry_cracked_skin
+    entity_type: SYMPTOM
+    label_en: "Dry, cracking skin on the feet"
+    label_hi: "पैरों की त्वचा फटना"
+    semantic_group: trophic
+    description: "Skin on the feet dry enough to crack open."
+    variants:
+      - { form: "पैरों की त्वचा फटना", language: hi, script: devanagari, type: canonical }
+      - { form: "एड़ी फटना", language: hi, script: devanagari, type: synonym }
+      - { form: "त्वचा सूखी और फटी", language: hi, script: devanagari, type: synonym }
+      - { form: "बिवाई", language: hi, script: devanagari, type: colloquial, weight: 0.85 }
+      - { form: "pairon ki twacha phatna", language: hinglish, script: latin, type: transliteration }
+      - { form: "edi phatna", language: hinglish, script: latin, type: transliteration }
+      - { form: "skin phat rahi hai", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      - { form: "dry cracked skin", language: en, script: latin, type: synonym }
+      - { form: "skin cracks open", language: en, script: latin, type: synonym }
+
+  - concept_key: symptom.swelling
+    entity_type: SYMPTOM
+    label_en: "Swelling of the feet"
+    label_hi: "सूजन"
+    semantic_group: trophic
+    description: "Swollen feet or legs."
+    variants:
+      - { form: "सूजन", language: hi, script: devanagari, type: canonical }
+      - { form: "पैरों में सूजन", language: hi, script: devanagari, type: synonym }
+      - { form: "फूल जाना", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "soojan", language: hinglish, script: latin, type: transliteration }
+      - { form: "sujan", language: hinglish, script: latin, type: spelling_variant }
+      - { form: "pairon mein sujan", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "swelling", language: en, script: latin, type: synonym }
+      - { form: "swollen feet", language: en, script: latin, type: synonym }

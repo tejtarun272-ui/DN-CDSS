@@ -1,0 +1,188 @@
+/**
+ * Presentation helpers.
+ *
+ * Everything here is pure formatting of values that came from the API. No
+ * clinical thresholds and no scoring logic live in the frontend: the backend
+ * decides, the frontend renders.
+ */
+
+/** Human-readable duration from a day count returned by the API. */
+export function formatDuration(days: number | null | undefined): string {
+  if (days === null || days === undefined || !Number.isFinite(days)) return '\u2014';
+  if (days < 1) return 'less than a day';
+  if (days < 14) return `${Math.round(days)} day${Math.round(days) === 1 ? '' : 's'}`;
+  if (days < 60) {
+    const weeks = Math.round(days / 7);
+    return `${weeks} week${weeks === 1 ? '' : 's'}`;
+  }
+  if (days < 365) {
+    const months = Math.round(days / 30.4375);
+    return `${months} month${months === 1 ? '' : 's'}`;
+  }
+  const years = days / 365.25;
+  const rounded = years >= 10 ? Math.round(years) : Math.round(years * 10) / 10;
+  return `${rounded} year${rounded === 1 ? '' : 's'}`;
+}
+
+export function formatMs(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '\u2014';
+  if (value < 1) return '<1 ms';
+  if (value < 1000) return `${Math.round(value)} ms`;
+  return `${(value / 1000).toFixed(value < 10_000 ? 2 : 1)} s`;
+}
+
+export function formatPercent(value: number | null | undefined, digits = 0): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '\u2014';
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
+export function formatNumber(value: number | null | undefined, digits = 0): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '\u2014';
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+export function formatParameters(count: number | null | undefined): string {
+  if (!count || !Number.isFinite(count)) return '\u2014';
+  if (count >= 1e9) return `${(count / 1e9).toFixed(2)}B`;
+  if (count >= 1e6) return `${(count / 1e6).toFixed(1)}M`;
+  if (count >= 1e3) return `${(count / 1e3).toFixed(1)}K`;
+  return String(count);
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '\u2014';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '\u2014';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function formatRelative(iso: string | null | undefined): string {
+  if (!iso) return '\u2014';
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return '\u2014';
+  const seconds = Math.round((Date.now() - then) / 1000);
+  if (seconds < 60) return 'just now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`;
+  if (seconds < 604_800) return `${Math.floor(seconds / 86_400)} d ago`;
+  return formatDateTime(iso);
+}
+
+/** `symptom.burning` -> `Burning`, used only as a fallback when no label exists. */
+export function humaniseKey(key: string | null | undefined): string {
+  if (!key) return '\u2014';
+  const tail = key.includes('.') ? key.split('.').slice(1).join('.') : key;
+  const spaced = tail.replace(/[._-]+/g, ' ').trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+/** `BODY_LOCATION` -> `Body location`. */
+export function humaniseEntityType(value: string): string {
+  const spaced = value.replace(/_/g, ' ').toLowerCase();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+/**
+ * Tailwind classes per evidence-strength band.
+ *
+ * Deliberately a single-hue progression rather than a red/amber/green traffic
+ * light: the score is an indicator count, not a severity or danger rating, and a
+ * red badge would assert a judgement the methodology does not make.
+ */
+export function evidenceStrengthClasses(band: string | null | undefined): string {
+  switch (band) {
+    case 'extensive':
+      return 'bg-sky-900 text-white';
+    case 'substantial':
+      return 'bg-sky-700 text-white';
+    case 'moderate':
+      return 'bg-sky-100 text-sky-900 ring-1 ring-sky-300';
+    case 'limited':
+      return 'bg-sky-50 text-sky-800 ring-1 ring-sky-200';
+    case 'insufficient_information':
+      return 'bg-slate-100 text-slate-700 ring-1 ring-slate-300';
+    default:
+      return 'bg-slate-100 text-slate-700 ring-1 ring-slate-300';
+  }
+}
+
+/** Distinct tint per entity type for mention highlighting and badges. */
+export function entityTypeClasses(entityType: string): string {
+  switch (entityType) {
+    case 'SYMPTOM':
+      return 'bg-teal-100 text-teal-900 ring-1 ring-teal-300';
+    case 'RED_FLAG':
+      return 'bg-alert-50 text-alert-700 ring-1 ring-alert-200';
+    case 'BODY_LOCATION':
+      return 'bg-indigo-100 text-indigo-900 ring-1 ring-indigo-300';
+    case 'DURATION':
+      return 'bg-amber-100 text-amber-900 ring-1 ring-amber-300';
+    case 'SEVERITY':
+      return 'bg-fuchsia-100 text-fuchsia-900 ring-1 ring-fuchsia-300';
+    case 'FREQUENCY':
+    case 'TEMPORAL_PATTERN':
+      return 'bg-cyan-100 text-cyan-900 ring-1 ring-cyan-300';
+    case 'RISK_FACTOR':
+    case 'MEDICAL_HISTORY':
+      return 'bg-violet-100 text-violet-900 ring-1 ring-violet-300';
+    case 'ONSET':
+      return 'bg-lime-100 text-lime-900 ring-1 ring-lime-300';
+    default:
+      return 'bg-slate-100 text-slate-700 ring-1 ring-slate-300';
+  }
+}
+
+/** Background tint used for the inline highlight underline. */
+export function entityTypeTint(entityType: string): string {
+  switch (entityType) {
+    case 'SYMPTOM':
+      return '#99f6e4';
+    case 'RED_FLAG':
+      return '#fecaca';
+    case 'BODY_LOCATION':
+      return '#c7d2fe';
+    case 'DURATION':
+      return '#fde68a';
+    case 'SEVERITY':
+      return '#f5d0fe';
+    case 'FREQUENCY':
+    case 'TEMPORAL_PATTERN':
+      return '#a5f3fc';
+    case 'RISK_FACTOR':
+    case 'MEDICAL_HISTORY':
+      return '#ddd6fe';
+    case 'ONSET':
+      return '#d9f99d';
+    default:
+      return '#e2e8f0';
+  }
+}
+
+/** True when a string contains Devanagari, so the Hindi font can be applied. */
+export function hasDevanagari(text: string): boolean {
+  return /[\u0900-\u097F]/.test(text);
+}
+
+export function languageLabel(code: string): string {
+  switch (code) {
+    case 'hindi':
+      return 'Hindi';
+    case 'hinglish':
+      return 'Hinglish';
+    case 'english':
+      return 'English';
+    case 'mixed':
+      return 'Code-mixed';
+    default:
+      return humaniseKey(code);
+  }
+}

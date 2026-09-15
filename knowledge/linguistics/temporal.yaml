@@ -1,0 +1,217 @@
+# =============================================================================
+# Temporal expression resources: DURATION and ONSET
+# =============================================================================
+# Why duration is pattern-based rather than embedding-based
+# --------------------------------------------------------
+# Duration is a *compositional numeric* expression: "तीन महीने से" = 3 x 30.44
+# days. Embedding similarity can tell you a span looks like a duration, but it
+# cannot tell you the value, and the value is what the decision engine needs
+# (chronic symptoms carry different weight from a two-day complaint).
+#
+# So DURATION uses a deterministic parser built from the lexicons below, while
+# the regex itself is *composed in code* from these lists. That means adding a
+# dialect word for "month" is a data edit, and no regex is hand-written in
+# Python - which is what keeps the "no hardcoded logic" property.
+#
+# Supported shapes (all composed automatically):
+#     [prefix] <number> <unit> [connector]      पिछले तीन महीने से
+#                                               3 mahine se
+#                                               for 3 months
+#                                               since last 2 years
+#     <fraction-word> <unit> [connector]        डेढ़ साल से  (1.5 years)
+# =============================================================================
+
+resource_version: "2026.09.1"
+
+# ---------------------------------------------------------------------------
+# Numerals
+# ---------------------------------------------------------------------------
+# Devanagari digits are already folded to ASCII by the surface normaliser, so
+# only spelled-out words need mapping here.
+number_words:
+  # Hindi (Devanagari)
+  "एक": 1
+  "दो": 2
+  "तीन": 3
+  "चार": 4
+  "पांच": 5
+  "पाँच": 5
+  "छह": 6
+  "छः": 6
+  "सात": 7
+  "आठ": 8
+  "नौ": 9
+  "दस": 10
+  "ग्यारह": 11
+  "बारह": 12
+  "पंद्रह": 15
+  "बीस": 20
+  "पच्चीस": 25
+  "तीस": 30
+  # Hinglish (Latin)
+  "ek": 1
+  "do": 2
+  "teen": 3
+  "tin": 3
+  "char": 4
+  "panch": 5
+  "paanch": 5
+  "chhe": 6
+  "chah": 6
+  "saat": 7
+  "aath": 8
+  "nau": 9
+  "das": 10
+  "gyarah": 11
+  "barah": 12
+  "pandrah": 15
+  "bees": 20
+  "bis": 20
+  "tees": 30
+  # English
+  "one": 1
+  "two": 2
+  "three": 3
+  "four": 4
+  "five": 5
+  "six": 6
+  "seven": 7
+  "eight": 8
+  "nine": 9
+  "ten": 10
+  "eleven": 11
+  "twelve": 12
+  "fifteen": 15
+  "twenty": 20
+  "thirty": 30
+
+# Fractional quantity words that stand in for "<number> <unit>".
+fraction_words:
+  "आधा": 0.5
+  "आधे": 0.5
+  "डेढ़": 1.5
+  "डेढ": 1.5
+  "ढाई": 2.5
+  "सवा": 1.25
+  "साढ़े": 0.5      # "साढ़े तीन" = 3.5; handled as an additive modifier
+  "aadha": 0.5
+  "adha": 0.5
+  "dedh": 1.5
+  "dhai": 2.5
+  "sawa": 1.25
+  "sadhe": 0.5
+  "half": 0.5
+
+# Words that add 0.5 to a following number ("साढ़े तीन साल" = 3.5 years).
+additive_half_markers:
+  - "साढ़े"
+  - "साढे"
+  - "sadhe"
+  - "sarhe"
+
+# ---------------------------------------------------------------------------
+# Time units, with their conversion to days
+# ---------------------------------------------------------------------------
+# `days` values use mean calendar lengths (365.25 / 12 = 30.4375) so that
+# "12 महीने" and "1 साल" normalise to almost the same number of days.
+units:
+  - unit: day
+    days: 1
+    forms: ["दिन", "दिनों", "din", "dino", "dinon", "day", "days"]
+  - unit: week
+    days: 7
+    forms: ["हफ्ता", "हफ्ते", "हफ़्ते", "सप्ताह", "hafta", "hafte", "haftey", "saptah", "week", "weeks"]
+  - unit: month
+    days: 30.4375
+    forms: ["महीना", "महीने", "महीनों", "माह", "mahina", "mahine", "maheena", "mahiney", "mahino", "maah", "month", "months"]
+  - unit: year
+    days: 365.25
+    forms: ["साल", "सालों", "वर्ष", "बरस", "saal", "sal", "salon", "saalon", "varsh", "baras", "year", "years"]
+
+# ---------------------------------------------------------------------------
+# Optional words surrounding a duration expression
+# ---------------------------------------------------------------------------
+# Included in the matched span (so the highlighted mention reads naturally) but
+# they do not change the computed value.
+prefixes:
+  - "पिछले"
+  - "पिछला"
+  - "पिछली"
+  - "करीब"
+  - "लगभग"
+  - "तकरीबन"
+  - "कई"
+  - "pichhle"
+  - "pichle"
+  - "kareeb"
+  - "karib"
+  - "lagbhag"
+  - "takreeban"
+  - "kai"
+  - "last"
+  - "past"
+  - "about"
+  - "around"
+  - "nearly"
+  - "roughly"
+  - "for"
+  - "since"
+
+connectors:
+  - "से"
+  - "से ज्यादा"
+  - "से अधिक"
+  - "se"
+  - "se zyada"
+  - "se jyada"
+  - "from"
+  - "since"
+  - "ago"
+
+# Vague duration expressions with no number. Mapped to a conservative lower
+# bound and flagged as approximate, so the decision engine can require a
+# definite value where that matters.
+vague_durations:
+  - forms: ["कई सालों से", "कई साल से", "kai salon se", "kai saal se", "for many years", "since many years"]
+    approx_days: 1095          # >= 3 years
+    label: "several years"
+  - forms: ["कई महीनों से", "कई महीने से", "kai mahino se", "kai mahine se", "for many months"]
+    approx_days: 90            # >= 3 months
+    label: "several months"
+  - forms: ["बहुत समय से", "लंबे समय से", "bahut samay se", "lambe samay se", "for a long time"]
+    approx_days: 180
+    label: "a long time"
+  - forms: ["कुछ दिनों से", "कुछ दिन से", "kuch dino se", "kuch din se", "for a few days"]
+    approx_days: 5
+    label: "a few days"
+  - forms: ["हाल ही में", "अभी से", "haal hi mein", "recently"]
+    approx_days: 14
+    label: "recently"
+
+# Multiplier for approximate values, recorded on the entity so the UI can show
+# "approximately".
+approximate_markers:
+  - "करीब"
+  - "लगभग"
+  - "तकरीबन"
+  - "कई"
+  - "kareeb"
+  - "lagbhag"
+  - "takreeban"
+  - "about"
+  - "around"
+  - "roughly"
+  - "nearly"
+
+# ---------------------------------------------------------------------------
+# ONSET
+# ---------------------------------------------------------------------------
+onset_patterns:
+  - onset: sudden
+    label_en: "Sudden onset"
+    label_hi: "अचानक शुरू"
+    forms: ["अचानक", "एकदम से", "achanak", "ekdam se", "sudden", "suddenly", "all of a sudden"]
+  - onset: gradual
+    label_en: "Gradual onset"
+    label_hi: "धीरे-धीरे शुरू"
+    forms: ["धीरे-धीरे", "धीरे धीरे", "थोड़ा थोड़ा करके", "dheere dheere", "dhire dhire", "gradual", "gradually", "slowly"]

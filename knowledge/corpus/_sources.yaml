@@ -1,0 +1,84 @@
+# =============================================================================
+# Source registry for the diabetic neuropathy knowledge base
+# =============================================================================
+# Every knowledge document MUST reference one key from this file. The loader
+# (`backend/app/knowledge/loader.py`) refuses to ingest a document whose
+# `source` key is missing here, which is the mechanism that guarantees the
+# "no untraceable medical knowledge" rule.
+#
+# `retrieved_at` records when the content was last checked against the source.
+# Nothing in this file is authored from memory: each URL was fetched or its
+# bibliographic record verified during corpus construction.
+# =============================================================================
+
+corpus_version: "2026.09.1"
+
+sources:
+  niddk_peripheral_neuropathy:
+    organization: "National Institute of Diabetes and Digestive and Kidney Diseases (NIDDK), National Institutes of Health"
+    title: "Peripheral Neuropathy"
+    url: "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/nerve-damage-diabetic-neuropathies/peripheral-neuropathy"
+    type: government_health_agency
+    citation: "National Institute of Diabetes and Digestive and Kidney Diseases. Peripheral Neuropathy. NIDDK, National Institutes of Health."
+    retrieved_at: 2026-09-15
+    license_note: "US Government work; NIDDK content is generally free to use with attribution."
+
+  ada_position_statement_2017:
+    organization: "American Diabetes Association"
+    title: "Diabetic Neuropathy: A Position Statement by the American Diabetes Association"
+    url: "https://diabetesjournals.org/care/article/40/1/136/37160/Diabetic-Neuropathy-A-Position-Statement-by-the"
+    type: professional_society_position_statement
+    citation: "Pop-Busui R, Boulton AJM, Feldman EL, Bril V, Freeman R, Malik RA, Sosenko JM, Ziegler D. Diabetic Neuropathy: A Position Statement by the American Diabetes Association. Diabetes Care. 2017;40(1):136-154."
+    identifier: "doi:10.2337/dc16-2042"
+    publication_year: 2017
+    retrieved_at: 2026-09-15
+
+  mnsi_feldman_1994:
+    organization: "American Diabetes Association (Diabetes Care)"
+    title: "A Practical Two-Step Quantitative Clinical and Electrophysiological Assessment for the Diagnosis and Staging of Diabetic Neuropathy"
+    url: "https://diabetesjournals.org/care/article-split/17/11/1281/19383/A-Practical-Two-Step-Quantitative-Clinical-and"
+    type: peer_reviewed_article
+    citation: "Feldman EL, Stevens MJ, Thomas PK, Brown MB, Canal N, Greene DA. A practical two-step quantitative clinical and electrophysiological assessment for the diagnosis and staging of diabetic neuropathy. Diabetes Care. 1994;17(11):1281-1289."
+    identifier: "doi:10.2337/diacare.17.11.1281"
+    publication_year: 1994
+    retrieved_at: 2026-09-15
+
+  mnsi_scoring_umich:
+    organization: "University of Michigan, Michigan Medicine"
+    title: "Michigan Neuropathy Screening Instrument - scoring instructions"
+    url: "https://medresearch.umich.edu/sites/default/files/2025-07/MNSI_scoring.pdf"
+    type: instrument_documentation
+    citation: "University of Michigan. Michigan Neuropathy Screening Instrument (MNSI): scoring instructions."
+    retrieved_at: 2026-09-15
+    license_note: "Instrument distributed by the University of Michigan; consult the distributor for permitted use."
+
+  mnsi_herman_2012:
+    organization: "Diabetic Medicine (Diabetes UK)"
+    title: "Use of the Michigan Neuropathy Screening Instrument as a measure of distal symmetrical peripheral neuropathy in Type 1 diabetes"
+    url: "https://pubmed.ncbi.nlm.nih.gov/22417277/"
+    type: peer_reviewed_article
+    citation: "Herman WH, Pop-Busui R, Braffett BH, et al. Use of the Michigan Neuropathy Screening Instrument as a measure of distal symmetrical peripheral neuropathy in Type 1 diabetes: results from the DCCT/EDIC. Diabet Med. 2012;29(7):937-944."
+    identifier: "pmid:22417277"
+    publication_year: 2012
+    retrieved_at: 2026-09-15
+
+  iwgdf_prevention_2023:
+    organization: "International Working Group on the Diabetic Foot (IWGDF)"
+    title: "Guidelines on the prevention of foot ulcers in persons with diabetes (IWGDF 2023 update)"
+    url: "https://pubmed.ncbi.nlm.nih.gov/37302121/"
+    type: clinical_practice_guideline
+    citation: "Bus SA, Sacco ICN, Monteiro-Soares M, et al. Guidelines on the prevention of foot ulcers in persons with diabetes (IWGDF 2023 update). Diabetes Metab Res Rev. 2023."
+    identifier: "pmid:37302121"
+    publication_year: 2023
+    retrieved_at: 2026-09-15
+
+  nice_ng19:
+    organization: "National Institute for Health and Care Excellence (NICE), United Kingdom"
+    title: "Diabetic foot problems: prevention and management (NG19)"
+    url: "https://www.nice.org.uk/guidance/ng19/chapter/Recommendations"
+    type: clinical_practice_guideline
+    citation: "National Institute for Health and Care Excellence. Diabetic foot problems: prevention and management. NICE guideline NG19."
+    identifier: "NG19"
+    publication_year: 2015
+    retrieved_at: 2026-09-15
+    license_note: "NICE content is subject to the NICE Notice of Rights; reproduced here in paraphrase for research use."

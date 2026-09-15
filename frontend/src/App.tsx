@@ -1,0 +1,78 @@
+/**
+ * Router and query-client configuration.
+ *
+ * Retry policy is deliberate: a 4xx (bad input, not found) must never be retried,
+ * because retrying cannot change the outcome and would double the load of a failed
+ * analysis. Dependency failures and transport errors are retried once.
+ */
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Navigate, Route, Routes } from 'react-router-dom';
+
+import { AppShell } from '@/components/AppShell';
+import { MetaProvider } from '@/components/MetaProvider';
+import { EmptyState } from '@/components/States';
+import { ApiError } from '@/lib/api';
+import { AboutPage } from '@/pages/AboutPage';
+import { AnalysisPage } from '@/pages/AnalysisPage';
+import { AssessmentPage } from '@/pages/AssessmentPage';
+import { DashboardPage } from '@/pages/DashboardPage';
+import { EvidencePage } from '@/pages/EvidencePage';
+import { HistoryPage } from '@/pages/HistoryPage';
+import { HomePage } from '@/pages/HomePage';
+import { ModelInfoPage } from '@/pages/ModelInfoPage';
+
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 15_000,
+        refetchOnWindowFocus: false,
+        retry: (failureCount, error) => {
+          if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+            return false;
+          }
+          return failureCount < 1;
+        },
+      },
+      mutations: {
+        // Analysis is expensive; never silently retry it.
+        retry: false,
+      },
+    },
+  });
+}
+
+const queryClient = createQueryClient();
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <MetaProvider>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={<HomePage />} />
+            <Route path="assessment" element={<AssessmentPage />} />
+            <Route path="analysis/:id" element={<AnalysisPage />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="evidence" element={<EvidencePage />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="model" element={<ModelInfoPage />} />
+            <Route path="about" element={<AboutPage />} />
+            {/* Legacy/alias paths kept so bookmarks do not break. */}
+            <Route path="analysis" element={<Navigate to="/assessment" replace />} />
+            <Route
+              path="*"
+              element={
+                <EmptyState
+                  title="Page not found"
+                  description="The address you followed does not match any page in this application."
+                />
+              }
+            />
+          </Route>
+        </Routes>
+      </MetaProvider>
+    </QueryClientProvider>
+  );
+}

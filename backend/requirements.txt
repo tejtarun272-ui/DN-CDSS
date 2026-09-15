@@ -1,0 +1,58 @@
+# =============================================================================
+# Backend runtime dependencies
+# =============================================================================
+# Versions are pinned exactly. Reproducibility is a project requirement: a
+# research result must be attributable to a specific software stack, and an
+# unpinned range silently changes model or tokeniser behaviour between runs.
+#
+# Verified on Python 3.14 / macOS arm64 and on the python:3.12-slim container
+# image used by docker/backend.Dockerfile.
+#
+# Install:
+#   python -m venv .venv && source .venv/bin/activate
+#   pip install -r backend/requirements.txt
+# =============================================================================
+
+# --- Web framework -----------------------------------------------------------
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+starlette==1.6.0
+pydantic==2.13.5
+pydantic-settings==2.15.0
+
+# --- Database ----------------------------------------------------------------
+SQLAlchemy==2.0.53
+alembic==1.20.0
+# psycopg 3. The [binary] extra ships a prebuilt libpq, so no system
+# postgresql-dev package is needed.
+psycopg[binary]==3.3.5
+# Pure-Python PostgreSQL driver, kept as a fallback for platforms with no
+# psycopg wheel (switch by using postgresql+pg8000:// in DATABASE_URL).
+pg8000==1.31.5
+
+# --- Machine learning --------------------------------------------------------
+# CPU build is sufficient; the encoder is 118M parameters. On Apple Silicon the
+# same wheel provides the `mps` backend, which the app selects automatically.
+torch==2.14.0
+transformers==5.17.0
+tokenizers==0.23.2
+safetensors==0.8.0
+huggingface_hub==1.31.0
+numpy==2.5.3
+
+# --- Evaluation --------------------------------------------------------------
+# Used by ml/scripts for metric computation.
+scikit-learn==1.9.1
+scipy==1.18.1
+
+# --- Resources and logging ---------------------------------------------------
+PyYAML==6.0.3
+python-json-logger==4.2.0
+
+# =============================================================================
+# Optional extras (not installed by default)
+# =============================================================================
+# FAISS vector store backend (VECTOR_STORE_BACKEND=faiss). The default numpy
+# backend performs exact cosine search and is faster at this corpus size, so
+# FAISS is only needed for scale-out benchmarking.
+#   pip install faiss-cpu

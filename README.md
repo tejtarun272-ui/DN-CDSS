@@ -1,0 +1,360 @@
+# Transformer-Based Clinical Symptom Understanding and Knowledge-Integrated Decision Support for Diabetic Neuropathy using Hindi Language
+
+A working research prototype that reads free-text diabetic neuropathy symptom
+descriptions in **Hindi, Hinglish (romanised Hindi) and English**, extracts
+clinical structure with a multilingual transformer, retrieves cited medical
+evidence, and produces a transparent, explainable decision-support assessment.
+
+> **Medical disclaimer.** This is a research prototype for clinical decision
+> support. It does **not** diagnose diabetic neuropathy or any other condition, it
+> is not a validated clinical instrument, and it does not replace assessment by a
+> qualified clinician. It reports *symptom indicators* mapped onto a published
+> screening questionnaire, together with the evidence and reasoning behind them.
+
+---
+
+## What it actually does
+
+```
+Hindi / Hinglish free text
+   → language identification        (script ratio + function-word lexicon)
+   → normalisation                  (offset-preserving; nukta, digits, ZWJ, repetition)
+   → transformer inference          (multilingual sentence encoder, live per request)
+   → concept grounding              (embedding + orthographic fusion, negation-aware)
+   → attribute extraction           (duration parsed to days, severity, onset)
+   → knowledge retrieval            (multi-query + reciprocal rank fusion)
+   → decision support               (deterministic evaluator over a versioned ruleset)
+   → explanation + provenance
+```
+
+Every stage is real. There are no canned answers: the same code path runs for the
+built-in example prompts and for text the system has never seen.
+
+### Measured performance
+
+Produced by the scripts in `ml/scripts/`, on an author-constructed annotated set of
+73 examples (**not** real clinical data). Reproduce with the commands in
+[Evaluation](#7-evaluation).
+
+| Metric | test | dev | train |
+|---|---|---|---|
+| Entity extraction, strict F1 (type + exact span + concept) | 0.944 | 0.906 | 0.841 |
+| Entity extraction, relaxed F1 (type + overlapping span + concept) | 0.987 | 0.955 | 0.873 |
+| Negation accuracy | 1.000 | 1.000 | 1.000 |
+| Decision engine on gold entities, indicator F1 | 1.000 | 1.000 | 0.973 |
+| Decision engine on gold entities, band accuracy | 1.000 | 1.000 | 0.933 |
+| Full pipeline, indicator F1 | 0.941 | 0.889 | 0.899 |
+| Full pipeline, band accuracy | 1.000 | 0.923 | 0.822 |
+| Retrieval MRR / hit-rate @6 | 0.844 / 1.000 | — | — |
+
+Concept-level F1 by input language (all splits): Hinglish **0.930**, code-mixed
+0.889, English 0.885, Devanagari Hindi **0.838**.
+
+Read the caveats in [`docs/EVALUATION.md`](docs/EVALUATION.md) before quoting any
+of these numbers — in particular, thresholds were tuned while inspecting the test
+split, so `dev` and `train` are the more honest indicators.
+
+---
+
+## Requirements
+
+| | Minimum | Notes |
+|---|---|---|
+| Python | 3.11+ | verified on 3.14 (host) and 3.12 (container) |
+| Node.js | 20+ | verified on 26 |
+| Docker | any recent | only needed for PostgreSQL, or for the full stack |
+| Disk | ~2 GB | ~500 MB model weights + images |
+| RAM | 4 GB | the default encoder is 118M parameters |
+
+No GPU is required. On Apple Silicon the `mps` backend is selected automatically;
+elsewhere it runs on CPU. First analysis after a cold start downloads the encoder
+(~470 MB) and takes noticeably longer than subsequent ones.
+
+> **Ports.** This project defaults to **5434** (PostgreSQL), **8010** (API) and
+> **5180** (frontend), deliberately avoiding 5432/8000/5173 which are commonly
+> already in use. Change them in `.env`; nothing in the code assumes a port.
+
+---
+
+## Quick start (local, recommended for development)
+
+Run each command from the repository root.
+
+### 1. Configuration
+
+```bash
+cp .env.example .env
+```
+
+Then edit `.env` and set a database password:
+
+```bash
+POSTGRES_PASSWORD=<choose-a-password>
+# and use the same password in DATABASE_URL
+DATABASE_URL=postgresql+psycopg://dncdss:<choose-a-password>@localhost:5434/dncdss
+```
+
+`.env` is git-ignored and must never be committed.
+
+### 2. Start PostgreSQL
+
+```bash
+docker compose up -d db
+docker compose ps db          # wait for "healthy"
+```
+
+### 3. Backend dependencies
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+```
+
+### 4. Database schema
+
+```bash
+cd backend && alembic upgrade head && cd ..
+```
+
+### 5. Knowledge base, terminology and decision rules
+
+Downloads the encoder on first run, then embeds 486 terminology variants and 36
+knowledge passages.
+
+```bash
+python scripts/init_knowledge.py
+```
+
+Expected tail of the output:
+
+```
+  documents            : 25 created, 0 updated, 0 unchanged
+  chunks               : 36 written, 36 embedded
+  concepts             : 78 created, 0 updated
+  variants             : 486 written, 486 embedded
+  rulesets             : 1 created, 0 updated
+```
+
+### 6. Run the backend
+
+```bash
+cd backend
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
+```
+
+Verify:
+
+```bash
+curl -s http://127.0.0.1:8010/api/health | python3 -m json.tool
+```
+
+All three components (`database`, `knowledge_base`, `models`) should report `ok`.
+
+### 7. Run the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 8. Open the application
+
+| | URL |
+|---|---|
+| Application | <http://localhost:5180> |
+| API docs (Swagger) | <http://localhost:8010/api/docs> |
+| Health | <http://localhost:8010/api/health> |
+
+---
+
+## Quick start (full stack in Docker)
+
+```bash
+cp .env.example .env          # set POSTGRES_PASSWORD and DATABASE_URL
+docker compose up --build
+```
+
+The backend entrypoint waits for PostgreSQL, applies migrations and ingests the
+knowledge base before serving, so a fresh volume comes up ready. The first build
+downloads the CPU PyTorch wheel and the model, so allow ~10 minutes.
+
+Then open <http://localhost:5180>.
+
+> The frontend bundle has the API URL compiled into it (Vite inlines `VITE_*` at
+> build time). Changing `VITE_API_BASE_URL` requires
+> `docker compose build frontend`.
+
+---
+
+## Try it
+
+Paste any of these into the assessment page, or use `curl`:
+
+```bash
+curl -s -X POST http://127.0.0.1:8010/api/assessment \
+  -H 'Content-Type: application/json' \
+  -o result.json \
+  -d '{"text":"मेरे पैरों में पिछले तीन महीने से जलन और सुन्नपन है। रात में ज्यादा होता है और मुझे कई सालों से डायबिटीज है।"}'
+```
+
+| Input | Language | What it demonstrates |
+|---|---|---|
+| `मेरे पैरों में पिछले तीन महीने से जलन और सुन्नपन है। रात में ज्यादा होता है और मुझे कई सालों से डायबिटीज है।` | Hindi | 3 indicators, duration parsed to 91.3 days, diabetes context |
+| `mere pair mein burning aur sunnpan hai, raat ko bahut jalte hain, mujhe 5 saal se sugar hai` | Hinglish | code-mixed, romanised, 5-year duration |
+| `मेरे पैरों में जलन नहीं है लेकिन सुन्नपन है` | Hindi | negation: burning excluded, numbness kept |
+| `पैर में घाव है जो भर नहीं रहा और मवाद निकल रहा है` | Hindi | red flag → urgent recommendation |
+| `सिर में दर्द है` | Hindi | correctly yields **no** indicator |
+
+> Do not use `echo "$RESPONSE" > file` in zsh to save API output — `echo`
+> interprets the backslash escapes and corrupts the JSON. Use `curl -o` as above.
+
+---
+
+## Common commands
+
+```bash
+# Backend tests (122 tests). -m "not slow" skips real model inference.
+cd backend && pytest -q
+cd backend && pytest -q -m "not slow"
+
+# Frontend tests (22 tests), type check, production build
+cd frontend && npm test
+cd frontend && npm run typecheck
+cd frontend && npm run build
+
+# Re-ingest knowledge after editing anything under knowledge/
+python scripts/init_knowledge.py
+python scripts/init_knowledge.py --check      # validate only, no writes
+python scripts/init_knowledge.py --reembed    # force re-embedding
+
+# Dataset and evaluation
+python ml/scripts/build_dataset.py --validate-concepts
+python ml/scripts/evaluate_ner.py --split test
+python ml/scripts/evaluate_decision.py --split test --mode both
+python ml/scripts/evaluate_retrieval.py --split test
+python ml/scripts/evaluate_robustness.py --split all
+python ml/scripts/compare_encoders.py          # reproduces the model-selection experiment
+
+# Optional: fine-tune the supervised NER backend
+python ml/scripts/train_ner.py
+```
+
+---
+
+## Project layout
+
+```
+.
+├── backend/                  FastAPI service
+│   ├── app/core/             configuration, structured logging, error taxonomy
+│   ├── app/db/               SQLAlchemy models + session lifecycle
+│   ├── app/nlp/              normalisation, encoder, grounding, negation, temporal, pipeline
+│   ├── app/knowledge/        corpus ingestion + vector retrieval
+│   ├── app/decision/         deterministic rule evaluator
+│   ├── app/explain/          explanation trace builder
+│   ├── app/schemas/          Pydantic request/response contracts
+│   ├── app/services/         orchestration between routes and the pipeline
+│   ├── app/api/routes/       HTTP endpoints
+│   ├── alembic/              database migrations
+│   └── tests/                pytest suite
+├── frontend/                 React 19 + Vite + Tailwind v4 (8 pages)
+├── knowledge/                ALL clinical content, as versioned data
+│   ├── corpus/               knowledge documents + the source registry
+│   ├── terminology/          Hindi/Hinglish/English concept lexicon
+│   ├── linguistics/          normalisation, negation, temporal resources
+│   └── rules/                the decision-support methodology
+├── ml/
+│   ├── data/raw/             annotated examples (author-constructed)
+│   ├── data/splits/          deterministic train/dev/test splits
+│   ├── scripts/              dataset build, training, evaluation
+│   └── reports/              generated evaluation reports
+├── database/init/            PostgreSQL extensions (schema comes from Alembic)
+├── docker/                   Dockerfiles, entrypoint, nginx config
+├── scripts/                  init_knowledge.py, download_models.py
+└── docs/                     architecture, methodology, learning guide, viva prep
+```
+
+**The design rule worth knowing:** no clinical knowledge, terminology, threshold
+or scoring rule lives in Python or TypeScript. It is all data under `knowledge/`,
+loaded into PostgreSQL and versioned. `app/decision/engine.py` is a generic
+evaluator that contains no symptom names and no thresholds.
+
+---
+
+## Documentation
+
+Start with the learning guide if you are new to the codebase.
+
+| Document | Contents |
+|---|---|
+| [`docs/LEARNING_GUIDE.md`](docs/LEARNING_GUIDE.md) | 14-level roadmap: concept → why it matters → files → commands → expected output |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | components, data flow, design decisions and rejected alternatives |
+| [`docs/SETUP.md`](docs/SETUP.md) | detailed setup, troubleshooting, common failures |
+| [`docs/API.md`](docs/API.md) | every endpoint with request/response examples |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | schema, relationships, migrations, why there is no `users` table |
+| [`docs/NLP_PIPELINE.md`](docs/NLP_PIPELINE.md) | each stage in detail, with the bugs found and fixed |
+| [`docs/TRANSFORMER.md`](docs/TRANSFORMER.md) | model selection experiment, anisotropy finding, lifecycle |
+| [`docs/HINDI_NLP.md`](docs/HINDI_NLP.md) | Devanagari, nukta, Hinglish, and why Hindi negation breaks NegEx |
+| [`docs/KNOWLEDGE_BASE.md`](docs/KNOWLEDGE_BASE.md) | sources, traceability enforcement, chunking, retrieval |
+| [`docs/DECISION_SUPPORT.md`](docs/DECISION_SUPPORT.md) | MNSI adaptation, scoring, bands, safety wording |
+| [`docs/DATASET.md`](docs/DATASET.md) | annotation schema and guidelines, provenance, splits |
+| [`docs/EVALUATION.md`](docs/EVALUATION.md) | what is measured, how, and what the numbers do not mean |
+| [`docs/TESTING.md`](docs/TESTING.md) | test strategy and what each suite covers |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Docker, configuration, operational notes |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | data handling, privacy posture, the absence of authentication |
+| [`docs/RESEARCH_METHODOLOGY.md`](docs/RESEARCH_METHODOLOGY.md) | research questions, method, contributions, threats to validity |
+| [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) | technical, clinical and research limitations, stated plainly |
+| [`docs/VIVA_QUESTIONS.md`](docs/VIVA_QUESTIONS.md) | ~70 likely examiner questions with grounded answers |
+
+---
+
+## Medical sources
+
+All clinical content is paraphrased from named sources and every knowledge item
+carries its citation; the loader **refuses** to ingest a document whose source is
+not in the registry. Browse them in the app under *Knowledge base*, or see
+[`knowledge/corpus/_sources.yaml`](knowledge/corpus/_sources.yaml).
+
+- Feldman EL, Stevens MJ, Thomas PK, Brown MB, Canal N, Greene DA. *A practical
+  two-step quantitative clinical and electrophysiological assessment for the
+  diagnosis and staging of diabetic neuropathy.* Diabetes Care. 1994;17(11):1281-1289.
+- University of Michigan. *Michigan Neuropathy Screening Instrument (MNSI):
+  scoring instructions.*
+- Herman WH, Pop-Busui R, Braffett BH, et al. *Use of the MNSI as a measure of
+  distal symmetrical peripheral neuropathy in Type 1 diabetes.* Diabet Med.
+  2012;29(7):937-944.
+- Pop-Busui R, Boulton AJM, Feldman EL, et al. *Diabetic Neuropathy: A Position
+  Statement by the American Diabetes Association.* Diabetes Care. 2017;40(1):136-154.
+- Bus SA, Sacco ICN, Monteiro-Soares M, et al. *Guidelines on the prevention of
+  foot ulcers in persons with diabetes (IWGDF 2023 update).*
+- National Institute for Health and Care Excellence. *Diabetic foot problems:
+  prevention and management.* NICE guideline NG19.
+- National Institute of Diabetes and Digestive and Kidney Diseases (NIH).
+  *Peripheral Neuropathy.*
+
+---
+
+## Security posture
+
+This is a **local research deployment with no authentication**. Every endpoint is
+unauthenticated, so the stack must not be exposed to a public network or the
+internet without adding authentication, authorisation and rate limiting first.
+
+Assessments are pseudonymous: the symptom text is stored because it is the research
+datum, but no name, contact detail, date of birth or record number is requested or
+stored. Server-side logging of submitted text is disabled by default. See
+[`docs/SECURITY.md`](docs/SECURITY.md).
+
+---
+
+## Licence and use
+
+Research and educational use. The medical content belongs to the organisations
+cited above and is reproduced in paraphrase under their respective terms — check
+each source before redistributing. The MNSI is distributed by the University of
+Michigan; consult the distributor regarding permitted use.

@@ -1,0 +1,144 @@
+# =============================================================================
+# Negation and uncertainty detection (NegEx-style, adapted for Hindi word order)
+# =============================================================================
+# Why this file exists
+# --------------------
+# "पैरों में जलन नहीं है" ("there is no burning in the feet") must not be
+# recorded as a positive burning symptom. Getting this wrong is the single most
+# damaging failure mode a clinical extraction system can have, because it
+# inverts the finding.
+#
+# The Hindi-specific problem
+# --------------------------
+# The classic NegEx algorithm scans *forward* from a negation cue, which works
+# for English ("no burning in the feet"): cue, then target.
+#
+# Hindi is SOV and the negation particle sits immediately before the verb, which
+# places it *after* the object it negates:
+#
+#     पैरों  में   जलन    नहीं   है
+#     feet   in   burning  not   is
+#                 ^target        ^cue is to the RIGHT of the target
+#
+# A forward-only scan therefore misses every Hindi negation. Each cue below
+# declares the direction in which its scope extends, so the same generic engine
+# handles both word orders. `scope_terminators` stop the scope from leaking
+# across a clause boundary ("जलन नहीं है लेकिन सुन्नपन है" - the numbness is
+# NOT negated).
+#
+# Reference for the underlying algorithm:
+#   Chapman WW, Bridewell W, Hanbury P, Cooper GF, Buchanan BG. A simple
+#   algorithm for identifying negated findings and diseases in discharge
+#   summaries. J Biomed Inform. 2001;34(5):301-310.
+# =============================================================================
+
+resource_version: "2026.09.1"
+
+# Default scope width in tokens; overridable per cue and by
+# NEGATION_WINDOW_TOKENS in the environment.
+default_window_tokens: 5
+
+negation_cues:
+  # --- Hindi (Devanagari): scope extends BACKWARDS to cover the object -----
+  - { form: "नहीं", scope: preceding, window: 3, language: hi }
+  - { form: "नही", scope: preceding, window: 3, language: hi, note: "very common misspelling" }
+  - { form: "ना", scope: preceding, window: 3, language: hi }
+  - { form: "न", scope: preceding, window: 3, language: hi }
+  - { form: "नहीं है", scope: preceding, window: 3, language: hi }
+  - { form: "नहीं होता", scope: preceding, window: 3, language: hi }
+  - { form: "नहीं होती", scope: preceding, window: 3, language: hi }
+  - { form: "बिल्कुल नहीं", scope: preceding, window: 4, language: hi }
+  - { form: "कभी नहीं", scope: preceding, window: 4, language: hi }
+  # "बिना" (without) precedes its object, so its scope runs forwards.
+  - { form: "बिना", scope: following, window: 3, language: hi }
+  - { form: "कोई", scope: following, window: 3, language: hi, note: "'कोई ... नहीं' = none; pairs with a trailing नहीं" }
+
+  # --- Hinglish (Latin) ---------------------------------------------------
+  - { form: "nahi", scope: preceding, window: 3, language: hinglish }
+  - { form: "nahin", scope: preceding, window: 3, language: hinglish }
+  - { form: "nahi hai", scope: preceding, window: 3, language: hinglish }
+  - { form: "nahi hota", scope: preceding, window: 3, language: hinglish }
+  - { form: "bilkul nahi", scope: preceding, window: 4, language: hinglish }
+  - { form: "kabhi nahi", scope: preceding, window: 4, language: hinglish }
+  - { form: "na", scope: preceding, window: 3, language: hinglish }
+  - { form: "bina", scope: following, window: 3, language: hinglish }
+
+  # --- English: scope extends FORWARDS ------------------------------------
+  - { form: "no", scope: following, window: 4, language: en }
+  - { form: "not", scope: following, window: 4, language: en }
+  - { form: "never", scope: following, window: 4, language: en }
+  - { form: "without", scope: following, window: 3, language: en }
+  - { form: "denies", scope: following, window: 5, language: en }
+  - { form: "absent", scope: preceding, window: 3, language: en }
+  - { form: "no longer", scope: following, window: 4, language: en }
+
+# Tokens that terminate a negation scope. Without these, a single "नहीं" would
+# wrongly negate findings in the next clause.
+scope_terminators:
+  - "लेकिन"
+  - "पर"
+  - "परंतु"
+  - "मगर"
+  - "किंतु"
+  - "फिर भी"
+  - "lekin"
+  - "magar"
+  - "par"
+  - "phir bhi"
+  - "but"
+  - "however"
+  - "although"
+  - "though"
+  - "except"
+  - "."
+  - ","
+  - ";"
+  - "?"
+  - "!"
+
+# Phrases containing a negation token that are NOT negations of a finding.
+# Matched before cue detection; if a cue occurrence falls inside one of these,
+# the cue is ignored.
+pseudo_negations:
+  - "नहीं तो"          # "otherwise"
+  - "कोई और नहीं"      # "no one else"
+  - "क्यों नहीं"        # "why not"
+  - "nahi to"
+  - "kyu nahi"
+  - "kyun nahi"
+  - "not only"
+  - "no doubt"
+  - "not just"
+
+# ---------------------------------------------------------------------------
+# Uncertainty / hedging
+# ---------------------------------------------------------------------------
+# Hedged findings are recorded but flagged, and the decision engine can
+# down-weight them. They are NOT treated as negations: "maybe burning" is weak
+# positive evidence, not absence.
+uncertainty_cues:
+  - { form: "शायद", scope: following, window: 4, language: hi }
+  - { form: "लगता है", scope: preceding, window: 4, language: hi }
+  - { form: "जैसा लगता है", scope: preceding, window: 4, language: hi }
+  - { form: "थोड़ा सा", scope: following, window: 3, language: hi }
+  - { form: "shayad", scope: following, window: 4, language: hinglish }
+  - { form: "lagta hai", scope: preceding, window: 4, language: hinglish }
+  - { form: "maybe", scope: following, window: 4, language: en }
+  - { form: "possibly", scope: following, window: 4, language: en }
+  - { form: "might be", scope: following, window: 4, language: en }
+  - { form: "i think", scope: following, window: 4, language: en }
+
+# Multiplier applied to the confidence of a hedged entity.
+uncertainty_confidence_multiplier: 0.8
+
+# ---------------------------------------------------------------------------
+# Which entity types a negation scope may actually flip
+# ---------------------------------------------------------------------------
+# "पैरों में जलन नहीं है" denies the *burning*, not the *feet*. Marking the
+# BODY_LOCATION as negated would be meaningless and would confuse the UI, so
+# negation is restricted to entity types that assert a clinical finding.
+negatable_entity_types:
+  - SYMPTOM
+  - RED_FLAG
+  - RISK_FACTOR
+  - MEDICAL_HISTORY

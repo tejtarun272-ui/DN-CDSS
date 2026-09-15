@@ -1,0 +1,864 @@
+# =============================================================================
+# Annotated evaluation and training set
+# =============================================================================
+# PROVENANCE - READ THIS FIRST
+# ---------------------------
+# These examples are **constructed by the project author**. They are NOT real
+# clinical records, NOT transcripts of real consultations, and NOT drawn from any
+# patient dataset. No claim about real-world performance follows from results
+# measured on them.
+#
+# Why a constructed set at all: there is no publicly available corpus of
+# Hindi/Hinglish diabetic-neuropathy symptom narratives with clinical entity
+# annotation. Building one from real patients requires ethics approval and
+# clinical collaboration, which is outside the scope of this project. A
+# transparent constructed set lets the pipeline be measured for *internal*
+# correctness - does it find what a human annotator marked, does the decision
+# engine implement the documented instrument mapping - which is a necessary
+# precondition for, not a substitute for, clinical validation.
+#
+# Phrasings were written to reflect how the language is actually used: verb-final
+# Hindi, code-mixed sentences, romanised spellings that vary, and colloquial
+# expressions. See docs/DATASET.md for the annotation guidelines.
+#
+# ANNOTATION FORMAT
+# -----------------
+# entities[].mention  Exact substring of `text`. Character offsets are resolved
+#                     by ml/scripts/build_dataset.py, which fails loudly if a
+#                     mention cannot be located - hand-written offsets are a
+#                     reliable source of silent annotation error.
+# entities[].type     Entity type from the annotation schema.
+# entities[].concept  Terminology concept key. Validated against the database.
+# entities[].negated  true when the text denies the finding.
+# expected_indicators Screening indicators a human reading the MNSI item list
+#                     would expect to fire. Written from the instrument
+#                     specification, independently of engine output, so that
+#                     ml/scripts/evaluate_decision.py genuinely tests the engine.
+# expected_band       Evidence strength band implied by the expected score.
+# tags                Robustness slices used by evaluate_robustness.py.
+# =============================================================================
+
+dataset_version: "2026.09.1"
+annotation_schema_version: "1.0.0"
+annotator: "project author (single annotator; no inter-annotator agreement measured)"
+
+examples:
+  # =========================================================================
+  # Hindi (Devanagari) - core presentations
+  # =========================================================================
+  - id: hi001
+    text: "मेरे पैरों में पिछले तीन महीने से जलन और सुन्नपन है। रात में ज्यादा होता है और मुझे कई सालों से डायबिटीज है।"
+    language: hindi
+    tags: [hindi, long, multi_symptom, duration, diabetes_history, nocturnal]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "पिछले तीन महीने से", type: DURATION, duration_days: 91.31 }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "रात में ज्यादा", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+      - { mention: "डायबिटीज", type: RISK_FACTOR, concept: risk_factor.diabetes }
+    expected_indicators: [burning_pain_legs_feet, numbness_legs_feet, symptoms_worse_at_night]
+    expected_band: moderate
+
+  - id: hi002
+    text: "पैरों में झनझनाहट होती है और सुई चुभने जैसा लगता है"
+    language: hindi
+    tags: [hindi, tingling, prickling]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "झनझनाहट", type: SYMPTOM, concept: symptom.tingling }
+    expected_indicators: [prickling_feelings]
+    expected_band: limited
+
+  - id: hi003
+    text: "मेरे पैरों में जलन नहीं है लेकिन सुन्नपन है"
+    language: hindi
+    tags: [hindi, negation, contrast]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning, negated: true }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [numbness_legs_feet]
+    expected_band: limited
+
+  - id: hi004
+    text: "पैरों में कोई सुन्नपन नहीं है"
+    language: hindi
+    tags: [hindi, negation, all_negated]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness, negated: true }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: hi005
+    text: "पैर में घाव है जो भर नहीं रहा और मवाद निकल रहा है"
+    language: hindi
+    tags: [hindi, red_flag, wound, infection]
+    entities:
+      - { mention: "पैर", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "घाव", type: RED_FLAG, concept: red_flag.foot_wound }
+      - { mention: "मवाद निकल", type: RED_FLAG, concept: red_flag.infection_signs }
+    expected_indicators: [open_sore_on_foot]
+    expected_band: limited
+
+  - id: hi006
+    text: "तलवों में गरम और ठंडे पानी में फर्क नहीं पता चलता"
+    language: hindi
+    tags: [hindi, temperature, reverse_scored]
+    entities:
+      - { mention: "तलवों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "गरम और ठंडे पानी में फर्क नहीं पता चलता", type: SYMPTOM, concept: symptom.temperature_insensitivity, optional: true }
+    expected_indicators: [cannot_distinguish_temperature]
+    expected_band: limited
+
+  - id: hi007
+    text: "चादर छूने से भी पैरों में दर्द होता है"
+    language: hindi
+    tags: [hindi, allodynia]
+    entities:
+      - { mention: "चादर छूने से", type: SYMPTOM, concept: symptom.allodynia, optional: true }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "दर्द", type: SYMPTOM, concept: symptom.pain }
+    expected_indicators: [pain_from_bed_covers]
+    expected_band: limited
+
+  - id: hi008
+    text: "थोड़ा चलने पर टांगों में दर्द शुरू हो जाता है"
+    language: hindi
+    tags: [hindi, walking_pain]
+    entities:
+      - { mention: "चलने पर टांगों में दर्द", type: SYMPTOM, concept: symptom.pain_on_walking, optional: true }
+      - { mention: "टांगों", type: BODY_LOCATION, concept: body_location.leg }
+    expected_indicators: [legs_hurt_when_walking]
+    expected_band: limited
+
+  - id: hi009
+    text: "पैरों की त्वचा इतनी सूखी है कि एड़ी फट गई है"
+    language: hindi
+    tags: [hindi, trophic, skin]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "एड़ी फट", type: SYMPTOM, concept: symptom.dry_cracked_skin, optional: true }
+    expected_indicators: [skin_dry_and_cracking]
+    expected_band: limited
+
+  - id: hi010
+    text: "डॉक्टर ने न्यूरोपैथी बताई है और मेरे पैरों में सुन्नपन रहता है"
+    language: hindi
+    tags: [hindi, prior_diagnosis]
+    entities:
+      - { mention: "न्यूरोपैथी", type: MEDICAL_HISTORY, concept: medical_history.diagnosed_neuropathy }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [told_has_diabetic_neuropathy, numbness_legs_feet]
+    expected_band: moderate
+
+  - id: hi011
+    text: "पैरों में ऐंठन होती है"
+    language: hindi
+    tags: [hindi, unscored_item]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "ऐंठन", type: SYMPTOM, concept: symptom.cramps }
+    expected_indicators: [muscle_cramps]
+    expected_band: insufficient_information
+
+  - id: hi012
+    text: "चलते समय पैर महसूस नहीं होते"
+    language: hindi
+    tags: [hindi, loss_of_sensation, reverse_scored]
+    entities:
+      - { mention: "पैर", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "महसूस नहीं होते", type: SYMPTOM, concept: symptom.loss_of_sensation, optional: true }
+    expected_indicators: [cannot_sense_feet_when_walking]
+    expected_band: limited
+
+  - id: hi013
+    text: "दोनों पैरों में लगातार जलन रहती है और मुझे शुगर है"
+    language: hindi
+    tags: [hindi, bilateral, frequency, diabetes_history]
+    entities:
+      - { mention: "दोनों पैरों में", type: TEMPORAL_PATTERN, concept: temporal_pattern.bilateral }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "लगातार", type: FREQUENCY, concept: frequency.constant }
+      - { mention: "शुगर", type: RISK_FACTOR, concept: risk_factor.diabetes }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: hi014
+    text: "पैरों में हल्की झनझनाहट कभी-कभी होती है"
+    language: hindi
+    tags: [hindi, severity_mild, frequency]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "हल्की", type: SEVERITY, concept: severity.mild }
+      - { mention: "झनझनाहट", type: SYMPTOM, concept: symptom.tingling }
+      - { mention: "कभी-कभी", type: FREQUENCY, concept: frequency.intermittent }
+    expected_indicators: [prickling_feelings]
+    expected_band: limited
+
+  - id: hi015
+    text: "सिर में दर्द है और बुखार भी है"
+    language: hindi
+    tags: [hindi, out_of_scope, irrelevant]
+    entities:
+      - { mention: "दर्द", type: SYMPTOM, concept: symptom.pain }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: hi016
+    text: "पैरों में जलन धीरे-धीरे बढ़ रही है, पहले से ज्यादा हो गई है"
+    language: hindi
+    tags: [hindi, progressive, onset]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "धीरे-धीरे", type: ONSET, onset: gradual }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: hi017
+    text: "उंगली काली पड़ गई है और पैर सुन्न है"
+    language: hindi
+    tags: [hindi, red_flag, gangrene]
+    entities:
+      - { mention: "उंगली काली पड़ गई", type: RED_FLAG, concept: red_flag.gangrene, optional: true }
+      - { mention: "पैर", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "सुन्न", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [numbness_legs_feet]
+    expected_band: limited
+
+  - id: hi018
+    text: "मुझे बीस साल से मधुमेह है और अब पैरों में जलन, सुन्नपन और रात में दर्द होता है"
+    language: hindi
+    tags: [hindi, long, multi_symptom, long_duration, nocturnal]
+    entities:
+      - { mention: "बीस साल से", type: DURATION, duration_days: 7305.0 }
+      - { mention: "मधुमेह", type: RISK_FACTOR, concept: risk_factor.diabetes }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "रात में", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+    expected_indicators: [burning_pain_legs_feet, numbness_legs_feet, symptoms_worse_at_night]
+    expected_band: moderate
+
+  - id: hi019
+    text: "पैरों में बहुत तेज जलन है, बर्दाश्त नहीं होती"
+    language: hindi
+    tags: [hindi, severity_severe]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "तेज", type: SEVERITY, concept: severity.severe }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: hi020
+    text: "नंगे पैर चलने की आदत है और पैरों में सुन्नपन है"
+    language: hindi
+    tags: [hindi, behavioural_risk]
+    entities:
+      - { mention: "नंगे पैर", type: RISK_FACTOR, concept: risk_factor.barefoot_walking }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [numbness_legs_feet]
+    expected_band: limited
+
+  - id: hi021
+    text: "हाथों और पैरों दोनों में झनझनाहट है"
+    language: hindi
+    tags: [hindi, upper_limb, bilateral]
+    entities:
+      - { mention: "हाथों", type: BODY_LOCATION, concept: body_location.hand }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "झनझनाहट", type: SYMPTOM, concept: symptom.tingling }
+    expected_indicators: [prickling_feelings]
+    expected_band: limited
+
+  - id: hi022
+    text: "पैरों में जलन"
+    language: hindi
+    tags: [hindi, short]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: hi023
+    text: "पहले पैर में घाव हुआ था और उंगली कटवानी पड़ी थी"
+    language: hindi
+    tags: [hindi, amputation, history]
+    entities:
+      - { mention: "पैर में घाव हुआ था", type: MEDICAL_HISTORY, concept: medical_history.foot_ulcer, optional: true }
+      - { mention: "उंगली कटवानी", type: MEDICAL_HISTORY, concept: medical_history.amputation, optional: true }
+    expected_indicators: [open_sore_on_foot, previous_amputation]
+    expected_band: moderate
+
+  - id: hi024
+    text: "पैरों में सूजन है और चलने में तकलीफ होती है"
+    language: hindi
+    tags: [hindi, swelling]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "सूजन", type: SYMPTOM, concept: symptom.swelling }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: hi025
+    text: "शायद पैरों में थोड़ी जलन है"
+    language: hindi
+    tags: [hindi, uncertainty, hedged]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: hi026
+    text: "जलन है"
+    language: hindi
+    tags: [hindi, short, no_location]
+    entities:
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: hi027
+    text: "मुझे शुगर है, कोलेस्ट्रॉल बढ़ा हुआ है, बीपी हाई है और पैरों में जलन रहती है"
+    language: hindi
+    tags: [hindi, multi_risk_factor]
+    entities:
+      - { mention: "शुगर", type: RISK_FACTOR, concept: risk_factor.diabetes }
+      - { mention: "कोलेस्ट्रॉल", type: RISK_FACTOR, concept: risk_factor.hyperlipidaemia }
+      - { mention: "बीपी हाई", type: RISK_FACTOR, concept: risk_factor.hypertension }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: hi028
+    text: "पैर छूने पर भी दर्द होता है, बहुत संवेदनशील हो गए हैं"
+    language: hindi
+    tags: [hindi, hypersensitivity]
+    entities:
+      - { mention: "पैर", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "छूने पर भी दर्द", type: SYMPTOM, concept: symptom.hypersensitivity, optional: true }
+    expected_indicators: [feet_sensitive_to_touch]
+    expected_band: limited
+
+  - id: hi029
+    text: "पूरे शरीर में कमजोरी रहती है"
+    language: hindi
+    tags: [hindi, unscored_item, constitutional]
+    entities:
+      - { mention: "पूरे शरीर में कमजोरी", type: SYMPTOM, concept: symptom.generalised_weakness, optional: true }
+    expected_indicators: [generalised_weakness]
+    expected_band: insufficient_information
+
+  - id: hi030
+    text: "चोट लगी थी पर पता नहीं चला, बाद में दिखा"
+    language: hindi
+    tags: [hindi, red_flag, unnoticed_injury]
+    entities:
+      - { mention: "चोट लगी", type: RED_FLAG, concept: red_flag.unnoticed_injury, optional: true }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  # =========================================================================
+  # Hinglish (romanised Hindi)
+  # =========================================================================
+  - id: hg001
+    text: "mere pair mein burning aur sunnpan hai, raat ko bahut jalte hain, mujhe 5 saal se sugar hai"
+    language: hinglish
+    tags: [hinglish, long, multi_symptom, nocturnal, code_mixed]
+    entities:
+      - { mention: "pair", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "burning", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "sunnpan", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "raat ko", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+      - { mention: "5 saal se", type: DURATION, duration_days: 1826.25 }
+      - { mention: "sugar", type: RISK_FACTOR, concept: risk_factor.diabetes }
+    expected_indicators: [burning_pain_legs_feet, numbness_legs_feet, symptoms_worse_at_night]
+    expected_band: moderate
+
+  - id: hg002
+    text: "raat ko pair bahut jalte hain"
+    language: hinglish
+    tags: [hinglish, short, colloquial, nocturnal]
+    entities:
+      - { mention: "raat", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+      - { mention: "pair", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "bahut", type: SEVERITY, concept: severity.severe }
+      - { mention: "jalte", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet, symptoms_worse_at_night]
+    expected_band: moderate
+
+  - id: hg003
+    text: "pairon mein jhanjhanahat hoti hai aur sui chubhti hai"
+    language: hinglish
+    tags: [hinglish, tingling, prickling]
+    entities:
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "jhanjhanahat", type: SYMPTOM, concept: symptom.tingling }
+      - { mention: "sui chubhti", type: SYMPTOM, concept: symptom.pins_and_needles, optional: true }
+    expected_indicators: [prickling_feelings]
+    expected_band: limited
+
+  - id: hg004
+    text: "mere pairon mein jalan nahi hai lekin sunnpan hai"
+    language: hinglish
+    tags: [hinglish, negation, contrast]
+    entities:
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "jalan", type: SYMPTOM, concept: symptom.burning, negated: true }
+      - { mention: "sunnpan", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [numbness_legs_feet]
+    expected_band: limited
+
+  - id: hg005
+    text: "pair mein ghav hai jo bhar nahi raha"
+    language: hinglish
+    tags: [hinglish, red_flag, wound]
+    entities:
+      - { mention: "pair", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "ghav", type: RED_FLAG, concept: red_flag.foot_wound }
+    expected_indicators: [open_sore_on_foot]
+    expected_band: limited
+
+  - id: hg006
+    text: "talve sunn ho jate hain aur chalne par dard hota hai"
+    language: hinglish
+    tags: [hinglish, numbness, walking_pain]
+    entities:
+      - { mention: "talve", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "sunn", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "chalne par dard", type: SYMPTOM, concept: symptom.pain_on_walking, optional: true }
+    expected_indicators: [numbness_legs_feet, legs_hurt_when_walking]
+    expected_band: moderate
+
+  - id: hg007
+    text: "sunnapan bahut hai pairon mein"
+    language: hinglish
+    tags: [hinglish, spelling_variant]
+    entities:
+      - { mention: "sunnapan", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+    expected_indicators: [numbness_legs_feet]
+    expected_band: limited
+
+  - id: hg008
+    text: "jalann aur jhanjhanat pairon me hai"
+    language: hinglish
+    tags: [hinglish, spelling_variant, misspelling]
+    entities:
+      - { mention: "jalann", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "jhanjhanat", type: SYMPTOM, concept: symptom.tingling }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+    expected_indicators: [burning_pain_legs_feet, prickling_feelings]
+    expected_band: moderate
+
+  - id: hg009
+    text: "mujhe 3 mahine se pairon mein dard hai"
+    language: hinglish
+    tags: [hinglish, duration, generic_pain]
+    entities:
+      - { mention: "3 mahine se", type: DURATION, duration_days: 91.31 }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "dard", type: SYMPTOM, concept: symptom.pain }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: hg010
+    text: "dono pairon mein lagatar jalan rehti hai"
+    language: hinglish
+    tags: [hinglish, bilateral, frequency]
+    entities:
+      - { mention: "dono pairon mein", type: TEMPORAL_PATTERN, concept: temporal_pattern.bilateral }
+      - { mention: "lagatar", type: FREQUENCY, concept: frequency.constant }
+      - { mention: "jalan", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: hg011
+    text: "garam thanda pata nahi chalta pairon mein"
+    language: hinglish
+    tags: [hinglish, temperature, reverse_scored]
+    entities:
+      - { mention: "garam thanda pata nahi chalta", type: SYMPTOM, concept: symptom.temperature_insensitivity, optional: true }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+    expected_indicators: [cannot_distinguish_temperature]
+    expected_band: limited
+
+  - id: hg012
+    text: "chadar se dard hota hai raat ko"
+    language: hinglish
+    tags: [hinglish, allodynia, nocturnal]
+    entities:
+      - { mention: "chadar se dard", type: SYMPTOM, concept: symptom.allodynia, optional: true }
+      - { mention: "raat ko", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+    expected_indicators: [pain_from_bed_covers, symptoms_worse_at_night]
+    expected_band: moderate
+
+  - id: hg013
+    text: "edi phat rahi hai aur pairon mein sunnpan hai"
+    language: hinglish
+    tags: [hinglish, trophic]
+    entities:
+      - { mention: "edi phat", type: SYMPTOM, concept: symptom.dry_cracked_skin, optional: true }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "sunnpan", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [skin_dry_and_cracking, numbness_legs_feet]
+    expected_band: moderate
+
+  - id: hg014
+    text: "kai salon se sugar hai aur ab pairon mein jalan, sunnpan, jhanjhanahat sab hai, raat mein zyada"
+    language: hinglish
+    tags: [hinglish, long, multi_symptom, vague_duration, nocturnal]
+    entities:
+      - { mention: "kai salon se", type: DURATION, duration_days: 1095.0 }
+      - { mention: "sugar", type: RISK_FACTOR, concept: risk_factor.diabetes }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "jalan", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "sunnpan", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "jhanjhanahat", type: SYMPTOM, concept: symptom.tingling }
+      - { mention: "raat mein zyada", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+    expected_indicators:
+      [burning_pain_legs_feet, numbness_legs_feet, prickling_feelings, symptoms_worse_at_night]
+    expected_band: substantial
+
+  - id: hg015
+    text: "nange pair chalta hoon, chot lagi pata nahi chala"
+    language: hinglish
+    tags: [hinglish, red_flag, behavioural_risk]
+    entities:
+      - { mention: "nange pair", type: RISK_FACTOR, concept: risk_factor.barefoot_walking }
+      - { mention: "chot lagi pata nahi chala", type: RED_FLAG, concept: red_flag.unnoticed_injury, optional: true }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: hg016
+    text: "doctor ne neuropathy bataya hai"
+    language: hinglish
+    tags: [hinglish, prior_diagnosis, short]
+    entities:
+      - { mention: "neuropathy", type: MEDICAL_HISTORY, concept: medical_history.diagnosed_neuropathy }
+    expected_indicators: [told_has_diabetic_neuropathy]
+    expected_band: limited
+
+  - id: hg017
+    text: "pairon mein ainthan aur marod hoti hai"
+    language: hinglish
+    tags: [hinglish, unscored_item]
+    entities:
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "ainthan", type: SYMPTOM, concept: symptom.cramps }
+    expected_indicators: [muscle_cramps]
+    expected_band: insufficient_information
+
+  - id: hg018
+    text: "chalte samay ladkhadata hoon, balance kharab hai"
+    language: hinglish
+    tags: [hinglish, imbalance]
+    entities:
+      - { mention: "ladkhadata", type: SYMPTOM, concept: symptom.imbalance, optional: true }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: hg019
+    text: "pairon mein kamzori hai aur sunnpan bhi"
+    language: hinglish
+    tags: [hinglish, motor]
+    entities:
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "kamzori", type: SYMPTOM, concept: symptom.weakness }
+      - { mention: "sunnpan", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [numbness_legs_feet]
+    expected_band: limited
+
+  - id: hg020
+    text: "sugar control nahi ho raha aur pairon mein jalan badh gayi hai"
+    language: hinglish
+    tags: [hinglish, glycaemic_control, progressive]
+    entities:
+      - { mention: "sugar control nahi", type: RISK_FACTOR, concept: risk_factor.poor_glycaemic_control, optional: true }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "jalan", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  # =========================================================================
+  # English
+  # =========================================================================
+  - id: en001
+    text: "I have burning and tingling in both feet for 6 months, I am diabetic"
+    language: english
+    tags: [english, multi_symptom, duration, bilateral]
+    entities:
+      - { mention: "burning", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "tingling", type: SYMPTOM, concept: symptom.tingling }
+      - { mention: "both feet", type: TEMPORAL_PATTERN, concept: temporal_pattern.bilateral }
+      - { mention: "feet", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "for 6 months", type: DURATION, duration_days: 182.62 }
+      - { mention: "diabetic", type: RISK_FACTOR, concept: risk_factor.diabetes }
+    expected_indicators: [burning_pain_legs_feet, prickling_feelings]
+    expected_band: moderate
+
+  - id: en002
+    text: "My feet are numb and I cannot tell hot water from cold water"
+    language: english
+    tags: [english, numbness, temperature, reverse_scored]
+    entities:
+      - { mention: "feet", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "numb", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "cannot tell hot water from cold water", type: SYMPTOM, concept: symptom.temperature_insensitivity, optional: true }
+    expected_indicators: [numbness_legs_feet, cannot_distinguish_temperature]
+    expected_band: moderate
+
+  - id: en003
+    text: "There is no burning in my feet but they feel numb"
+    language: english
+    tags: [english, negation]
+    entities:
+      - { mention: "burning", type: SYMPTOM, concept: symptom.burning, negated: true }
+      - { mention: "feet", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "numb", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [numbness_legs_feet]
+    expected_band: limited
+
+  - id: en004
+    text: "I have an open sore on my foot with pus discharge"
+    language: english
+    tags: [english, red_flag, wound, infection]
+    entities:
+      - { mention: "open sore", type: RED_FLAG, concept: red_flag.foot_wound }
+      - { mention: "foot", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "pus discharge", type: RED_FLAG, concept: red_flag.infection_signs }
+    expected_indicators: [open_sore_on_foot]
+    expected_band: limited
+
+  - id: en005
+    text: "My legs hurt when I walk and the symptoms are worse at night"
+    language: english
+    tags: [english, walking_pain, nocturnal]
+    entities:
+      - { mention: "legs", type: BODY_LOCATION, concept: body_location.leg }
+      - { mention: "legs hurt when I walk", type: SYMPTOM, concept: symptom.pain_on_walking, optional: true }
+      - { mention: "worse at night", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+    expected_indicators: [legs_hurt_when_walking, symptoms_worse_at_night]
+    expected_band: moderate
+
+  - id: en006
+    text: "The skin on my feet is so dry that it cracks open"
+    language: english
+    tags: [english, trophic]
+    entities:
+      - { mention: "feet", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "dry", type: SYMPTOM, concept: symptom.dry_cracked_skin, optional: true }
+    expected_indicators: [skin_dry_and_cracking]
+    expected_band: limited
+
+  - id: en007
+    text: "I feel weak all over most of the time"
+    language: english
+    tags: [english, unscored_item]
+    entities:
+      - { mention: "weak all over", type: SYMPTOM, concept: symptom.generalised_weakness, optional: true }
+    expected_indicators: [generalised_weakness]
+    expected_band: insufficient_information
+
+  - id: en008
+    text: "I get muscle cramps in my legs"
+    language: english
+    tags: [english, unscored_item]
+    entities:
+      - { mention: "muscle cramps", type: SYMPTOM, concept: symptom.cramps }
+      - { mention: "legs", type: BODY_LOCATION, concept: body_location.leg }
+    expected_indicators: [muscle_cramps]
+    expected_band: insufficient_information
+
+  - id: en009
+    text: "It hurts when the bed covers touch my feet at night and my feet are too sensitive to touch"
+    language: english
+    tags: [english, allodynia, hypersensitivity, nocturnal]
+    entities:
+      - { mention: "bed covers", type: SYMPTOM, concept: symptom.allodynia, optional: true }
+      - { mention: "feet", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "at night", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+      - { mention: "too sensitive to touch", type: SYMPTOM, concept: symptom.hypersensitivity, optional: true }
+    expected_indicators: [pain_from_bed_covers, feet_sensitive_to_touch, symptoms_worse_at_night]
+    expected_band: moderate
+
+  - id: en010
+    text: "I had a foot ulcer before and a toe amputation, now I have numbness and burning in both feet at night"
+    language: english
+    tags: [english, long, amputation, multi_symptom, nocturnal]
+    entities:
+      - { mention: "foot ulcer", type: RED_FLAG, concept: red_flag.foot_wound }
+      - { mention: "amputation", type: MEDICAL_HISTORY, concept: medical_history.amputation }
+      - { mention: "numbness", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "burning", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "both feet", type: TEMPORAL_PATTERN, concept: temporal_pattern.bilateral }
+      - { mention: "feet", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "at night", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+    expected_indicators:
+      [open_sore_on_foot, previous_amputation, numbness_legs_feet, burning_pain_legs_feet, symptoms_worse_at_night]
+    expected_band: substantial
+
+  - id: en011
+    text: "I have a headache and a sore throat"
+    language: english
+    tags: [english, out_of_scope, irrelevant]
+    entities: []
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: en012
+    text: "I cannot sense my feet when I walk"
+    language: english
+    tags: [english, loss_of_sensation, reverse_scored]
+    entities:
+      - { mention: "cannot sense my feet", type: SYMPTOM, concept: symptom.loss_of_sensation, optional: true }
+      - { mention: "feet", type: BODY_LOCATION, concept: body_location.foot }
+    expected_indicators: [cannot_sense_feet_when_walking]
+    expected_band: limited
+
+  # =========================================================================
+  # Code-mixed (Devanagari + Latin in one sentence)
+  # =========================================================================
+  - id: mx001
+    text: "मेरे pair mein burning हो रही है और numbness भी है"
+    language: mixed
+    tags: [code_mixed, multi_symptom]
+    entities:
+      - { mention: "pair", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "burning", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "numbness", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [burning_pain_legs_feet, numbness_legs_feet]
+    expected_band: moderate
+
+  - id: mx002
+    text: "पैरों में tingling है, night में ज्यादा"
+    language: mixed
+    tags: [code_mixed, nocturnal]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "tingling", type: SYMPTOM, concept: symptom.tingling }
+    expected_indicators: [prickling_feelings]
+    expected_band: limited
+
+  - id: mx003
+    text: "sugar 10 साल से है और अब पैरों में jalan है"
+    language: mixed
+    tags: [code_mixed, duration, diabetes_history]
+    entities:
+      - { mention: "sugar", type: RISK_FACTOR, concept: risk_factor.diabetes }
+      - { mention: "10 साल से", type: DURATION, duration_days: 3652.5 }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "jalan", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  # =========================================================================
+  # Edge cases for robustness testing
+  # =========================================================================
+  - id: ed001
+    text: "जलन"
+    language: hindi
+    tags: [edge_case, minimal, no_location]
+    entities:
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: ed002
+    text: "aaj mausam accha hai"
+    language: hinglish
+    tags: [edge_case, irrelevant, no_clinical_content]
+    entities: []
+    expected_indicators: []
+    expected_band: insufficient_information
+
+  - id: ed003
+    text: "पैरों   में    जलन    और     सुन्नपन   है"
+    language: hindi
+    tags: [edge_case, whitespace_noise]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness }
+    expected_indicators: [burning_pain_legs_feet, numbness_legs_feet]
+    expected_band: moderate
+
+  - id: ed004
+    text: "पैरों में जलननननन है"
+    language: hindi
+    tags: [edge_case, repeated_characters]
+    # The burning mention is written with emphasis repetition, so its canonical
+    # surface form does not occur literally. Excluded from NER scoring; the
+    # decision expectation still applies, which is the point of the case.
+    exclude_from_ner: true
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: ed005
+    text: "PAIRON MEIN JALAN HAI"
+    language: hinglish
+    tags: [edge_case, uppercase]
+    entities:
+      - { mention: "PAIRON", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "JALAN", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: ed006
+    text: "मुझे पिछले डेढ़ साल से पैरों में जलन है"
+    language: hindi
+    tags: [edge_case, fraction_duration]
+    entities:
+      - { mention: "पिछले डेढ़ साल से", type: DURATION, duration_days: 547.88 }
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited
+
+  - id: ed007
+    text: "पैरों में जलन, सुन्नपन, झनझनाहट, चादर से दर्द, गरम ठंडा पता नहीं चलता, चलने पर दर्द, एड़ी फटना, रात में ज्यादा - सब कुछ है और डॉक्टर ने न्यूरोपैथी बताई है"
+    language: hindi
+    tags: [edge_case, very_long, many_symptoms, high_score]
+    entities:
+      - { mention: "पैरों", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "जलन", type: SYMPTOM, concept: symptom.burning }
+      - { mention: "सुन्नपन", type: SYMPTOM, concept: symptom.numbness }
+      - { mention: "झनझनाहट", type: SYMPTOM, concept: symptom.tingling }
+      - { mention: "चादर से दर्द", type: SYMPTOM, concept: symptom.allodynia, optional: true }
+      - { mention: "गरम ठंडा पता नहीं चलता", type: SYMPTOM, concept: symptom.temperature_insensitivity, optional: true }
+      - { mention: "चलने पर दर्द", type: SYMPTOM, concept: symptom.pain_on_walking, optional: true }
+      - { mention: "एड़ी फटना", type: SYMPTOM, concept: symptom.dry_cracked_skin, optional: true }
+      - { mention: "रात में ज्यादा", type: TEMPORAL_PATTERN, concept: temporal_pattern.nocturnal }
+      - { mention: "न्यूरोपैथी", type: MEDICAL_HISTORY, concept: medical_history.diagnosed_neuropathy }
+    expected_indicators:
+      - burning_pain_legs_feet
+      - numbness_legs_feet
+      - prickling_feelings
+      - pain_from_bed_covers
+      - cannot_distinguish_temperature
+      - legs_hurt_when_walking
+      - skin_dry_and_cracking
+      - symptoms_worse_at_night
+      - told_has_diabetic_neuropathy
+    expected_band: extensive
+
+  - id: ed008
+    text: "pichhle 2 hafte se pairon mein jalan hai"
+    language: hinglish
+    tags: [edge_case, short_duration]
+    entities:
+      - { mention: "pichhle 2 hafte se", type: DURATION, duration_days: 14.0 }
+      - { mention: "pairon", type: BODY_LOCATION, concept: body_location.foot }
+      - { mention: "jalan", type: SYMPTOM, concept: symptom.burning }
+    expected_indicators: [burning_pain_legs_feet]
+    expected_band: limited

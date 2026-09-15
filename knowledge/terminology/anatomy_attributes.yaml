@@ -1,0 +1,359 @@
+# =============================================================================
+# Clinical terminology: body locations and symptom attributes
+# =============================================================================
+# Body location matters clinically because diabetic distal symmetric
+# polyneuropathy is *lower-limb predominant and symmetrical*. A burning
+# sensation in the feet is a different finding from burning in the chest, so the
+# decision ruleset requires a qualifying location for several indicators.
+# =============================================================================
+
+terminology_version: "2026.09.1"
+
+concepts:
+  # -------------------------------------------------------------------------
+  # BODY_LOCATION
+  # -------------------------------------------------------------------------
+  - concept_key: body_location.foot
+    entity_type: BODY_LOCATION
+    label_en: "Foot / feet"
+    label_hi: "पैर"
+    semantic_group: lower_limb_distal
+    variants:
+      - { form: "पैर", language: hi, script: devanagari, type: canonical }
+      - { form: "पैरों", language: hi, script: devanagari, type: synonym }
+      - { form: "पैरों में", language: hi, script: devanagari, type: colloquial, weight: 0.95 }
+      - { form: "पाँव", language: hi, script: devanagari, type: synonym }
+      - { form: "पांव", language: hi, script: devanagari, type: spelling_variant }
+      - { form: "तलवा", language: hi, script: devanagari, type: synonym }
+      - { form: "तलवे", language: hi, script: devanagari, type: synonym }
+      - { form: "तलवों", language: hi, script: devanagari, type: synonym }
+      - { form: "एड़ी", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "pair", language: hinglish, script: latin, type: transliteration }
+      - { form: "pairon", language: hinglish, script: latin, type: transliteration }
+      - { form: "pairon mein", language: hinglish, script: latin, type: colloquial, weight: 0.95 }
+      - { form: "paon", language: hinglish, script: latin, type: transliteration }
+      - { form: "panv", language: hinglish, script: latin, type: spelling_variant, weight: 0.9 }
+      - { form: "talwa", language: hinglish, script: latin, type: transliteration }
+      - { form: "talve", language: hinglish, script: latin, type: transliteration }
+      - { form: "edi", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "foot", language: en, script: latin, type: synonym }
+      - { form: "feet", language: en, script: latin, type: synonym }
+      - { form: "soles", language: en, script: latin, type: synonym, weight: 0.9 }
+
+  - concept_key: body_location.leg
+    entity_type: BODY_LOCATION
+    label_en: "Leg / legs"
+    label_hi: "टाँग"
+    semantic_group: lower_limb
+    variants:
+      - { form: "टाँग", language: hi, script: devanagari, type: canonical }
+      - { form: "टांग", language: hi, script: devanagari, type: spelling_variant }
+      - { form: "टांगों", language: hi, script: devanagari, type: synonym }
+      - { form: "पिंडली", language: hi, script: devanagari, type: synonym }
+      - { form: "पिंडलियों", language: hi, script: devanagari, type: synonym }
+      - { form: "जांघ", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "tang", language: hinglish, script: latin, type: transliteration }
+      - { form: "tangon", language: hinglish, script: latin, type: transliteration }
+      - { form: "taang", language: hinglish, script: latin, type: spelling_variant }
+      - { form: "pindli", language: hinglish, script: latin, type: transliteration }
+      - { form: "jangh", language: hinglish, script: latin, type: transliteration, weight: 0.85 }
+      - { form: "leg", language: en, script: latin, type: synonym }
+      - { form: "legs", language: en, script: latin, type: synonym }
+      - { form: "calf", language: en, script: latin, type: synonym, weight: 0.9 }
+
+  - concept_key: body_location.toe
+    entity_type: BODY_LOCATION
+    label_en: "Toes"
+    label_hi: "पैर की उंगलियाँ"
+    semantic_group: lower_limb_distal
+    variants:
+      - { form: "पैर की उंगलियाँ", language: hi, script: devanagari, type: canonical }
+      - { form: "पैर की उंगलियां", language: hi, script: devanagari, type: spelling_variant }
+      - { form: "उंगलियों", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "अंगूठा", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "pair ki ungliyan", language: hinglish, script: latin, type: transliteration }
+      - { form: "ungliyan", language: hinglish, script: latin, type: transliteration, weight: 0.85 }
+      - { form: "angutha", language: hinglish, script: latin, type: transliteration, weight: 0.85 }
+      - { form: "toes", language: en, script: latin, type: synonym }
+      - { form: "great toe", language: en, script: latin, type: synonym }
+
+  - concept_key: body_location.hand
+    entity_type: BODY_LOCATION
+    label_en: "Hand / hands"
+    label_hi: "हाथ"
+    semantic_group: upper_limb_distal
+    variants:
+      - { form: "हाथ", language: hi, script: devanagari, type: canonical }
+      - { form: "हाथों", language: hi, script: devanagari, type: synonym }
+      - { form: "हथेली", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "hath", language: hinglish, script: latin, type: transliteration }
+      - { form: "haath", language: hinglish, script: latin, type: spelling_variant }
+      - { form: "hathon", language: hinglish, script: latin, type: transliteration }
+      - { form: "hatheli", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "hand", language: en, script: latin, type: synonym }
+      - { form: "hands", language: en, script: latin, type: synonym }
+
+  - concept_key: body_location.arm
+    entity_type: BODY_LOCATION
+    label_en: "Arm / arms"
+    label_hi: "बाँह"
+    semantic_group: upper_limb
+    variants:
+      - { form: "बाँह", language: hi, script: devanagari, type: canonical }
+      - { form: "बांह", language: hi, script: devanagari, type: spelling_variant }
+      - { form: "बाजू", language: hi, script: devanagari, type: synonym }
+      - { form: "banh", language: hinglish, script: latin, type: transliteration }
+      - { form: "baju", language: hinglish, script: latin, type: transliteration }
+      - { form: "arm", language: en, script: latin, type: synonym }
+      - { form: "arms", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # SEVERITY
+  # -------------------------------------------------------------------------
+  - concept_key: severity.mild
+    entity_type: SEVERITY
+    label_en: "Mild"
+    label_hi: "हल्का"
+    semantic_group: severity_scale
+    extra: { ordinal: 1 }
+    variants:
+      - { form: "हल्का", language: hi, script: devanagari, type: canonical }
+      - { form: "हल्की", language: hi, script: devanagari, type: synonym }
+      - { form: "थोड़ा", language: hi, script: devanagari, type: synonym }
+      - { form: "कम", language: hi, script: devanagari, type: synonym, weight: 0.85 }
+      - { form: "halka", language: hinglish, script: latin, type: transliteration }
+      - { form: "thoda", language: hinglish, script: latin, type: transliteration }
+      - { form: "kam", language: hinglish, script: latin, type: transliteration, weight: 0.85 }
+      - { form: "mild", language: en, script: latin, type: synonym }
+      - { form: "slight", language: en, script: latin, type: synonym }
+
+  - concept_key: severity.moderate
+    entity_type: SEVERITY
+    label_en: "Moderate"
+    label_hi: "मध्यम"
+    semantic_group: severity_scale
+    extra: { ordinal: 2 }
+    variants:
+      - { form: "मध्यम", language: hi, script: devanagari, type: canonical }
+      - { form: "ठीक-ठाक", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "madhyam", language: hinglish, script: latin, type: transliteration }
+      - { form: "theek thak", language: hinglish, script: latin, type: colloquial, weight: 0.8 }
+      - { form: "moderate", language: en, script: latin, type: synonym }
+
+  - concept_key: severity.severe
+    entity_type: SEVERITY
+    label_en: "Severe"
+    label_hi: "गंभीर"
+    semantic_group: severity_scale
+    extra: { ordinal: 3 }
+    variants:
+      - { form: "गंभीर", language: hi, script: devanagari, type: canonical }
+      - { form: "बहुत ज्यादा", language: hi, script: devanagari, type: synonym }
+      - { form: "बहुत", language: hi, script: devanagari, type: synonym, weight: 0.8 }
+      - { form: "तेज़", language: hi, script: devanagari, type: synonym }
+      - { form: "तेज", language: hi, script: devanagari, type: spelling_variant }
+      - { form: "असहनीय", language: hi, script: devanagari, type: synonym }
+      - { form: "बर्दाश्त नहीं", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "ज्यादा", language: hi, script: devanagari, type: synonym, weight: 0.8 }
+      - { form: "bahut zyada", language: hinglish, script: latin, type: transliteration }
+      - { form: "bahut", language: hinglish, script: latin, type: transliteration, weight: 0.8 }
+      - { form: "tez", language: hinglish, script: latin, type: transliteration }
+      - { form: "asahniya", language: hinglish, script: latin, type: transliteration }
+      - { form: "zyada", language: hinglish, script: latin, type: transliteration, weight: 0.8 }
+      - { form: "severe", language: en, script: latin, type: synonym }
+      - { form: "intense", language: en, script: latin, type: synonym }
+      - { form: "unbearable", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # FREQUENCY
+  # -------------------------------------------------------------------------
+  - concept_key: frequency.constant
+    entity_type: FREQUENCY
+    label_en: "Constant"
+    label_hi: "लगातार"
+    semantic_group: frequency_scale
+    extra: { ordinal: 3 }
+    variants:
+      - { form: "लगातार", language: hi, script: devanagari, type: canonical }
+      - { form: "हमेशा", language: hi, script: devanagari, type: synonym }
+      - { form: "दिन भर", language: hi, script: devanagari, type: synonym }
+      - { form: "हर समय", language: hi, script: devanagari, type: synonym }
+      - { form: "lagatar", language: hinglish, script: latin, type: transliteration }
+      - { form: "hamesha", language: hinglish, script: latin, type: transliteration }
+      - { form: "din bhar", language: hinglish, script: latin, type: transliteration }
+      - { form: "har samay", language: hinglish, script: latin, type: transliteration }
+      - { form: "constant", language: en, script: latin, type: synonym }
+      - { form: "all the time", language: en, script: latin, type: synonym }
+      - { form: "continuous", language: en, script: latin, type: synonym }
+
+  - concept_key: frequency.frequent
+    entity_type: FREQUENCY
+    label_en: "Frequent"
+    label_hi: "अक्सर"
+    semantic_group: frequency_scale
+    extra: { ordinal: 2 }
+    variants:
+      - { form: "अक्सर", language: hi, script: devanagari, type: canonical }
+      - { form: "बार-बार", language: hi, script: devanagari, type: synonym }
+      - { form: "बार बार", language: hi, script: devanagari, type: spelling_variant }
+      - { form: "aksar", language: hinglish, script: latin, type: transliteration }
+      - { form: "baar baar", language: hinglish, script: latin, type: transliteration }
+      - { form: "often", language: en, script: latin, type: synonym }
+      - { form: "frequently", language: en, script: latin, type: synonym }
+
+  - concept_key: frequency.intermittent
+    entity_type: FREQUENCY
+    label_en: "Intermittent"
+    label_hi: "कभी-कभी"
+    semantic_group: frequency_scale
+    extra: { ordinal: 1 }
+    variants:
+      - { form: "कभी-कभी", language: hi, script: devanagari, type: canonical }
+      - { form: "कभी कभी", language: hi, script: devanagari, type: spelling_variant }
+      - { form: "बीच-बीच में", language: hi, script: devanagari, type: synonym }
+      - { form: "kabhi kabhi", language: hinglish, script: latin, type: transliteration }
+      - { form: "kabhi-kabhi", language: hinglish, script: latin, type: spelling_variant }
+      - { form: "beech beech mein", language: hinglish, script: latin, type: transliteration }
+      - { form: "sometimes", language: en, script: latin, type: synonym }
+      - { form: "occasionally", language: en, script: latin, type: synonym }
+      - { form: "intermittent", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # TEMPORAL_PATTERN
+  # -------------------------------------------------------------------------
+  - concept_key: temporal_pattern.nocturnal
+    entity_type: TEMPORAL_PATTERN
+    label_en: "Worse at night"
+    label_hi: "रात में अधिक"
+    semantic_group: diurnal
+    variants:
+      - { form: "रात में अधिक", language: hi, script: devanagari, type: canonical }
+      - { form: "रात में ज्यादा", language: hi, script: devanagari, type: synonym }
+      - { form: "रात को", language: hi, script: devanagari, type: synonym }
+      - { form: "रात में", language: hi, script: devanagari, type: synonym }
+      - { form: "रात के समय", language: hi, script: devanagari, type: synonym }
+      - { form: "सोते समय", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "raat mein zyada", language: hinglish, script: latin, type: transliteration }
+      - { form: "raat ko", language: hinglish, script: latin, type: transliteration }
+      - { form: "raat mein", language: hinglish, script: latin, type: transliteration }
+      - { form: "raat me", language: hinglish, script: latin, type: spelling_variant, weight: 0.95 }
+      - { form: "rat ko", language: hinglish, script: latin, type: spelling_variant, weight: 0.9 }
+      - { form: "sote samay", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "worse at night", language: en, script: latin, type: synonym }
+      - { form: "at night", language: en, script: latin, type: synonym }
+      - { form: "night time", language: en, script: latin, type: synonym }
+
+  - concept_key: temporal_pattern.bilateral
+    entity_type: TEMPORAL_PATTERN
+    label_en: "Both sides affected"
+    label_hi: "दोनों तरफ"
+    semantic_group: distribution
+    variants:
+      - { form: "दोनों तरफ", language: hi, script: devanagari, type: canonical }
+      - { form: "दोनों पैरों में", language: hi, script: devanagari, type: synonym }
+      - { form: "दोनों पैर", language: hi, script: devanagari, type: synonym }
+      - { form: "dono taraf", language: hinglish, script: latin, type: transliteration }
+      - { form: "dono pairon mein", language: hinglish, script: latin, type: transliteration }
+      - { form: "dono pair", language: hinglish, script: latin, type: transliteration }
+      - { form: "both feet", language: en, script: latin, type: synonym }
+      - { form: "both legs", language: en, script: latin, type: synonym }
+      - { form: "both sides", language: en, script: latin, type: synonym }
+      - { form: "bilateral", language: en, script: latin, type: synonym }
+
+  - concept_key: temporal_pattern.progressive
+    entity_type: TEMPORAL_PATTERN
+    label_en: "Gradually worsening"
+    label_hi: "धीरे-धीरे बढ़ रहा"
+    semantic_group: course
+    variants:
+      - { form: "धीरे-धीरे बढ़ रहा", language: hi, script: devanagari, type: canonical }
+      - { form: "बढ़ रहा है", language: hi, script: devanagari, type: synonym }
+      - { form: "पहले से ज्यादा", language: hi, script: devanagari, type: synonym }
+      - { form: "dheere dheere badh raha", language: hinglish, script: latin, type: transliteration }
+      - { form: "badh raha hai", language: hinglish, script: latin, type: transliteration }
+      - { form: "pehle se zyada", language: hinglish, script: latin, type: transliteration }
+      - { form: "getting worse", language: en, script: latin, type: synonym }
+      - { form: "progressive", language: en, script: latin, type: synonym }
+      - { form: "worsening", language: en, script: latin, type: synonym }
+
+  - concept_key: temporal_pattern.morning
+    entity_type: TEMPORAL_PATTERN
+    label_en: "Worse in the morning"
+    label_hi: "सुबह अधिक"
+    semantic_group: diurnal
+    variants:
+      - { form: "सुबह अधिक", language: hi, script: devanagari, type: canonical }
+      - { form: "सुबह", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "सुबह के समय", language: hi, script: devanagari, type: synonym }
+      - { form: "subah", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "subah ke samay", language: hinglish, script: latin, type: transliteration }
+      - { form: "in the morning", language: en, script: latin, type: synonym }
+
+  # -------------------------------------------------------------------------
+  # AGGRAVATING_FACTOR / RELIEVING_FACTOR
+  # -------------------------------------------------------------------------
+  - concept_key: aggravating_factor.walking
+    entity_type: AGGRAVATING_FACTOR
+    label_en: "Worse on walking"
+    label_hi: "चलने से बढ़ता है"
+    variants:
+      - { form: "चलने से बढ़ता है", language: hi, script: devanagari, type: canonical }
+      - { form: "चलने से", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "chalne se badhta hai", language: hinglish, script: latin, type: transliteration }
+      - { form: "chalne se", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "worse on walking", language: en, script: latin, type: synonym }
+
+  - concept_key: aggravating_factor.touch
+    entity_type: AGGRAVATING_FACTOR
+    label_en: "Worse on touch"
+    label_hi: "छूने से बढ़ता है"
+    variants:
+      - { form: "छूने से बढ़ता है", language: hi, script: devanagari, type: canonical }
+      - { form: "छूने से", language: hi, script: devanagari, type: synonym, weight: 0.9 }
+      - { form: "chhune se badhta hai", language: hinglish, script: latin, type: transliteration }
+      - { form: "chhune se", language: hinglish, script: latin, type: transliteration, weight: 0.9 }
+      - { form: "worse on touch", language: en, script: latin, type: synonym }
+
+  - concept_key: aggravating_factor.cold
+    entity_type: AGGRAVATING_FACTOR
+    label_en: "Worse in cold weather"
+    label_hi: "ठंड में बढ़ता है"
+    variants:
+      - { form: "ठंड में बढ़ता है", language: hi, script: devanagari, type: canonical }
+      - { form: "सर्दी में ज्यादा", language: hi, script: devanagari, type: synonym }
+      - { form: "thand mein badhta hai", language: hinglish, script: latin, type: transliteration }
+      - { form: "sardi mein zyada", language: hinglish, script: latin, type: transliteration }
+      - { form: "worse in cold", language: en, script: latin, type: synonym }
+
+  - concept_key: relieving_factor.rest
+    entity_type: RELIEVING_FACTOR
+    label_en: "Relieved by rest"
+    label_hi: "आराम से कम होता है"
+    variants:
+      - { form: "आराम से कम होता है", language: hi, script: devanagari, type: canonical }
+      - { form: "आराम करने पर ठीक", language: hi, script: devanagari, type: synonym }
+      - { form: "aaram se kam hota hai", language: hinglish, script: latin, type: transliteration }
+      - { form: "aaram karne par theek", language: hinglish, script: latin, type: transliteration }
+      - { form: "relieved by rest", language: en, script: latin, type: synonym }
+
+  - concept_key: relieving_factor.massage
+    entity_type: RELIEVING_FACTOR
+    label_en: "Relieved by massage"
+    label_hi: "मालिश से आराम"
+    variants:
+      - { form: "मालिश से आराम", language: hi, script: devanagari, type: canonical }
+      - { form: "तेल मालिश से ठीक", language: hi, script: devanagari, type: synonym }
+      - { form: "malish se aaram", language: hinglish, script: latin, type: transliteration }
+      - { form: "tel malish se theek", language: hinglish, script: latin, type: transliteration }
+      - { form: "relieved by massage", language: en, script: latin, type: synonym }
+
+  - concept_key: relieving_factor.medicine
+    entity_type: RELIEVING_FACTOR
+    label_en: "Relieved by medication"
+    label_hi: "दवा से आराम"
+    variants:
+      - { form: "दवा से आराम", language: hi, script: devanagari, type: canonical }
+      - { form: "गोली लेने पर ठीक", language: hi, script: devanagari, type: synonym }
+      - { form: "dawa se aaram", language: hinglish, script: latin, type: transliteration }
+      - { form: "goli lene par theek", language: hinglish, script: latin, type: transliteration }
+      - { form: "relieved by medicine", language: en, script: latin, type: synonym }

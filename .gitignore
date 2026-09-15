@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------------
+# Secrets & local configuration  (NEVER commit real .env files)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---------------------------------------------------------------------------
+# Node / frontend
+# ---------------------------------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+*.local
+
+# ---------------------------------------------------------------------------
+# ML artifacts & model caches (large binaries - reproduced via scripts)
+# ---------------------------------------------------------------------------
+.model_cache/
+ml/artifacts/
+ml/runs/
+*.safetensors
+*.bin
+*.pt
+*.onnx
+
+# Vector index files are derived artifacts, rebuilt from the knowledge base
+var/
+data/vector_store/
+
+# Evaluation outputs are reproducible via ml/scripts/*
+ml/reports/*.json
+ml/reports/*.md
+!ml/reports/.gitkeep
+
+# ---------------------------------------------------------------------------
+# OS / editor
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# ---------------------------------------------------------------------------
+# Database volumes (docker named volumes live outside the repo, this is for
+# any accidental local bind mounts)
+# ---------------------------------------------------------------------------
+docker/volumes/
+pgdata/

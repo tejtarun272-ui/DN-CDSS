@@ -1,0 +1,103 @@
+# =============================================================================
+# Local development stack
+# =============================================================================
+#   docker compose up -d db          # database only (recommended for dev)
+#   docker compose up --build        # full stack: db + backend + frontend
+#
+# Every value comes from `.env` (see `.env.example`). No credentials are
+# committed. The project name is pinned so the stack does not inherit a name
+# derived from the directory.
+# =============================================================================
+
+name: dn-cdss
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: dncdss-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      # Deterministic collation so ORDER BY results are reproducible across
+      # machines - relevant when comparing research runs.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Other services wait for this, so migrations never race the database.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    container_name: dncdss-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Inside the compose network the database host is the service name.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      APP_ENV: ${APP_ENV:-development}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:5180}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      # Cache weights in a named volume so a container rebuild does not
+      # re-download ~500MB of model.
+      MODEL_CACHE_DIR: /models
+      MODEL_DEVICE: cpu
+      MODEL_LOAD_ON_STARTUP: ${MODEL_LOAD_ON_STARTUP:-true}
+      RETRIEVAL_MODEL_NAME: ${RETRIEVAL_MODEL_NAME:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      CLINICAL_MODEL_NAME: ${CLINICAL_MODEL_NAME:-google/muril-base-cased}
+      EXTRACTION_BACKEND: ${EXTRACTION_BACKEND:-embedding_similarity}
+      # The entrypoint runs migrations and knowledge ingestion before serving.
+      # Set either to "true" to skip, e.g. when running several replicas.
+      SKIP_MIGRATIONS: ${SKIP_MIGRATIONS:-false}
+      SKIP_KNOWLEDGE_INIT: ${SKIP_KNOWLEDGE_INIT:-false}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - modelcache:/models
+      # Knowledge, terminology and rules are mounted read-only so they can be
+      # edited on the host and re-ingested without rebuilding the image.
+      - ./knowledge:/app/knowledge:ro
+      - ./ml/reports:/app/ml/reports:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health/live', timeout=5).status==200 else 1)"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        # Baked in at build time because Vite inlines env vars into the bundle.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8010}
+        VITE_APP_NAME: ${VITE_APP_NAME:-DN-CDSS Hindi}
+        VITE_REQUEST_TIMEOUT_MS: ${VITE_REQUEST_TIMEOUT_MS:-180000}
+    container_name: dncdss-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-5180}:80"
+
+volumes:
+  pgdata:
+  modelcache:

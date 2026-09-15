@@ -1,0 +1,166 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   Design tokens (Tailwind v4 is CSS-first: @theme replaces tailwind.config.js)
+   ==========================================================================
+   Palette rationale: a clinical/academic application should read as calm and
+   trustworthy, so the base is slate with a single teal accent. Semantic colours
+   for evidence strength are deliberately NOT a red/amber/green traffic light -
+   this system reports indicator counts, not danger levels, and a red badge would
+   imply a severity judgement the methodology does not support. Only genuine red
+   flags (an active foot problem) use an alerting colour.
+   ========================================================================== */
+@theme {
+  --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-hindi: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+
+  /* Evidence strength: increasing saturation of one hue, not a traffic light. */
+  --color-evidence-none: #94a3b8;
+  --color-evidence-limited: #7dd3fc;
+  --color-evidence-moderate: #38bdf8;
+  --color-evidence-substantial: #0284c7;
+  --color-evidence-extensive: #075985;
+
+  /* Reserved for red flags only. */
+  --color-alert-50: #fef2f2;
+  --color-alert-200: #fecaca;
+  --color-alert-500: #ef4444;
+  --color-alert-700: #b91c1c;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+    font-family: var(--font-sans);
+  }
+
+  /*
+    Devanagari needs a taller line-box than Latin: matras sit above the headline
+    and below the baseline, and the default 1.5 clips them at small sizes.
+  */
+  :lang(hi),
+  .font-hindi {
+    font-family: var(--font-hindi);
+    line-height: 1.85;
+  }
+
+  /* Visible keyboard focus everywhere - required for WCAG 2.4.7. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+
+  /* Respect users who ask for reduced motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   Components
+   ========================================================================== */
+@layer components {
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .card-header {
+    @apply flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4;
+  }
+
+  .card-body {
+    @apply px-5 py-4;
+  }
+
+  /*
+    Tailwind v4 only resolves real utilities inside @apply, so a variant cannot
+    @apply another custom class such as `.btn`. The shared base is therefore
+    declared once here and inherited by the variants through plain CSS
+    (`.btn-primary` also carries `.btn` semantics via this selector list).
+  */
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+           transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-brand-700 text-white hover:bg-brand-800;
+  }
+
+  .btn-secondary {
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+  }
+
+  .btn-ghost {
+    @apply text-slate-600 hover:bg-slate-100;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-slate-700;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm
+           placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100;
+  }
+
+  /*
+    Highlight for an extracted mention inside the original text. Implemented as an
+    inset box-shadow rather than a background so Devanagari matras stay legible
+    over it. The tint is set per entity type from React via `--mention-tint`;
+    v4 exposes theme values as CSS variables, so no `theme()` call is needed.
+  */
+  .mention {
+    @apply rounded px-0.5 py-px;
+    box-shadow: inset 0 -0.35em 0 var(--mention-tint, var(--color-brand-100));
+  }
+
+  .table-clean {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .table-clean th {
+    @apply border-b border-slate-200 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+
+  .table-clean td {
+    @apply border-b border-slate-100 px-3 py-2 align-top;
+  }
+
+  /* Screen-reader-only helper for accessible labels. */
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+}

@@ -1,0 +1,658 @@
+# =============================================================================
+# Decision-support ruleset  (Phase 10)
+# =============================================================================
+# READ THIS FIRST
+# ---------------
+# This file contains the entire clinical decision methodology. The engine in
+# `backend/app/decision/engine.py` is a *generic evaluator*: it knows how to sum
+# points, test a small fixed vocabulary of predicates, and pick the first
+# matching recommendation. It contains no symptom names, no thresholds and no
+# clinical judgement of its own.
+#
+# Consequences of that design:
+#   * Changing methodology = editing this file + bumping `version`.
+#   * Old assessments keep a foreign key to the ruleset row they actually used,
+#     so a historical result stays interpretable after a methodology change.
+#   * The engine is deterministic: identical extracted entities + identical
+#     ruleset always produce an identical assessment. That is what makes it
+#     unit-testable and what stops a model from inventing a risk level.
+#
+# WHAT THIS IS NOT
+# ----------------
+# This is NOT the Michigan Neuropathy Screening Instrument. It is a research
+# adaptation that maps concepts found in spontaneous free text onto the
+# questionnaire's item structure. The published cut-points were derived from
+# administered questionnaires in which every item has a definite answer. Free
+# text leaves most items unaddressed, and silence is not a negative answer.
+# The output is therefore reported as an indicator count with an explicit count
+# of unaddressed items - never as a diagnosis and never as a validated score.
+# =============================================================================
+
+ruleset_key: mnsi_derived_free_text
+version: "1.0.0"
+name: "MNSI-derived free-text symptom indicator scoring"
+is_active: true
+
+description: >-
+  Maps clinical concepts extracted from Hindi/Hinglish free text onto the item
+  structure of the Michigan Neuropathy Screening Instrument questionnaire, and
+  reports a transparent indicator count with an explicit denominator, an evidence
+  strength band, and a recommendation category.
+
+methodology: |
+  Step 1 - Item mapping. Each scored item of the MNSI questionnaire is
+  represented as an `indicator` below. An indicator declares the terminology
+  concepts whose presence constitutes positive evidence for that item, the point
+  value published for that item, and its polarity.
+
+  Step 2 - Firing. An indicator fires when at least one of its concepts was
+  extracted from the text with confidence at or above `min_entity_confidence`,
+  was not negated, and (where `location_required` is true) a qualifying body
+  location was also found in the text. Negated concepts never fire an indicator;
+  they are instead counted as explicit negative evidence, which increases the
+  number of *assessed* items without increasing the score.
+
+  Step 3 - Scoring. `indicator_score` is the sum of points over fired
+  indicators. `max_assessable_score` is the sum of points over all scored
+  indicators, i.e. the full instrument maximum, so the score is always presented
+  against the instrument's own denominator. `unassessed_item_count` reports how
+  many items the text gave no information about, which is the quantity that
+  prevents the score from being read as a validated result.
+
+  Step 4 - Evidence strength. A band is selected from `evidence_strength_bands`
+  using the indicator score. Band boundaries reference published MNSI
+  questionnaire cut-points: the original threshold of seven or more abnormal
+  items, and the revised threshold of four or more reported for the DCCT/EDIC
+  cohort. Because the input is free text rather than an administered
+  questionnaire, these boundaries are used only to *order* evidence strength,
+  not to assert that a screening threshold has been met.
+
+  Step 5 - Recommendation. `recommendation_rules` are evaluated in descending
+  priority and the first whose predicates all hold is selected. Red-flag findings
+  outrank every score-based rule, because an active foot wound requires prompt
+  attention regardless of how many sensory indicators were reported.
+
+  Step 6 - Context and limitations. `context_requirements` and `modifiers` add
+  interpretive notes (for example, that no diabetes history was stated, or that
+  symptoms are long-standing and bilateral). Modifiers never alter
+  `indicator_score`; they only annotate the result and may raise recommendation
+  urgency where a rule says so. Keeping the score pure means the number shown to
+  the user maps one-to-one onto instrument items.
+
+source_citations:
+  - organization: "American Diabetes Association (Diabetes Care)"
+    title: "A Practical Two-Step Quantitative Clinical and Electrophysiological Assessment for the Diagnosis and Staging of Diabetic Neuropathy"
+    citation: "Feldman EL, Stevens MJ, Thomas PK, Brown MB, Canal N, Greene DA. Diabetes Care. 1994;17(11):1281-1289."
+    url: "https://diabetesjournals.org/care/article-split/17/11/1281/19383/A-Practical-Two-Step-Quantitative-Clinical-and"
+    role: "Origin of the MNSI instrument and its two-step screening design."
+  - organization: "University of Michigan, Michigan Medicine"
+    title: "Michigan Neuropathy Screening Instrument - scoring instructions"
+    citation: "University of Michigan. MNSI scoring instructions."
+    url: "https://medresearch.umich.edu/sites/default/files/2025-07/MNSI_scoring.pdf"
+    role: "Item list, per-item point values, reverse-scored items and unscored items."
+  - organization: "Diabetic Medicine"
+    title: "Use of the MNSI as a measure of distal symmetrical peripheral neuropathy in Type 1 diabetes"
+    citation: "Herman WH, Pop-Busui R, Braffett BH, et al. Diabet Med. 2012;29(7):937-944."
+    url: "https://pubmed.ncbi.nlm.nih.gov/22417277/"
+    role: "Revised questionnaire cut-point of four or more abnormal items."
+  - organization: "American Diabetes Association"
+    title: "Diabetic Neuropathy: A Position Statement by the American Diabetes Association"
+    citation: "Pop-Busui R, Boulton AJM, Feldman EL, et al. Diabetes Care. 2017;40(1):136-154."
+    url: "https://diabetesjournals.org/care/article/40/1/136/37160/Diabetic-Neuropathy-A-Position-Statement-by-the"
+    role: "Annual screening recommendation; the point that up to half of affected people are asymptomatic."
+  - organization: "National Institute for Health and Care Excellence (NICE)"
+    title: "Diabetic foot problems: prevention and management (NG19)"
+    citation: "NICE guideline NG19."
+    url: "https://www.nice.org.uk/guidance/ng19/chapter/Recommendations"
+    role: "Basis for treating an active foot problem as a red flag requiring prompt review."
+
+# ---------------------------------------------------------------------------
+# Scoring parameters
+# ---------------------------------------------------------------------------
+scoring:
+  # Entities below this confidence are ignored by the decision stage even if the
+  # extractor kept them. Separate from EXTRACTION_MIN_SIMILARITY on purpose:
+  # extraction decides "is this a mention?", the ruleset decides "is this strong
+  # enough to score?".
+  min_entity_confidence: 0.60
+  # A negated concept never contributes points; it counts as an assessed item.
+  negated_handling: count_as_assessed_not_scored
+  # Hedged findings ("शायद जलन") fire the indicator but are flagged.
+  uncertainty_handling: fire_and_flag
+  # When an indicator requires a body location and none was found anywhere in
+  # the text, the indicator does not fire and a limitation note is emitted.
+  missing_location_handling: do_not_fire_and_note
+  # Body locations that satisfy `location_required` for lower-limb items.
+  qualifying_locations:
+    - body_location.foot
+    - body_location.leg
+    - body_location.toe
+
+# ---------------------------------------------------------------------------
+# Indicators  (one per scored MNSI questionnaire item, plus the unscored items
+# which are detected and displayed but contribute zero points)
+# ---------------------------------------------------------------------------
+indicators:
+  - key: numbness_legs_feet
+    instrument_item: 1
+    label_en: "Numbness in the legs and/or feet"
+    label_hi: "पैरों/टाँगों में सुन्नपन"
+    points: 1
+    polarity: positive
+    location_required: true
+    concepts: [symptom.numbness]
+    rationale: "MNSI questionnaire item 1; scores one point when present."
+
+  - key: burning_pain_legs_feet
+    instrument_item: 2
+    label_en: "Burning pain in the legs and/or feet"
+    label_hi: "पैरों/टाँगों में जलन वाला दर्द"
+    points: 1
+    polarity: positive
+    location_required: true
+    concepts: [symptom.burning]
+    rationale: "MNSI questionnaire item 2; scores one point when present."
+
+  - key: feet_sensitive_to_touch
+    instrument_item: 3
+    label_en: "Feet too sensitive to touch"
+    label_hi: "पैर छूने पर अधिक संवेदनशील"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [symptom.hypersensitivity, aggravating_factor.touch]
+    # Same reasoning as item 12: "on touch" alone is a qualifier, not a finding.
+    requires_any_symptom: true
+    rationale: >-
+      MNSI questionnaire item 3; scores one point when present. Guarded by
+      `requires_any_symptom` because one of its concepts is an aggravating factor.
+
+  - key: muscle_cramps
+    instrument_item: 4
+    label_en: "Muscle cramps in the legs and/or feet"
+    label_hi: "पैरों/टाँगों में ऐंठन"
+    points: 0
+    polarity: positive
+    location_required: false
+    concepts: [symptom.cramps]
+    rationale: >-
+      MNSI questionnaire item 4 is recorded but scores zero points for either
+      answer. Detected and displayed for completeness; contributes nothing to
+      the score, exactly as the published instrument specifies.
+
+  - key: prickling_feelings
+    instrument_item: 5
+    label_en: "Prickling or tingling feelings in the legs or feet"
+    label_hi: "पैरों/टाँगों में झनझनाहट या सुई चुभने जैसा"
+    points: 1
+    polarity: positive
+    location_required: true
+    concepts: [symptom.tingling, symptom.pins_and_needles]
+    rationale: >-
+      MNSI questionnaire item 5. Two terminology concepts map to this single
+      item, so a description mentioning both tingling and needle-like prickling
+      still contributes only one point - the mapping prevents double counting.
+
+  - key: pain_from_bed_covers
+    instrument_item: 6
+    label_en: "Pain when bed covers touch the skin"
+    label_hi: "चादर छूने पर दर्द"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [symptom.allodynia]
+    rationale: "MNSI questionnaire item 6; scores one point when present."
+
+  - key: cannot_distinguish_temperature
+    instrument_item: 7
+    label_en: "Cannot tell hot water from cold water"
+    label_hi: "गरम और ठंडे पानी में फर्क पता न चलना"
+    points: 1
+    polarity: reverse
+    location_required: false
+    concepts: [symptom.temperature_insensitivity]
+    rationale: >-
+      MNSI questionnaire item 7 is reverse scored: the point is awarded for the
+      *inability* to discriminate temperature. Our terminology concept encodes
+      the inability directly, so presence of the concept is what fires the item.
+
+  - key: open_sore_on_foot
+    instrument_item: 8
+    label_en: "Open sore or ulcer on the foot (ever)"
+    label_hi: "पैर में कभी खुला घाव"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [red_flag.foot_wound, medical_history.foot_ulcer]
+    rationale: "MNSI questionnaire item 8; scores one point when present."
+
+  - key: told_has_diabetic_neuropathy
+    instrument_item: 9
+    label_en: "Previously told by a doctor that they have diabetic neuropathy"
+    label_hi: "डॉक्टर द्वारा न्यूरोपैथी बताई गई"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [medical_history.diagnosed_neuropathy]
+    rationale: "MNSI questionnaire item 9; scores one point when present."
+
+  - key: generalised_weakness
+    instrument_item: 10
+    label_en: "Feeling weak all over most of the time"
+    label_hi: "अधिकतर समय पूरे शरीर में कमजोरी"
+    points: 0
+    polarity: positive
+    location_required: false
+    concepts: [symptom.generalised_weakness]
+    rationale: >-
+      MNSI questionnaire item 10 is recorded but scores zero points for either
+      answer.
+
+  - key: symptoms_worse_at_night
+    instrument_item: 11
+    label_en: "Symptoms worse at night"
+    label_hi: "लक्षण रात में अधिक"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [temporal_pattern.nocturnal]
+    # This item is only meaningful if some symptom was actually reported.
+    requires_any_symptom: true
+    rationale: >-
+      MNSI questionnaire item 11. Guarded by `requires_any_symptom` because
+      "worse at night" is a qualifier: a text mentioning night-time but no
+      symptom must not score this item.
+
+  - key: legs_hurt_when_walking
+    instrument_item: 12
+    label_en: "Legs hurt when walking"
+    label_hi: "चलने पर टाँगों में दर्द"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [symptom.pain_on_walking, aggravating_factor.walking]
+    # `aggravating_factor.walking` only expresses "worse on walking"; on its own it
+    # is not a pain report. Requiring a symptom prevents a bare mention of walking
+    # from firing this item (observed during evaluation on "nange pair chalta hoon").
+    requires_any_symptom: true
+    rationale: >-
+      MNSI questionnaire item 12. Guarded by `requires_any_symptom` because one of
+      its concepts is an aggravating factor rather than a symptom. Note that leg
+      pain on walking also occurs in peripheral artery disease, which is recorded
+      as a limitation rather than changing the score.
+
+  - key: cannot_sense_feet_when_walking
+    instrument_item: 13
+    label_en: "Cannot sense the feet while walking"
+    label_hi: "चलते समय पैरों का एहसास न होना"
+    points: 1
+    polarity: reverse
+    location_required: false
+    concepts: [symptom.loss_of_sensation]
+    rationale: >-
+      MNSI questionnaire item 13 is reverse scored; the point is awarded for
+      inability to sense the feet.
+
+  - key: skin_dry_and_cracking
+    instrument_item: 14
+    label_en: "Skin on the feet so dry that it cracks open"
+    label_hi: "पैरों की त्वचा फटने की हद तक सूखी"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [symptom.dry_cracked_skin]
+    rationale: "MNSI questionnaire item 14; scores one point when present."
+
+  - key: previous_amputation
+    instrument_item: 15
+    label_en: "Previous amputation"
+    label_hi: "पहले कोई अंग कटा"
+    points: 1
+    polarity: positive
+    location_required: false
+    concepts: [medical_history.amputation]
+    rationale: "MNSI questionnaire item 15; scores one point when present."
+
+# ---------------------------------------------------------------------------
+# Red flags - override every score-based recommendation
+# ---------------------------------------------------------------------------
+red_flags:
+  - key: active_foot_wound
+    label_en: "Possible active foot wound or ulcer"
+    label_hi: "पैर में संभावित सक्रिय घाव"
+    concepts: [red_flag.foot_wound]
+    detail_en: >-
+      A description of a wound, ulcer or non-healing sore on the foot of a person
+      with diabetes is not a routine screening finding and warrants prompt
+      clinical contact.
+    source_url: "https://www.nice.org.uk/guidance/ng19/chapter/Recommendations"
+
+  - key: possible_foot_infection
+    label_en: "Possible foot infection"
+    label_hi: "पैर में संभावित संक्रमण"
+    concepts: [red_flag.infection_signs]
+    detail_en: >-
+      Discharge, spreading redness with swelling, foul smell or fever alongside a
+      foot problem may indicate infection and warrants prompt clinical contact.
+    source_url: "https://www.nice.org.uk/guidance/ng19/chapter/Recommendations"
+
+  - key: tissue_necrosis
+    label_en: "Blackened tissue on the foot"
+    label_hi: "पैर के ऊतक का काला पड़ना"
+    concepts: [red_flag.gangrene]
+    detail_en: >-
+      Blackening of skin or tissue on the foot is a finding that requires urgent
+      assessment.
+    source_url: "https://www.nice.org.uk/guidance/ng19/chapter/Recommendations"
+
+  - key: injury_not_felt
+    label_en: "Injury that was not felt"
+    label_hi: "चोट जिसका एहसास न हुआ"
+    concepts: [red_flag.unnoticed_injury]
+    detail_en: >-
+      An injury noticed only after the event suggests reduced protective
+      sensation, through which unnoticed damage can progress to ulceration.
+    source_url: "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/nerve-damage-diabetic-neuropathies/peripheral-neuropathy"
+
+# ---------------------------------------------------------------------------
+# Evidence strength bands (ordered; first match by score wins)
+# ---------------------------------------------------------------------------
+evidence_strength_bands:
+  - key: insufficient_information
+    label_en: "Insufficient information"
+    label_hi: "अपर्याप्त जानकारी"
+    max_score: 0
+    detail_en: >-
+      No scored symptom indicator was identified in the text. This does not
+      indicate absence of neuropathy; it indicates that the description did not
+      contain information the system could map to screening items.
+
+  - key: limited
+    label_en: "Limited evidence"
+    label_hi: "सीमित प्रमाण"
+    min_score: 1
+    max_score: 1
+    detail_en: >-
+      A single screening indicator was supported by the text.
+
+  - key: moderate
+    label_en: "Moderate evidence"
+    label_hi: "मध्यम प्रमाण"
+    min_score: 2
+    max_score: 3
+    detail_en: >-
+      Several screening indicators were supported by the text, but fewer than
+      the revised questionnaire cut-point of four.
+
+  - key: substantial
+    label_en: "Substantial evidence"
+    label_hi: "पर्याप्त प्रमाण"
+    min_score: 4
+    max_score: 6
+    detail_en: >-
+      The number of supported indicators reaches the revised MNSI questionnaire
+      cut-point of four or more reported for the DCCT/EDIC cohort. Because this
+      count comes from free text rather than an administered questionnaire, it
+      indicates a pattern worth clinical evaluation rather than a met threshold.
+
+  - key: extensive
+    label_en: "Extensive evidence"
+    label_hi: "विस्तृत प्रमाण"
+    min_score: 7
+    detail_en: >-
+      The number of supported indicators reaches the original MNSI questionnaire
+      threshold of seven or more. Clinical evaluation is clearly indicated.
+
+# ---------------------------------------------------------------------------
+# Assessment categories (mirrors the band, kept separate so wording can change
+# without touching band boundaries)
+# ---------------------------------------------------------------------------
+categories:
+  - key: insufficient_information
+    band: insufficient_information
+    label_en: "Insufficient symptom information for indicator scoring"
+    label_hi: "संकेतक आकलन के लिए अपर्याप्त लक्षण जानकारी"
+  - key: few_indicators
+    band: limited
+    label_en: "Few neuropathy symptom indicators identified"
+    label_hi: "न्यूरोपैथी के कुछ ही लक्षण संकेतक मिले"
+  - key: several_indicators
+    band: moderate
+    label_en: "Several neuropathy symptom indicators identified"
+    label_hi: "न्यूरोपैथी के कई लक्षण संकेतक मिले"
+  - key: pattern_consistent_with_screening_positive
+    band: substantial
+    label_en: "Symptom pattern that would meet the revised screening cut-point"
+    label_hi: "लक्षण पैटर्न संशोधित स्क्रीनिंग सीमा के अनुरूप"
+  - key: extensive_pattern
+    band: extensive
+    label_en: "Extensive symptom pattern across screening items"
+    label_hi: "स्क्रीनिंग आइटम्स में विस्तृत लक्षण पैटर्न"
+
+# ---------------------------------------------------------------------------
+# Context requirements - interpretive notes, never score changes
+# ---------------------------------------------------------------------------
+context_requirements:
+  - key: diabetes_context
+    label_en: "Diabetes history stated"
+    concepts:
+      - risk_factor.diabetes
+      - medical_history.type_1_diabetes
+      - medical_history.type_2_diabetes
+    when_present_note_en: >-
+      A history of diabetes was stated in the text, which is the context in which
+      these symptom indicators are interpreted.
+    when_absent_note_en: >-
+      No diabetes history was stated in the text. The screening instrument this
+      assessment is derived from was developed for people with diabetes, so the
+      indicator count should be interpreted with that in mind.
+    when_absent_limitation: >-
+      Diabetes history was not mentioned, so the applicability of a
+      diabetes-specific screening instrument to this description is uncertain.
+
+  - key: body_location_context
+    label_en: "Body location stated"
+    concepts:
+      - body_location.foot
+      - body_location.leg
+      - body_location.toe
+      - body_location.hand
+      - body_location.arm
+    when_absent_note_en: >-
+      No body location was identified in the text. Items that require a limb
+      location could not be scored.
+    when_absent_limitation: >-
+      No body location was stated, so location-dependent indicators were not
+      evaluated.
+
+# ---------------------------------------------------------------------------
+# Modifiers - annotate the result; may raise recommendation urgency
+# ---------------------------------------------------------------------------
+modifiers:
+  - key: chronic_duration
+    label_en: "Long-standing symptoms"
+    label_hi: "पुराने लक्षण"
+    when: { min_duration_days: 90 }
+    note_en: >-
+      The described duration is three months or longer, which is consistent with
+      a chronic rather than acute process.
+    escalates_recommendation: false
+
+  - key: bilateral_distribution
+    label_en: "Both sides affected"
+    label_hi: "दोनों तरफ"
+    when: { concept_present: temporal_pattern.bilateral }
+    note_en: >-
+      Involvement of both sides was described. Distal symmetric polyneuropathy is
+      characteristically bilateral, so this is consistent with the classic
+      pattern.
+    escalates_recommendation: false
+
+  - key: progressive_course
+    label_en: "Reported to be worsening"
+    label_hi: "बढ़ता हुआ"
+    when: { concept_present: temporal_pattern.progressive }
+    note_en: >-
+      The description indicates the symptoms are worsening over time.
+    escalates_recommendation: true
+
+  - key: severe_intensity
+    label_en: "Described as severe"
+    label_hi: "गंभीर बताया गया"
+    when: { concept_present: severity.severe }
+    note_en: >-
+      The symptoms were described in terms indicating high intensity.
+    escalates_recommendation: false
+
+  - key: additional_risk_factors
+    label_en: "Additional vascular or metabolic risk factors stated"
+    label_hi: "अतिरिक्त जोखिम कारक"
+    when:
+      min_concepts_from:
+        count: 1
+        concepts:
+          - risk_factor.poor_glycaemic_control
+          - risk_factor.hyperlipidaemia
+          - risk_factor.hypertension
+          - risk_factor.smoking
+          - risk_factor.alcohol
+          - risk_factor.kidney_disease
+    note_en: >-
+      Additional risk factors relevant to nerve and small-vessel damage were
+      mentioned. These do not change the indicator count but are relevant context
+      for clinical review.
+    escalates_recommendation: false
+
+  - key: barefoot_exposure
+    label_en: "Barefoot walking mentioned"
+    label_hi: "नंगे पैर चलने का उल्लेख"
+    when: { concept_present: risk_factor.barefoot_walking }
+    note_en: >-
+      Walking barefoot was mentioned. Guideline advice for at-risk feet is to
+      avoid walking barefoot, in socks without shoes, or in thin-soled slippers,
+      indoors as well as outdoors.
+    escalates_recommendation: false
+
+# ---------------------------------------------------------------------------
+# Recommendation rules - descending priority, first full match wins
+# ---------------------------------------------------------------------------
+# Predicate vocabulary understood by the engine (see docs/DECISION_SUPPORT.md):
+#   red_flags_present    : bool
+#   min_indicator_score  : number
+#   max_indicator_score  : number
+#   min_assessed_items    : integer
+#   escalated            : bool   (any modifier with escalates_recommendation)
+#   always               : bool
+# ---------------------------------------------------------------------------
+recommendation_rules:
+  - key: urgent_foot_assessment
+    priority: 100
+    when: { red_flags_present: true }
+    label_en: "Seek prompt clinical assessment of the foot"
+    text_en: >-
+      The description includes a finding relating to an active foot problem. Do
+      not wait for a routine appointment - contact a doctor, diabetes clinic or
+      foot care service promptly for assessment.
+    text_hi: >-
+      विवरण में पैर की सक्रिय समस्या से संबंधित संकेत मिला है। नियमित अपॉइंटमेंट
+      का इंतजार न करें - जल्द ही डॉक्टर, मधुमेह क्लिनिक या फुट केयर सेवा से संपर्क करें।
+
+  - key: clinical_evaluation_indicated
+    priority: 80
+    when: { min_indicator_score: 4 }
+    label_en: "Clinical evaluation for peripheral neuropathy is indicated"
+    text_en: >-
+      The number of symptom indicators identified supports arranging a clinical
+      evaluation for peripheral neuropathy, including a foot and neurological
+      examination. Bring this description to the appointment.
+    text_hi: >-
+      पाए गए लक्षण संकेतकों की संख्या के आधार पर परिधीय न्यूरोपैथी की चिकित्सकीय
+      जाँच कराना उचित है, जिसमें पैर और तंत्रिका परीक्षण शामिल हो। यह विवरण
+      अपॉइंटमेंट पर साथ ले जाएँ।
+
+  - key: discuss_at_next_review_escalated
+    priority: 70
+    when: { min_indicator_score: 2, escalated: true }
+    label_en: "Arrange review sooner than the next routine appointment"
+    text_en: >-
+      Symptom indicators were identified and the description suggests the problem
+      is progressing. Arranging a review sooner than the next routine appointment
+      is reasonable, with a foot and neurological examination.
+    text_hi: >-
+      लक्षण संकेतक मिले हैं और विवरण से समस्या बढ़ने का संकेत मिलता है। अगली
+      नियमित अपॉइंटमेंट से पहले जाँच कराना उचित होगा, जिसमें पैर और तंत्रिका
+      परीक्षण शामिल हो।
+
+  - key: discuss_at_next_review
+    priority: 60
+    when: { min_indicator_score: 1 }
+    label_en: "Discuss these symptoms at the next diabetes review"
+    text_en: >-
+      One or more symptom indicators were identified. Raise these symptoms at the
+      next diabetes review and ask for a foot examination. Annual assessment for
+      distal symmetric polyneuropathy is recommended for people with type 2
+      diabetes and for people who have had type 1 diabetes for five years or more.
+    text_hi: >-
+      एक या अधिक लक्षण संकेतक मिले। अगली मधुमेह जाँच में इन लक्षणों के बारे में
+      बताएँ और पैरों की जाँच के लिए कहें। टाइप 2 मधुमेह वाले सभी लोगों तथा पाँच
+      वर्ष या अधिक समय से टाइप 1 मधुमेह वाले लोगों के लिए वार्षिक जाँच की सलाह दी
+      जाती है।
+
+  - key: no_indicators_identified
+    priority: 10
+    when: { always: true }
+    label_en: "No scored indicator identified in this description"
+    text_en: >-
+      No scored symptom indicator could be identified in this description. This
+      is not evidence that neuropathy is absent - published guidance notes that a
+      substantial proportion of people with diabetic neuropathy have no symptoms
+      at all. Routine annual foot and neurological assessment remains recommended
+      for people with diabetes.
+    text_hi: >-
+      इस विवरण में कोई अंक-योग्य लक्षण संकेतक नहीं मिला। इसका अर्थ यह नहीं है कि
+      न्यूरोपैथी नहीं है - प्रकाशित मार्गदर्शन के अनुसार मधुमेह न्यूरोपैथी वाले
+      काफी लोगों में कोई लक्षण नहीं होते। मधुमेह वाले लोगों के लिए वार्षिक पैर और
+      तंत्रिका जाँच की सलाह बनी रहती है।
+
+# ---------------------------------------------------------------------------
+# Limitations attached to every assessment produced by this ruleset
+# ---------------------------------------------------------------------------
+standing_limitations:
+  - >-
+    This is a research prototype for clinical decision support. It does not
+    diagnose diabetic neuropathy and is not a validated clinical instrument.
+  - >-
+    The indicator count is derived from spontaneous free text, in which most
+    questionnaire items are simply not addressed. Unaddressed items are reported
+    separately and must not be read as negative answers.
+  - >-
+    The examination component of the MNSI - foot inspection, vibration sense and
+    ankle reflexes - cannot be assessed from text at all, and the published
+    screening performance of the instrument depends on it.
+  - >-
+    Symptoms consistent with diabetic neuropathy also occur in other conditions,
+    including vitamin B12 deficiency, thyroid disease, kidney disease and
+    peripheral artery disease. Only clinical evaluation can distinguish them.
+  - >-
+    Published guidance notes that up to about half of people with diabetic
+    neuropathy report no symptoms, so a low indicator count cannot exclude the
+    condition.
+
+# Terminology policy enforced when rendering results.
+safety:
+  prohibited_output_phrases:
+    - "you have diabetic neuropathy"
+    - "you definitely have"
+    - "diagnosis is"
+    - "confirmed neuropathy"
+  required_disclaimer_key: research_prototype_disclaimer
+  disclaimer_en: >-
+    This tool is a research prototype for clinical decision support. It does not
+    provide a diagnosis and does not replace assessment by a qualified clinician.
+    If you have diabetes and any concern about your feet, contact a healthcare
+    professional.
+  disclaimer_hi: >-
+    यह उपकरण एक शोध प्रोटोटाइप है जो चिकित्सकीय निर्णय में सहायता के लिए बनाया गया
+    है। यह कोई निदान नहीं देता और किसी योग्य चिकित्सक की जाँच का विकल्प नहीं है।
+    यदि आपको मधुमेह है और पैरों से जुड़ी कोई चिंता है, तो स्वास्थ्य पेशेवर से
+    संपर्क करें।
