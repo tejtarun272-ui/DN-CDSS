@@ -101,5 +101,19 @@
     "errorUnknown": "वाणी पहचान असफल रही। आप अपने लक्षण टाइप कर सकते हैं।",
     "engineCaveat": "{engine} में {language} के लिए वाणी पहचान उपलब्ध नहीं है। Chrome आज़माएँ, या पाठ टाइप करें।",
     "engineLimited": "इस ब्राउज़र में भारतीय भाषाओं की वाणी पहचान सीमित है। Chrome में आमतौर पर सबसे अधिक भाषाएँ उपलब्ध हैं।"
+  },
+  "theme": {
+    "switchToDark": "गहरी थीम पर जाएँ",
+    "switchToLight": "उजली थीम पर जाएँ",
+    "useSystem": "सिस्टम थीम का पालन करें",
+    "auto": "स्वतः"
+  },
+  "shell": {
+    "closeMenu": "मेन्यू बंद करें",
+    "openMenu": "मेन्यू खोलें",
+    "skipToContent": "मुख्य सामग्री पर जाएँ",
+    "researchPrototype": "शोध प्रोटोटाइप",
+    "notDiagnostic": "यह निदान उपकरण नहीं है",
+    "apiUnreachable": "API उपलब्ध नहीं"
   }
 }

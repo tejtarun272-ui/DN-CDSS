@@ -16,9 +16,9 @@ import type { Evidence } from '@/lib/types';
 function categoryClasses(category: string): string {
   switch (category) {
     case 'red_flag':
-      return 'bg-alert-50 text-alert-700 ring-1 ring-alert-200';
+      return 'bg-danger-tint text-danger-ink ring-1 ring-danger-line';
     case 'symptom':
-      return 'bg-teal-100 text-teal-900 ring-1 ring-teal-300';
+      return 'bg-ok-tint text-ok-ink ring-1 ring-ok-ink/30';
     case 'risk_factor':
       return 'bg-violet-100 text-violet-900 ring-1 ring-violet-300';
     case 'evaluation':
@@ -26,7 +26,7 @@ function categoryClasses(category: string): string {
     case 'patient_education':
       return 'bg-lime-100 text-lime-900 ring-1 ring-lime-300';
     default:
-      return 'bg-slate-100 text-slate-700 ring-1 ring-slate-300';
+      return 'bg-subtle text-ink-soft ring-1 ring-line-strong';
   }
 }
 
@@ -36,64 +36,64 @@ export function EvidenceCard({ evidence }: { evidence: Evidence }) {
       <div className="card-header">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="badge bg-slate-900 text-white">#{evidence.rank}</span>
+            <span className="badge bg-inset text-on-inset">#{evidence.rank}</span>
             <span className={`badge ${categoryClasses(evidence.category)}`}>
               {humaniseKey(evidence.category)}
             </span>
           </div>
-          <h3 className="mt-2 text-sm font-semibold text-slate-900">{evidence.title}</h3>
+          <h3 className="mt-2 text-sm font-semibold text-ink">{evidence.title}</h3>
         </div>
         <div className="shrink-0 text-right">
-          <p className="font-mono text-sm font-semibold text-slate-900">
+          <p className="font-mono text-sm font-semibold text-ink">
             {evidence.similarity.toFixed(3)}
           </p>
-          <p className="text-xs text-slate-500">cosine similarity</p>
+          <p className="text-xs text-muted">cosine similarity</p>
         </div>
       </div>
 
       <div className="card-body">
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+        <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">
           {evidence.content}
         </p>
 
-        <dl className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs">
+        <dl className="mt-4 space-y-1.5 border-t border-line-soft pt-3 text-xs">
           <div className="flex flex-wrap gap-x-2">
-            <dt className="font-semibold text-slate-500">Source</dt>
-            <dd className="text-slate-700">{evidence.source.organization}</dd>
+            <dt className="font-semibold text-muted">Source</dt>
+            <dd className="text-ink-soft">{evidence.source.organization}</dd>
           </div>
           {evidence.source.citation ? (
             <div className="flex flex-wrap gap-x-2">
-              <dt className="font-semibold text-slate-500">Citation</dt>
-              <dd className="text-slate-700">{evidence.source.citation}</dd>
+              <dt className="font-semibold text-muted">Citation</dt>
+              <dd className="text-ink-soft">{evidence.source.citation}</dd>
             </div>
           ) : null}
           <div className="flex flex-wrap gap-x-2">
-            <dt className="font-semibold text-slate-500">Link</dt>
+            <dt className="font-semibold text-muted">Link</dt>
             <dd className="min-w-0">
               <a
                 href={evidence.source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="break-all text-brand-700 underline hover:text-brand-800"
+                className="break-all text-accent-ink underline hover:text-accent-ink"
               >
                 {evidence.source.url}
               </a>
             </dd>
           </div>
           <div className="flex flex-wrap gap-x-2">
-            <dt className="font-semibold text-slate-500">Matched query</dt>
-            <dd className="text-slate-700">
+            <dt className="font-semibold text-muted">Matched query</dt>
+            <dd className="text-ink-soft">
               <span className="font-mono">{evidence.query_key}</span>
               {evidence.query_key !== '__full_text__' ? (
-                <span className="text-slate-500"> &ldquo;{evidence.query_text}&rdquo;</span>
+                <span className="text-muted"> &ldquo;{evidence.query_text}&rdquo;</span>
               ) : (
-                <span className="text-slate-500"> (whole input)</span>
+                <span className="text-muted"> (whole input)</span>
               )}
             </dd>
           </div>
           <div className="flex flex-wrap gap-x-2">
-            <dt className="font-semibold text-slate-500">Document key</dt>
-            <dd className="font-mono text-slate-600">{evidence.doc_key}</dd>
+            <dt className="font-semibold text-muted">Document key</dt>
+            <dd className="font-mono text-muted">{evidence.doc_key}</dd>
           </div>
         </dl>
       </div>

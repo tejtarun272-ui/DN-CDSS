@@ -28,22 +28,22 @@ export function ExplanationTimeline({ steps }: { steps: ExplanationStep[] }) {
   if (steps.length === 0) return null;
 
   return (
-    <ol className="relative space-y-4 border-l-2 border-slate-200 pl-6">
+    <ol className="relative space-y-4 border-l-2 border-line pl-6">
       {steps.map((step) => (
         <li key={step.step_index} className="relative">
           <span
             aria-hidden="true"
-            className="absolute -left-[1.9rem] top-1 grid h-6 w-6 place-items-center rounded-full bg-brand-700 text-xs font-bold text-white"
+            className="absolute -left-[1.9rem] top-1 grid h-6 w-6 place-items-center rounded-full bg-accent text-xs font-bold text-white"
           >
             {step.step_index + 1}
           </span>
           <div className="card">
             <div className="card-body">
-              <p className="text-xs font-medium uppercase tracking-wide text-brand-700">
+              <p className="text-xs font-medium uppercase tracking-wide text-accent-ink">
                 {STAGE_LABELS[step.stage] ?? humaniseKey(step.stage)}
               </p>
-              <h3 className="mt-1 text-sm font-semibold text-slate-900">{step.title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">{step.detail}</p>
+              <h3 className="mt-1 text-sm font-semibold text-ink">{step.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{step.detail}</p>
 
               {step.evidence ? <StageEvidence stage={step.stage} evidence={step.evidence} /> : null}
             </div>
@@ -123,10 +123,10 @@ function StageEvidence({
           {chips.map((chip) => (
             <div
               key={chip.label}
-              className="flex items-baseline gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1"
+              className="flex items-baseline gap-1.5 rounded-lg bg-subtle px-2.5 py-1"
             >
-              <dt className="text-xs text-slate-500">{chip.label}</dt>
-              <dd className="font-mono text-xs font-medium text-slate-800">{chip.value}</dd>
+              <dt className="text-xs text-muted">{chip.label}</dt>
+              <dd className="font-mono text-xs font-medium text-ink">{chip.value}</dd>
             </div>
           ))}
         </dl>
@@ -134,13 +134,13 @@ function StageEvidence({
 
       {subwordTokens.length > 0 ? (
         <div className="mt-3">
-          <p className="text-xs font-medium text-slate-500">Subword tokens produced by the model</p>
+          <p className="text-xs font-medium text-muted">Subword tokens produced by the model</p>
           <ul className="mt-1.5 flex flex-wrap gap-1">
             {subwordTokens.map((token, index) => (
               <li
                 key={`${token}-${index}`}
                 lang="hi"
-                className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700"
+                className="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink-soft"
               >
                 {token}
               </li>
@@ -150,10 +150,10 @@ function StageEvidence({
       ) : null}
 
       <details className="mt-3">
-        <summary className="cursor-pointer text-xs font-medium text-slate-500 hover:text-slate-700">
+        <summary className="cursor-pointer text-xs font-medium text-muted hover:text-ink-soft">
           Inspect raw stage data
         </summary>
-        <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-slate-900 p-3 text-xs leading-relaxed text-slate-100">
+        <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-inset p-3 text-xs leading-relaxed text-on-inset">
           {JSON.stringify(evidence, null, 2)}
         </pre>
       </details>

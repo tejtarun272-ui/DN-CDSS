@@ -32,7 +32,7 @@ export function InterfaceLanguageSelector({ className = '' }: { className?: stri
       <span className="sr-only">{t('assessment.languageLabel')}</span>
       <select
         aria-label={t('assessment.languageLabel')}
-        className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+        className="select w-auto px-2 py-1.5 text-sm"
         onChange={(event) => setLocale(event.target.value as UiLocale)}
         value={locale}
       >
@@ -65,15 +65,15 @@ export function AnalysisLanguageSelector({
   return (
     <div className="space-y-1">
       <label
-        className="block text-sm font-medium text-slate-700"
+        className="block text-sm font-medium text-ink-soft"
         htmlFor="analysis-language"
       >
         {t('assessment.languageLabel')}
       </label>
       <select
         aria-describedby="analysis-language-help"
-        className={`w-full rounded-md border bg-white px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-200 sm:w-auto ${
-          highlight ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-300'
+        className={`select sm:w-auto ${
+          highlight ? 'border-warn-line ring-2 ring-warn-line' : ''
         }`}
         disabled={disabled}
         id="analysis-language"
@@ -87,7 +87,7 @@ export function AnalysisLanguageSelector({
           </option>
         ))}
       </select>
-      <p className="text-xs text-slate-500" id="analysis-language-help">
+      <p className="text-xs text-muted" id="analysis-language-help">
         {t('assessment.languageHelp')}
       </p>
     </div>

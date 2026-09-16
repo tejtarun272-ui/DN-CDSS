@@ -108,5 +108,19 @@
     "errorUnknown": "Speech recognition failed. You can type your symptoms instead.",
     "engineCaveat": "{language} dictation is not available in {engine}. Try Chrome, or type the text.",
     "engineLimited": "This browser has limited support for Indian-language dictation. Chrome generally has the widest coverage."
+  },
+  "theme": {
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme",
+    "useSystem": "Follow system theme",
+    "auto": "Auto"
+  },
+  "shell": {
+    "closeMenu": "Close menu",
+    "openMenu": "Open menu",
+    "skipToContent": "Skip to main content",
+    "researchPrototype": "Research prototype",
+    "notDiagnostic": "Not a diagnostic device",
+    "apiUnreachable": "API unreachable"
   }
 }

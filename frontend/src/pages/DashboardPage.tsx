@@ -26,14 +26,17 @@ import {
   YAxis,
 } from 'recharts';
 
+import { useChartTheme } from '@/components/charts';
+import { GridTexture } from '@/components/NeuralBackground';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { api, queryKeys } from '@/lib/api';
 import { formatMs, formatNumber, formatPercent, humaniseKey } from '@/lib/format';
 import type { CountedItem } from '@/lib/types';
 
-const PIE_COLOURS = ['#0f766e', '#0284c7', '#7c3aed', '#c026d3', '#ea580c', '#65a30d'];
 
 export function DashboardPage() {
+  // Chart colours follow the active theme; see components/charts.tsx.
+  const chart = useChartTheme();
   const stats = useQuery({
     queryKey: queryKeys.statistics,
     queryFn: () => api.statistics(),
@@ -55,17 +58,23 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">Research dashboard</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Aggregates computed from stored assessments. Nothing on this page is simulated: if a figure
-          is absent, the underlying data does not exist yet.
-        </p>
+      <header className="relative isolate overflow-hidden rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7">
+        <GridTexture />
+        <div className="relative max-w-3xl">
+          <p className="eyebrow">Analytics</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Research dashboard
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Aggregates computed from stored assessments. Nothing on this page is simulated: if a
+            figure is absent, the underlying data does not exist yet.
+          </p>
+        </div>
       </header>
 
       {/* ------------------------------------------- corpus / model state */}
       <section aria-labelledby="corpus-heading">
-        <h2 id="corpus-heading" className="text-base font-bold text-slate-900">
+        <h2 id="corpus-heading" className="text-base font-bold text-ink">
           Knowledge and model configuration
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -84,7 +93,7 @@ export function DashboardPage() {
           />
         </div>
         {ruleset ? (
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-muted">
             Active ruleset{' '}
             <span className="font-mono">
               {String(ruleset.ruleset_key)} v{String(ruleset.version)}
@@ -110,7 +119,7 @@ export function DashboardPage() {
         <>
           {/* ------------------------------------------------- headline */}
           <section aria-labelledby="volume-heading">
-            <h2 id="volume-heading" className="text-base font-bold text-slate-900">
+            <h2 id="volume-heading" className="text-base font-bold text-ink">
               Assessment volume
             </h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -156,10 +165,10 @@ export function DashboardPage() {
                     paddingAngle={2}
                   >
                     {data.assessments_by_language.map((item, index) => (
-                      <Cell key={item.key} fill={PIE_COLOURS[index % PIE_COLOURS.length]} />
+                      <Cell key={item.key} fill={chart.series[index % chart.series.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip {...chart.tooltip} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -190,10 +199,10 @@ export function DashboardPage() {
                     paddingAngle={2}
                   >
                     {data.assessments_by_input_method.map((item, index) => (
-                      <Cell key={item.key} fill={PIE_COLOURS[index % PIE_COLOURS.length]} />
+                      <Cell key={item.key} fill={chart.series[index % chart.series.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip {...chart.tooltip} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -213,11 +222,11 @@ export function DashboardPage() {
                   layout="vertical"
                   margin={{ left: 92, right: 12, top: 4, bottom: 4 }}
                 >
-                  <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-                  <XAxis allowDecimals={false} type="number" />
-                  <YAxis dataKey="name" tick={{ fontSize: 11 }} type="category" width={90} />
-                  <Tooltip />
-                  <Bar dataKey="value" fill={PIE_COLOURS[0]} radius={[0, 4, 4, 0]} />
+                  <CartesianGrid stroke={chart.grid} horizontal={false} strokeDasharray="3 3" />
+                  <XAxis stroke={chart.axis} allowDecimals={false} type="number" />
+                  <YAxis stroke={chart.axis} dataKey="name" tick={chart.tick} type="category" width={90} />
+                  <Tooltip {...chart.tooltip} />
+                  <Bar dataKey="value" fill={chart.series[0]} radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -241,10 +250,10 @@ export function DashboardPage() {
                     paddingAngle={2}
                   >
                     {data.assessments_by_output_language.map((item, index) => (
-                      <Cell key={item.key} fill={PIE_COLOURS[index % PIE_COLOURS.length]} />
+                      <Cell key={item.key} fill={chart.series[index % chart.series.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip {...chart.tooltip} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -263,17 +272,17 @@ export function DashboardPage() {
                   }))}
                   margin={{ top: 8, right: 8, bottom: 40, left: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="name"
                     angle={-25}
                     textAnchor="end"
                     height={60}
-                    tick={{ fontSize: 11 }}
+                    tick={chart.tick}
                   />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="count" fill="#0284c7" radius={[4, 4, 0, 0]} />
+                  <YAxis stroke={chart.axis} allowDecimals={false} tick={chart.tick} />
+                  <Tooltip {...chart.tooltip} />
+                  <Bar dataKey="count" fill={chart.series[1]} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -292,11 +301,11 @@ export function DashboardPage() {
                   }))}
                   margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="count" fill="#0f766e" radius={[0, 4, 4, 0]} />
+                  <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" horizontal={false} />
+                  <XAxis stroke={chart.axis} type="number" allowDecimals={false} tick={chart.tick} />
+                  <YAxis stroke={chart.axis} type="category" dataKey="name" width={150} tick={chart.tick} />
+                  <Tooltip {...chart.tooltip} />
+                  <Bar dataKey="count" fill={chart.series[0]} radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -318,11 +327,11 @@ export function DashboardPage() {
                   }))}
                   margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="name" width={180} tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Bar dataKey="count" fill="#7c3aed" radius={[0, 4, 4, 0]} />
+                  <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" horizontal={false} />
+                  <XAxis stroke={chart.axis} type="number" allowDecimals={false} tick={chart.tick} />
+                  <YAxis stroke={chart.axis} type="category" dataKey="name" width={180} tick={chart.tick} />
+                  <Tooltip {...chart.tooltip} />
+                  <Bar dataKey="count" fill={chart.series[2]} radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -330,7 +339,7 @@ export function DashboardPage() {
 
           {/* -------------------------------------------------- numerics */}
           <section aria-labelledby="numeric-heading">
-            <h2 id="numeric-heading" className="text-base font-bold text-slate-900">
+            <h2 id="numeric-heading" className="text-base font-bold text-ink">
               Measured distributions
             </h2>
             <div className="mt-3 grid gap-4 lg:grid-cols-2">
@@ -381,10 +390,10 @@ export function DashboardPage() {
             <section aria-labelledby="models-heading" className="card">
               <div className="card-header">
                 <div>
-                  <h2 id="models-heading" className="text-base font-bold text-slate-900">
+                  <h2 id="models-heading" className="text-base font-bold text-ink">
                     Model versions used
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-muted">
                     One row per unique model plus configuration fingerprint, so results stay
                     attributable.
                   </p>
@@ -407,20 +416,20 @@ export function DashboardPage() {
                   <tbody>
                     {data.model_versions.map((version) => (
                       <tr key={String(version.id)}>
-                        <td className="text-slate-700">{String(version.role)}</td>
-                        <td className="font-mono text-xs text-slate-700">
+                        <td className="text-ink-soft">{String(version.role)}</td>
+                        <td className="font-mono text-xs text-ink-soft">
                           {String(version.model_name)}
                         </td>
-                        <td className="text-slate-700">
+                        <td className="text-ink-soft">
                           {version.num_parameters
                             ? `${(Number(version.num_parameters) / 1e6).toFixed(1)}M`
                             : '\u2014'}
                         </td>
-                        <td className="text-slate-700">{String(version.device ?? '\u2014')}</td>
-                        <td className="font-mono text-xs text-slate-500">
+                        <td className="text-ink-soft">{String(version.device ?? '\u2014')}</td>
+                        <td className="font-mono text-xs text-muted">
                           {String(version.config_fingerprint)}
                         </td>
-                        <td className="text-right font-mono text-slate-700">
+                        <td className="text-right font-mono text-ink-soft">
                           {String(version.assessment_count)}
                         </td>
                       </tr>
@@ -437,10 +446,10 @@ export function DashboardPage() {
       <section aria-labelledby="evaluation-heading" className="card">
         <div className="card-header">
           <div>
-            <h2 id="evaluation-heading" className="text-base font-bold text-slate-900">
+            <h2 id="evaluation-heading" className="text-base font-bold text-ink">
               Model evaluation
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-muted">
               Read from generated report files. A report that has not been run reports itself as such
               rather than showing invented metrics.
             </p>
@@ -452,16 +461,16 @@ export function DashboardPage() {
           {evaluation.data ? (
             <ul className="space-y-3">
               {evaluation.data.reports.map((report) => (
-                <li key={report.name} className="rounded-lg border border-slate-200 p-3">
+                <li key={report.name} className="rounded-lg border border-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-800">
+                    <p className="text-sm font-semibold text-ink">
                       {humaniseKey(report.name)}
                     </p>
                     <span
                       className={`badge ${
                         report.available
-                          ? 'bg-teal-100 text-teal-900'
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'bg-ok-tint text-ok-ink'
+                          : 'bg-subtle text-muted'
                       }`}
                     >
                       {report.available ? 'available' : (report.message ?? 'not available')}
@@ -470,7 +479,7 @@ export function DashboardPage() {
                   {report.available && report.payload ? (
                     <EvaluationSummary payload={report.payload} generatedAt={report.generated_at} />
                   ) : report.command ? (
-                    <pre className="mt-2 overflow-x-auto rounded bg-slate-900 px-3 py-2 text-xs text-slate-100">
+                    <pre className="mt-2 overflow-x-auto rounded bg-inset px-3 py-2 text-xs text-on-inset">
                       <code>{report.command}</code>
                     </pre>
                   ) : null}
@@ -500,14 +509,14 @@ function EvaluationSummary({
   return (
     <div className="mt-2">
       {generatedAt ? (
-        <p className="text-xs text-slate-500">Generated {generatedAt}</p>
+        <p className="text-xs text-muted">Generated {generatedAt}</p>
       ) : null}
       {numeric.length > 0 ? (
         <dl className="mt-2 flex flex-wrap gap-2">
           {numeric.map(([key, value]) => (
-            <div key={key} className="rounded-lg bg-slate-50 px-2.5 py-1">
-              <dt className="text-xs text-slate-500">{humaniseKey(key)}</dt>
-              <dd className="font-mono text-sm font-semibold text-slate-800">
+            <div key={key} className="rounded-lg bg-subtle px-2.5 py-1">
+              <dt className="text-xs text-muted">{humaniseKey(key)}</dt>
+              <dd className="font-mono text-sm font-semibold text-ink">
                 {value.toFixed(4)}
               </dd>
             </div>
@@ -515,10 +524,10 @@ function EvaluationSummary({
         </dl>
       ) : null}
       <details className="mt-2">
-        <summary className="cursor-pointer text-xs font-medium text-slate-500">
+        <summary className="cursor-pointer text-xs font-medium text-muted">
           Full report
         </summary>
-        <pre className="mt-1 max-h-72 overflow-auto rounded bg-slate-900 p-3 text-xs text-slate-100">
+        <pre className="mt-1 max-h-72 overflow-auto rounded bg-inset p-3 text-xs text-on-inset">
           {JSON.stringify(payload, null, 2)}
         </pre>
       </details>
@@ -538,13 +547,13 @@ function Stat({
   emphasis?: boolean;
 }) {
   return (
-    <div className={`card ${emphasis ? 'border-alert-200' : ''}`}>
+    <div className={`card ${emphasis ? 'border-danger-line' : ''}`}>
       <div className="card-body">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        <p className={`mt-1 text-xl font-bold ${emphasis ? 'text-alert-700' : 'text-slate-900'}`}>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
+        <p className={`mt-1 text-xl font-bold ${emphasis ? 'text-danger-ink' : 'text-ink'}`}>
           {value}
         </p>
-        {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+        {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
       </div>
     </div>
   );
@@ -565,13 +574,13 @@ function ChartCard({
     <section className="card">
       <div className="card-header">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-          <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+          <h3 className="text-sm font-bold text-ink">{title}</h3>
+          <p className="mt-0.5 text-xs text-muted">{subtitle}</p>
         </div>
       </div>
       <div className="card-body">
         {items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">No data recorded yet.</p>
+          <p className="py-8 text-center text-sm text-muted">No data recorded yet.</p>
         ) : (
           children
         )}
@@ -596,20 +605,20 @@ function StatTable({
     <div className="card">
       <div className="card-header">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-          <p className="mt-0.5 text-xs text-slate-500">{caption}</p>
+          <h3 className="text-sm font-bold text-ink">{title}</h3>
+          <p className="mt-0.5 text-xs text-muted">{caption}</p>
         </div>
       </div>
       <div className="card-body">
         {!stats ? (
-          <p className="text-sm text-slate-500">Not measured yet.</p>
+          <p className="text-sm text-muted">Not measured yet.</p>
         ) : (
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(['count', 'min', 'mean', 'max'] as const).map((key) =>
               typeof stats[key] === 'number' ? (
                 <div key={key}>
-                  <dt className="text-xs uppercase tracking-wide text-slate-500">{key}</dt>
-                  <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900">
+                  <dt className="text-xs uppercase tracking-wide text-muted">{key}</dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold text-ink">
                     {key === 'count' ? formatNumber(stats[key]) : render(stats[key] as number)}
                   </dd>
                 </div>
@@ -617,8 +626,8 @@ function StatTable({
             )}
             {typeof stats.distinct_chunks_retrieved === 'number' ? (
               <div>
-                <dt className="text-xs uppercase tracking-wide text-slate-500">distinct chunks</dt>
-                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900">
+                <dt className="text-xs uppercase tracking-wide text-muted">distinct chunks</dt>
+                <dd className="mt-0.5 font-mono text-sm font-semibold text-ink">
                   {formatNumber(stats.distinct_chunks_retrieved)}
                 </dd>
               </div>
@@ -635,17 +644,17 @@ function CountList({ title, items }: { title: string; items: CountedItem[] }) {
   return (
     <section className="card">
       <div className="card-header">
-        <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+        <h3 className="text-sm font-bold text-ink">{title}</h3>
       </div>
       <div className="card-body">
         <ul className="space-y-2">
           {items.map((item) => (
             <li key={item.key}>
               <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="text-slate-700">{item.label ?? humaniseKey(item.key)}</span>
-                <span className="font-mono text-slate-600">{item.count}</span>
+                <span className="text-ink-soft">{item.label ?? humaniseKey(item.key)}</span>
+                <span className="font-mono text-muted">{item.count}</span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded bg-slate-100">
+              <div className="mt-1 h-1.5 overflow-hidden rounded bg-subtle">
                 <div
                   className="h-full rounded bg-brand-500"
                   style={{ width: `${(item.count / max) * 100}%` }}

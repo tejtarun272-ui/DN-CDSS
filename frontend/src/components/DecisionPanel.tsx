@@ -17,15 +17,16 @@
 
 import { useState } from 'react';
 
+import { ProgressRing } from '@/components/ui';
 import { evidenceStrengthClasses, humaniseKey } from '@/lib/format';
 import type { Decision } from '@/lib/types';
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
-    supported: 'bg-teal-100 text-teal-900 ring-1 ring-teal-300',
-    explicitly_denied: 'bg-slate-200 text-slate-700',
-    blocked: 'bg-amber-100 text-amber-900 ring-1 ring-amber-300',
-    not_addressed: 'bg-slate-100 text-slate-500',
+    supported: 'bg-ok-tint text-ok-ink ring-1 ring-ok-ink/30',
+    explicitly_denied: 'bg-subtle text-ink-soft',
+    blocked: 'bg-warn-tint text-warn-ink ring-1 ring-warn-ink/30',
+    not_addressed: 'bg-subtle text-muted',
   };
   const labels: Record<string, string> = {
     supported: 'Supported by text',
@@ -58,32 +59,32 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
       {decision.red_flags.length > 0 ? (
         <section
           aria-labelledby="red-flags-heading"
-          className="rounded-xl border-2 border-alert-200 bg-alert-50 p-5"
+          className="rounded-xl border-2 border-danger-line bg-danger-tint p-5"
         >
-          <h2 id="red-flags-heading" className="flex items-center gap-2 text-base font-bold text-alert-700">
+          <h2 id="red-flags-heading" className="flex items-center gap-2 text-base font-bold text-danger-ink">
             <span aria-hidden="true">&#9888;</span>
             Findings needing prompt attention
           </h2>
-          <p className="mt-1 text-sm text-slate-700">
+          <p className="mt-1 text-sm text-ink-soft">
             These findings take priority over the indicator count below.
           </p>
           <ul className="mt-3 space-y-3">
             {decision.red_flags.map((flag) => (
-              <li key={flag.key} className="rounded-lg bg-white p-3 ring-1 ring-alert-200">
-                <p className="text-sm font-semibold text-slate-900">{flag.label_en}</p>
+              <li key={flag.key} className="rounded-lg bg-surface p-3 ring-1 ring-danger-line">
+                <p className="text-sm font-semibold text-ink">{flag.label_en}</p>
                 {flag.label_hi ? (
-                  <p lang="hi" className="text-sm font-semibold text-slate-700">
+                  <p lang="hi" className="text-sm font-semibold text-ink-soft">
                     {flag.label_hi}
                   </p>
                 ) : null}
-                <p className="mt-1 text-sm text-slate-700">{flag.detail_en}</p>
+                <p className="mt-1 text-sm text-ink-soft">{flag.detail_en}</p>
                 {flag.matched_mentions.length > 0 ? (
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-muted">
                     Detected from:{' '}
                     {flag.matched_mentions.map((mention, index) => (
                       <span key={`${mention}-${index}`}>
                         {index > 0 ? ', ' : ''}
-                        <span lang="hi" className="font-medium text-slate-700">
+                        <span lang="hi" className="font-medium text-ink-soft">
                           &ldquo;{mention}&rdquo;
                         </span>
                       </span>
@@ -95,7 +96,7 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
                     href={flag.source_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 inline-block text-xs text-brand-700 underline"
+                    className="mt-1 inline-block text-xs text-accent-ink underline"
                   >
                     Source guidance
                   </a>
@@ -110,10 +111,10 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
       <section aria-labelledby="assessment-heading" className="card">
         <div className="card-header">
           <div>
-            <h2 id="assessment-heading" className="text-base font-bold text-slate-900">
+            <h2 id="assessment-heading" className="text-base font-bold text-ink">
               Decision support assessment
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-muted">
               Ruleset{' '}
               <span className="font-mono">
                 {decision.ruleset_key} v{decision.ruleset_version}
@@ -126,74 +127,76 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
         </div>
 
         <div className="card-body">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Symptom indicators supported
-              </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {decision.indicator_score}
-                <span className="text-base font-medium text-slate-500">
-                  {' '}
-                  / {decision.max_assessable_score}
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                of the screening instrument&rsquo;s scored items
-              </p>
+          {/*
+            The ring is a COUNT, not a probability, and is drawn that way: the
+            denominator is always rendered inside it and the caption names what is
+            being counted. A bare percentage here would read as "chance of
+            neuropathy", which this system does not compute and must never imply.
+          */}
+          <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+            <div className="flex justify-center sm:justify-start">
+              <ProgressRing
+                caption="Screening indicators supported by your description"
+                label="Screening indicators supported"
+                max={decision.max_assessable_score}
+                value={decision.indicator_score}
+              />
             </div>
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Items addressed by your text
-              </p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
-                {decision.assessed_item_count}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                positively supported or explicitly denied
-              </p>
-            </div>
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-amber-800">
-                Items not addressed
-              </p>
-              <p className="mt-1 text-2xl font-bold text-amber-900">
-                {decision.unassessed_item_count}
-              </p>
-              <p className="mt-1 text-xs text-amber-800">
-                these are <strong>not</strong> counted as &ldquo;no&rdquo;
-              </p>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-line-soft bg-subtle p-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">
+                  Items addressed by your text
+                </p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-ink">
+                  {decision.assessed_item_count}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  positively supported or explicitly denied
+                </p>
+              </div>
+              <div className="rounded-xl border border-warn-line bg-warn-tint p-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-warn-ink">
+                  Items not addressed
+                </p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-warn-ink">
+                  {decision.unassessed_item_count}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-warn-ink">
+                  these are <strong>not</strong> counted as &ldquo;no&rdquo;
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="mt-4 rounded-lg border border-slate-200 p-4">
-            <p className="text-sm font-semibold text-slate-900">{decision.category_label}</p>
+          <div className="mt-4 rounded-lg border border-line p-4">
+            <p className="text-sm font-semibold text-ink">{decision.category_label}</p>
             {decision.category_label_hi ? (
-              <p lang="hi" className="text-sm font-semibold text-slate-700">
+              <p lang="hi" className="text-sm font-semibold text-ink-soft">
                 {decision.category_label_hi}
               </p>
             ) : null}
             {decision.evidence_strength_detail ? (
-              <p className="mt-2 text-sm text-slate-600">{decision.evidence_strength_detail}</p>
+              <p className="mt-2 text-sm text-muted">{decision.evidence_strength_detail}</p>
             ) : null}
           </div>
         </div>
       </section>
 
       {/* -------------------------------------------------- recommendation */}
-      <section aria-labelledby="recommendation-heading" className="card border-brand-200">
-        <div className="card-header bg-brand-50">
-          <h2 id="recommendation-heading" className="text-base font-bold text-brand-900">
+      <section aria-labelledby="recommendation-heading" className="card border-line">
+        <div className="card-header bg-accent-tint">
+          <h2 id="recommendation-heading" className="text-base font-bold text-accent-ink">
             Recommended next step
           </h2>
         </div>
         <div className="card-body">
-          <p className="text-sm font-semibold text-slate-900">{decision.recommendation_label}</p>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700">
+          <p className="text-sm font-semibold text-ink">{decision.recommendation_label}</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
             {decision.recommendation_text}
           </p>
           {decision.recommendation_text_hi ? (
-            <p lang="hi" className="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-700">
+            <p lang="hi" className="mt-3 border-t border-line-soft pt-3 text-sm leading-relaxed text-ink-soft">
               {decision.recommendation_text_hi}
             </p>
           ) : null}
@@ -204,10 +207,10 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
       <section aria-labelledby="indicators-heading" className="card">
         <div className="card-header">
           <div>
-            <h2 id="indicators-heading" className="text-base font-bold text-slate-900">
+            <h2 id="indicators-heading" className="text-base font-bold text-ink">
               Screening indicators
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-muted">
               How each item of the instrument was resolved from your description.
             </p>
           </div>
@@ -242,23 +245,23 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
             </thead>
             <tbody>
               {visible.map((indicator) => (
-                <tr key={indicator.key} className={indicator.fired ? 'bg-teal-50/40' : ''}>
-                  <td className="font-mono text-xs text-slate-500">
+                <tr key={indicator.key} className={indicator.fired ? 'bg-ok-tint/40' : ''}>
+                  <td className="font-mono text-xs text-muted">
                     {indicator.instrument_item ?? '\u2014'}
                   </td>
                   <td>
-                    <p className="font-medium text-slate-800">{indicator.label_en}</p>
+                    <p className="font-medium text-ink">{indicator.label_en}</p>
                     {indicator.polarity === 'reverse' ? (
-                      <p className="text-xs text-slate-500">reverse scored</p>
+                      <p className="text-xs text-muted">reverse scored</p>
                     ) : null}
                     {indicator.blocked_reason ? (
-                      <p className="mt-1 text-xs text-amber-800">{indicator.blocked_reason}</p>
+                      <p className="mt-1 text-xs text-warn-ink">{indicator.blocked_reason}</p>
                     ) : null}
                   </td>
                   <td>
                     <StatusBadge status={indicator.status} />
                   </td>
-                  <td className="text-right font-mono text-slate-700">
+                  <td className="text-right font-mono text-ink-soft">
                     {indicator.awarded_points} / {indicator.points}
                   </td>
                   <td>
@@ -270,11 +273,11 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
                             : [];
                           return (
                             <li key={index} className="text-xs">
-                              <span className="text-slate-700">
+                              <span className="text-ink-soft">
                                 {String(match.label_en ?? match.concept_key ?? '')}
                               </span>
                               {mentions.length > 0 ? (
-                                <span lang="hi" className="text-slate-500">
+                                <span lang="hi" className="text-muted">
                                   {' '}
                                   &ldquo;{mentions.join('", "')}&rdquo;
                                 </span>
@@ -284,7 +287,7 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
                         })}
                       </ul>
                     ) : (
-                      <span className="text-xs text-slate-400">&mdash;</span>
+                      <span className="text-xs text-faint">&mdash;</span>
                     )}
                   </td>
                 </tr>
@@ -299,10 +302,10 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
         <section aria-labelledby="modifiers-heading" className="card">
           <div className="card-header">
             <div>
-              <h2 id="modifiers-heading" className="text-base font-bold text-slate-900">
+              <h2 id="modifiers-heading" className="text-base font-bold text-ink">
                 Additional context
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted">
                 These notes do not change the indicator count.
               </p>
             </div>
@@ -316,15 +319,15 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
                     className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"
                   />
                   <div>
-                    <p className="text-sm font-medium text-slate-800">
+                    <p className="text-sm font-medium text-ink">
                       {modifier.label_en}
                       {modifier.escalates_recommendation ? (
-                        <span className="badge ml-2 bg-amber-100 text-amber-900">
+                        <span className="badge ml-2 bg-warn-tint text-warn-ink">
                           raises urgency
                         </span>
                       ) : null}
                     </p>
-                    <p className="text-sm text-slate-600">{modifier.note_en}</p>
+                    <p className="text-sm text-muted">{modifier.note_en}</p>
                   </div>
                 </li>
               ))}
@@ -335,17 +338,17 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
 
       {/* -------------------------------------------------- limitations */}
       {decision.limitations.length > 0 ? (
-        <section aria-labelledby="limitations-heading" className="card border-amber-200">
-          <div className="card-header bg-amber-50">
-            <h2 id="limitations-heading" className="text-base font-bold text-amber-900">
+        <section aria-labelledby="limitations-heading" className="card border-warn-line">
+          <div className="card-header bg-warn-tint">
+            <h2 id="limitations-heading" className="text-base font-bold text-warn-ink">
               Limitations of this assessment
             </h2>
           </div>
           <div className="card-body">
             <ul className="space-y-2">
               {decision.limitations.map((limitation, index) => (
-                <li key={index} className="flex gap-2 text-sm text-slate-700">
-                  <span aria-hidden="true" className="text-amber-600">
+                <li key={index} className="flex gap-2 text-sm text-ink-soft">
+                  <span aria-hidden="true" className="text-warn-ink">
                     &bull;
                   </span>
                   <span>{limitation}</span>

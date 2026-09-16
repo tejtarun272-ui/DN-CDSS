@@ -196,3 +196,61 @@ export function languageLabel(value: string): string {
   if (value === 'mixed') return 'Code-mixed';
   return humaniseKey(value);
 }
+
+/** Unicode blocks for the scripts this project supports, in table order. */
+const SCRIPT_RANGES: ReadonlyArray<{ script: string; pattern: RegExp }> = [
+  { script: 'Devanagari', pattern: /[\u0900-\u097F]/g },
+  { script: 'Telugu', pattern: /[\u0C00-\u0C7F]/g },
+  { script: 'Kannada', pattern: /[\u0C80-\u0CFF]/g },
+  { script: 'Malayalam', pattern: /[\u0D00-\u0D7F]/g },
+  { script: 'Tamil', pattern: /[\u0B80-\u0BFF]/g },
+  { script: 'Latin', pattern: /[A-Za-z]/g },
+];
+
+export interface ScriptReading {
+  /** Dominant script name, or null when there are no letters yet. */
+  script: string | null;
+  /** Share of letters written in it, 0..1. */
+  share: number;
+  /** True when a second script holds a meaningful share, i.e. code-mixed input. */
+  isMixed: boolean;
+}
+
+/**
+ * Which script the user is typing in, computed locally.
+ *
+ * Deliberately reports the SCRIPT and never guesses the language. Script is a
+ * property of the characters and can be determined exactly with a regex; language
+ * is an inference, and for Latin text it is genuinely ambiguous - "mere pair mein
+ * jalan hai" is romanised Hindi, not English. The backend owns that decision and
+ * reports its reasoning, so the input box shows only what can be known for certain
+ * and lets the server fill in the rest after analysis.
+ *
+ * This is also why no network call is made per keystroke: counting characters is
+ * free, and asking a server to classify a half-typed sentence would be both slow
+ * and misleading.
+ */
+export function detectScript(text: string): ScriptReading {
+  if (!text) return { script: null, share: 0, isMixed: false };
+
+  const counts = SCRIPT_RANGES.map(({ script, pattern }) => ({
+    script,
+    count: (text.match(pattern) ?? []).length,
+  })).filter((entry) => entry.count > 0);
+
+  const total = counts.reduce((sum, entry) => sum + entry.count, 0);
+  if (total === 0) return { script: null, share: 0, isMixed: false };
+
+  counts.sort((a, b) => b.count - a.count);
+  const dominant = counts[0];
+  if (!dominant) return { script: null, share: 0, isMixed: false };
+
+  const second = counts[1];
+  return {
+    script: dominant.script,
+    share: dominant.count / total,
+    // A tenth of the letters is enough to call it mixed: English clinical terms
+    // inside an Indic sentence are usually a small minority of the characters.
+    isMixed: Boolean(second && second.count / total >= 0.1),
+  };
+}

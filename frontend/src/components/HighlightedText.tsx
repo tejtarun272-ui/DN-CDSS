@@ -96,7 +96,7 @@ export function HighlightedText({
             aria-label={label}
             style={{ ['--mention-tint' as string]: entityTypeTint(entity.entity_type) }}
             className={`mention bg-transparent ${
-              entity.is_negated ? 'text-slate-500 line-through decoration-slate-400' : ''
+              entity.is_negated ? 'text-muted line-through decoration-faint' : ''
             }`}
           >
             {segment.text}

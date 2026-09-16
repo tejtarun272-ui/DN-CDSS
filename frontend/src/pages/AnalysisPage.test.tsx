@@ -41,8 +41,15 @@ describe('AnalysisPage', () => {
     renderAnalysis(buildAssessment());
 
     expect(await screen.findByText(/decision support assessment/i)).toBeInTheDocument();
-    // 1 of 13, not a bare "1".
-    expect(screen.getByText('/ 13')).toBeInTheDocument();
+    // 1 of 13, never a bare "1". The score is now drawn as a ring gauge, which
+    // renders the denominator inside it as "of 13" - the guarantee under test is
+    // that the denominator is present at all, so a count can never be mistaken
+    // for a probability.
+    expect(screen.getByText('of 13')).toBeInTheDocument();
+    // The ring also exposes the pair to assistive tech as a single label.
+    expect(
+      screen.getByRole('img', { name: /screening indicators supported: 1 of 13/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/items not addressed/i)).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     // The phrase is split by a <strong>, so assert on the rendered document text.
@@ -87,7 +94,7 @@ describe('AnalysisPage', () => {
 
     await screen.findByText(/your description, with detected mentions/i);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /what was detected/i }));
+    await user.click(screen.getByRole('tab', { name: /what was detected/i }));
 
     expect(await screen.findByText(/detected as denied in your text/i)).toBeInTheDocument();
     expect(screen.getByText(/deliberately excluded from scoring/i)).toBeInTheDocument();
@@ -98,7 +105,7 @@ describe('AnalysisPage', () => {
     await screen.findByText(/decision support assessment/i);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /evidence/i }));
+    await user.click(screen.getByRole('tab', { name: /evidence/i }));
 
     expect(
       await screen.findByText(/burning pain in the legs and feet as a screening indicator/i),
@@ -116,7 +123,7 @@ describe('AnalysisPage', () => {
     await screen.findByText(/decision support assessment/i);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /evidence/i }));
+    await user.click(screen.getByRole('tab', { name: /evidence/i }));
 
     expect(await screen.findByText(/no supporting evidence reached/i)).toBeInTheDocument();
   });
@@ -138,7 +145,7 @@ describe('AnalysisPage', () => {
     await screen.findByText(/decision support assessment/i);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /technical detail/i }));
+    await user.click(screen.getByRole('tab', { name: /technical detail/i }));
 
     expect(await screen.findByText(/reproducibility record/i)).toBeInTheDocument();
     expect(screen.getByText('abc123def456')).toBeInTheDocument();

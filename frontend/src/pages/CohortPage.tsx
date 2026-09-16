@@ -32,12 +32,13 @@ import {
   YAxis,
 } from 'recharts';
 
+import { useChartTheme } from '@/components/charts';
+import { GridTexture } from '@/components/NeuralBackground';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { api, queryKeys } from '@/lib/api';
 import { humaniseKey } from '@/lib/format';
 import type { CohortModelResponse, CohortResponse } from '@/lib/types';
 
-const GROUP_COLOURS = ['#0ea5e9', '#f59e0b', '#8b5cf6', '#10b981'];
 
 /** Measures worth showing, with the units the source records them in. */
 const MEASURE_LABELS: Array<[string, string]> = [
@@ -56,16 +57,16 @@ function NotPrepared({ reason, note }: { reason?: string | null; note?: string |
   return (
     <section className="card">
       <div className="card-body space-y-2">
-        <h2 className="text-base font-bold text-slate-900">Dataset not prepared</h2>
-        <p className="text-sm text-slate-700">{reason}</p>
-        {note ? <p className="text-xs text-slate-500">{note}</p> : null}
-        <pre className="mt-2 overflow-x-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">
+        <h2 className="text-base font-bold text-ink">Dataset not prepared</h2>
+        <p className="text-sm text-ink-soft">{reason}</p>
+        {note ? <p className="text-xs text-muted">{note}</p> : null}
+        <pre className="mt-2 overflow-x-auto rounded-md bg-inset p-3 text-xs text-on-inset">
 {`python ml/scripts/prepare_clinical_dataset.py
 python ml/scripts/train_clinical_baselines.py`}
         </pre>
         {/* Deliberately no figures at all rather than zeros, which would read as
             measurements of an empty cohort. */}
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           No cohort figures are shown because none have been computed.
         </p>
       </div>
@@ -84,12 +85,12 @@ function SymptomPathologyFinding({ data }: { data: CohortResponse }) {
       : null;
 
   return (
-    <section className="card border-amber-300">
-      <div className="card-header bg-amber-50">
-        <h2 className="text-base font-bold text-amber-900">
+    <section className="card border-warn-line">
+      <div className="card-header bg-warn-tint">
+        <h2 className="text-base font-bold text-warn-ink">
           Key finding: symptoms track nerve damage poorly
         </h2>
-        <p className="mt-0.5 text-xs text-amber-800">
+        <p className="mt-0.5 text-xs text-warn-ink">
           Measured in this cohort. This is the most important result on the page,
           because it bounds what any symptom-reading tool can achieve.
         </p>
@@ -98,7 +99,7 @@ function SymptomPathologyFinding({ data }: { data: CohortResponse }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-left text-xs uppercase tracking-wide text-muted">
                 <th className="pb-2 pr-3" scope="col">Symptom score vs</th>
                 <th className="pb-2 pr-3 text-right" scope="col">Spearman ρ</th>
                 <th className="pb-2 pr-3 text-right" scope="col">p</th>
@@ -107,29 +108,29 @@ function SymptomPathologyFinding({ data }: { data: CohortResponse }) {
             </thead>
             <tbody>
               {association.associations.map((entry) => (
-                <tr className="border-t border-slate-100" key={entry.objective_measure}>
-                  <td className="py-2 pr-3 text-slate-800">
+                <tr className="border-t border-line-soft" key={entry.objective_measure}>
+                  <td className="py-2 pr-3 text-ink">
                     {humaniseKey(entry.objective_measure)}
                   </td>
-                  <td className="py-2 pr-3 text-right tabular-nums text-slate-900">
+                  <td className="py-2 pr-3 text-right tabular-nums text-ink">
                     {entry.spearman_rho >= 0 ? '+' : ''}
                     {entry.spearman_rho.toFixed(3)}
                   </td>
                   <td className="py-2 pr-3 text-right tabular-nums">
                     {/* p >= 0.05 is the whole point here, so it is not styled as a
                         failure - it is the result. */}
-                    <span className={entry.p_value < 0.05 ? 'text-emerald-700' : 'text-slate-500'}>
+                    <span className={entry.p_value < 0.05 ? 'text-emerald-700' : 'text-muted'}>
                       {entry.p_value.toFixed(3)}
                     </span>
                   </td>
-                  <td className="py-2 text-right tabular-nums text-slate-600">{entry.n}</td>
+                  <td className="py-2 text-right tabular-nums text-muted">{entry.n}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-800">
+        <p className="rounded-md bg-subtle p-3 text-sm text-ink">
           <span className="font-semibold">
             {association.asymptomatic_subjects} of {association.subjects_with_nss_recorded}
           </span>{' '}
@@ -137,7 +138,7 @@ function SymptomPathologyFinding({ data }: { data: CohortResponse }) {
           {asymptomaticShare !== null ? ` (${asymptomaticShare}%)` : ''}, despite
           measurable reduction in nerve fibre density.
         </p>
-        <p className="text-sm leading-relaxed text-slate-700">{association.interpretation}</p>
+        <p className="text-sm leading-relaxed text-ink-soft">{association.interpretation}</p>
       </div>
     </section>
   );
@@ -148,8 +149,8 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
     return (
       <section className="card">
         <div className="card-body">
-          <h2 className="text-base font-bold text-slate-900">Baseline model</h2>
-          <p className="mt-1 text-sm text-slate-700">{model.reason}</p>
+          <h2 className="text-base font-bold text-ink">Baseline model</h2>
+          <p className="mt-1 text-sm text-ink-soft">{model.reason}</p>
         </div>
       </section>
     );
@@ -164,7 +165,7 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="text-base font-bold text-slate-900">Baseline model on this cohort</h2>
+        <h2 className="text-base font-bold text-ink">Baseline model on this cohort</h2>
       </div>
       <div className="card-body space-y-3">
         {/* Stated before any metric. A reader skimming numbers must not take this
@@ -173,7 +174,7 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
           <p className="font-semibold">This does not predict neuropathy.</p>
           <p className="mt-1 text-xs leading-relaxed">
             The dataset contains no recorded neuropathy diagnosis. The target is{' '}
-            <code className="rounded bg-white/70 px-1">{model.target?.column}</code> —{' '}
+            <code className="rounded bg-surface/70 px-1">{model.target?.column}</code> —{' '}
             {model.target?.kind}. It is <strong>not used</strong> during a symptom
             assessment: {model.why_not_used_in_assessment}
           </p>
@@ -182,7 +183,7 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-left text-xs uppercase tracking-wide text-muted">
                 <th className="pb-2 pr-3" scope="col">Model</th>
                 <th className="pb-2 pr-3 text-right" scope="col">Accuracy</th>
                 <th className="pb-2 pr-3 text-right" scope="col">Balanced acc.</th>
@@ -204,24 +205,24 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
                 const isBest = entry.model === model.best_model;
                 return (
                   <tr
-                    className={`border-t border-slate-100 ${isBest ? 'bg-sky-50/60' : ''}`}
+                    className={`border-t border-line-soft ${isBest ? 'bg-sky-50/60' : ''}`}
                     key={entry.model}
                   >
-                    <td className="py-2 pr-3 text-slate-800">
+                    <td className="py-2 pr-3 text-ink">
                       {humaniseKey(entry.model)}
                       {isBest ? <span className="ml-1 text-xs text-sky-700">best</span> : null}
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">
                       {show(accuracy)}
-                      <span className="text-slate-400">{showStd(accuracy)}</span>
+                      <span className="text-faint">{showStd(accuracy)}</span>
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">
                       {show(balanced)}
-                      <span className="text-slate-400">{showStd(balanced)}</span>
+                      <span className="text-faint">{showStd(balanced)}</span>
                     </td>
                     <td className="py-2 text-right tabular-nums">
                       {show(primary)}
-                      <span className="text-slate-400">{showStd(primary)}</span>
+                      <span className="text-faint">{showStd(primary)}</span>
                     </td>
                   </tr>
                 );
@@ -229,22 +230,22 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           Repeated stratified 5-fold cross-validation, 10 repeats. Read the dispersion:
           at this sample size the intervals are wide, and the majority-class baseline is
           the reference to beat.
         </p>
 
         {model.features_excluded ? (
-          <details className="rounded-md border border-slate-200 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-slate-800">
+          <details className="rounded-md border border-line p-3">
+            <summary className="cursor-pointer text-sm font-medium text-ink">
               Features excluded, and why ({Object.keys(model.features_excluded).length})
             </summary>
             <dl className="mt-2 space-y-1.5 text-xs">
               {Object.entries(model.features_excluded).map(([feature, reason]) => (
                 <div key={feature}>
-                  <dt className="inline font-mono font-semibold text-slate-700">{feature}</dt>
-                  <dd className="inline text-slate-600"> — {reason}</dd>
+                  <dt className="inline font-mono font-semibold text-ink-soft">{feature}</dt>
+                  <dd className="inline text-muted"> — {reason}</dd>
                 </div>
               ))}
             </dl>
@@ -252,7 +253,7 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
         ) : null}
 
         {model.limitations?.length ? (
-          <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
+          <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
             {model.limitations.map((limitation) => (
               <li key={limitation}>{limitation}</li>
             ))}
@@ -264,6 +265,8 @@ function ModelSection({ model }: { model: CohortModelResponse }) {
 }
 
 export function CohortPage() {
+  // Chart colours follow the active theme; see components/charts.tsx.
+  const chart = useChartTheme();
   const cohort = useQuery({ queryKey: queryKeys.cohort(), queryFn: () => api.cohort() });
   const model = useQuery({ queryKey: queryKeys.cohortModel(), queryFn: () => api.cohortModel() });
 
@@ -276,7 +279,7 @@ export function CohortPage() {
     return (
       <div className="space-y-4">
         <header>
-          <h1 className="text-2xl font-bold text-slate-900">Clinical cohort</h1>
+          <h1 className="text-2xl font-bold text-ink">Clinical cohort</h1>
         </header>
         <NotPrepared reason={cohort.data.reason} note={cohort.data.note} />
       </div>
@@ -288,18 +291,24 @@ export function CohortPage() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">Clinical cohort</h1>
-        <p className="mt-1 max-w-3xl text-sm text-slate-600">
-          Aggregate statistics from the real clinical dataset supplied for this project,
-          titled <em>{reference.cohort_title_in_source}</em> in the source file.{' '}
-          {reference.subjects} subjects, aged {reference.age_range[0]}–{reference.age_range[1]}.
-        </p>
+      <header className="relative isolate overflow-hidden rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7">
+        <GridTexture />
+        <div className="relative max-w-3xl">
+          <p className="eyebrow">Reference data</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Clinical cohort
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
+            Aggregate statistics from the real clinical dataset supplied for this project,
+            titled <em>{reference.cohort_title_in_source}</em> in the source file.{' '}
+            {reference.subjects} subjects, aged {reference.age_range[0]}–{reference.age_range[1]}.
+          </p>
+        </div>
       </header>
 
       {/* Provenance caveat first: unknown origin bounds every reading of the data. */}
       {cohort.data.provenance_caveat ? (
-        <p className="rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+        <p className="rounded-md border border-line-strong bg-subtle px-3 py-2 text-xs text-ink-soft">
           {cohort.data.provenance_caveat}
         </p>
       ) : null}
@@ -309,8 +318,8 @@ export function CohortPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card">
           <div className="card-header">
-            <h2 className="text-base font-bold text-slate-900">Groups</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <h2 className="text-base font-bold text-ink">Groups</h2>
+            <p className="mt-0.5 text-xs text-muted">
               As recorded by the study. Non-diabetic is not the same as healthy: IGT is
               a distinct dysglycaemic state, and the NGT controls still show reduced
               nerve fibre density.
@@ -328,26 +337,26 @@ export function CohortPage() {
                   paddingAngle={2}
                 >
                   {groupEntries.map(([key], index) => (
-                    <Cell fill={GROUP_COLOURS[index % GROUP_COLOURS.length]} key={key} />
+                    <Cell fill={chart.series[index % chart.series.length]} key={key} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip {...chart.tooltip} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
             <dl className="mt-2 space-y-1 text-xs">
               {groupEntries.map(([key, group]) => (
                 <div className="flex justify-between gap-2" key={key}>
-                  <dt className="text-slate-600">
+                  <dt className="text-muted">
                     <code className="font-semibold">{key}</code> — {group.label}
                   </dt>
-                  <dd className="tabular-nums font-medium text-slate-900">{group.n}</dd>
+                  <dd className="tabular-nums font-medium text-ink">{group.n}</dd>
                 </div>
               ))}
               {reference.unlabelled_subjects > 0 ? (
-                <div className="flex justify-between gap-2 border-t border-slate-100 pt-1">
-                  <dt className="text-slate-500">no group recorded</dt>
-                  <dd className="tabular-nums text-slate-600">{reference.unlabelled_subjects}</dd>
+                <div className="flex justify-between gap-2 border-t border-line-soft pt-1">
+                  <dt className="text-muted">no group recorded</dt>
+                  <dd className="tabular-nums text-muted">{reference.unlabelled_subjects}</dd>
                 </div>
               ) : null}
             </dl>
@@ -356,19 +365,19 @@ export function CohortPage() {
 
         <section className="card">
           <div className="card-header">
-            <h2 className="text-base font-bold text-slate-900">Symptom score distribution</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <h2 className="text-base font-bold text-ink">Symptom score distribution</h2>
+            <p className="mt-0.5 text-xs text-muted">
               {reference.symptom_score_histogram.instrument_note}
             </p>
           </div>
           <div className="card-body">
             <ResponsiveContainer height={230} width="100%">
               <BarChart data={reference.symptom_score_histogram.bins}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="score" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
+                <XAxis stroke={chart.axis} dataKey="score" tick={chart.tick} />
+                <YAxis stroke={chart.axis} allowDecimals={false} tick={chart.tick} />
+                <Tooltip {...chart.tooltip} />
+                <Bar dataKey="count" fill={chart.series[1]} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -377,8 +386,8 @@ export function CohortPage() {
 
       <section className="card">
         <div className="card-header">
-          <h2 className="text-base font-bold text-slate-900">Measure distributions</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <h2 className="text-base font-bold text-ink">Measure distributions</h2>
+          <p className="mt-0.5 text-xs text-muted">
             Aggregate quantiles. Missing counts are shown because measurements were not
             imputed — a value that was never taken stays absent.
           </p>
@@ -386,7 +395,7 @@ export function CohortPage() {
         <div className="card-body overflow-x-auto">
           <table className="w-full min-w-[44rem] text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-left text-xs uppercase tracking-wide text-muted">
                 <th className="pb-2 pr-3" scope="col">Measure</th>
                 <th className="pb-2 pr-3 text-right" scope="col">n</th>
                 <th className="pb-2 pr-3 text-right" scope="col">missing</th>
@@ -401,10 +410,10 @@ export function CohortPage() {
                 const measure = reference.measures[key];
                 if (!measure) return null;
                 return (
-                  <tr className="border-t border-slate-100" key={key}>
-                    <td className="py-2 pr-3 text-slate-800">{label}</td>
+                  <tr className="border-t border-line-soft" key={key}>
+                    <td className="py-2 pr-3 text-ink">{label}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{measure.n}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums text-slate-500">
+                    <td className="py-2 pr-3 text-right tabular-nums text-muted">
                       {measure.missing}
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">{measure.min}</td>
@@ -412,7 +421,7 @@ export function CohortPage() {
                       {measure.median}
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums">{measure.max}</td>
-                    <td className="py-2 text-right tabular-nums text-slate-600">
+                    <td className="py-2 text-right tabular-nums text-muted">
                       {measure.mean} ± {measure.std}
                     </td>
                   </tr>
@@ -425,7 +434,7 @@ export function CohortPage() {
 
       {model.data ? <ModelSection model={model.data} /> : null}
 
-      <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+      <p className="rounded-md border border-line bg-subtle px-3 py-2 text-xs text-muted">
         {reference.privacy} {cohort.data.privacy}
       </p>
     </div>

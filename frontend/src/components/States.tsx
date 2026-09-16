@@ -20,11 +20,11 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-2 text-sm text-slate-500"
+      className="inline-flex items-center gap-2 text-sm text-muted"
     >
       <span
         aria-hidden="true"
-        className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600"
+        className="h-4 w-4 animate-spin rounded-full border-2 border-line-strong border-t-brand-600"
       />
       <span>{label}</span>
     </span>
@@ -43,12 +43,12 @@ export function LoadingState({
       <div className="card-body flex flex-col items-center gap-3 py-12 text-center">
         <span
           aria-hidden="true"
-          className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600"
+          className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-brand-600"
         />
-        <p role="status" aria-live="polite" className="text-sm font-medium text-slate-700">
+        <p role="status" aria-live="polite" className="text-sm font-medium text-ink-soft">
           {title}
         </p>
-        {description ? <p className="max-w-md text-sm text-slate-500">{description}</p> : null}
+        {description ? <p className="max-w-md text-sm text-muted">{description}</p> : null}
       </div>
     </div>
   );
@@ -108,28 +108,28 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={`rounded-xl border border-alert-200 bg-alert-50 ${compact ? 'p-3' : 'p-5'}`}
+      className={`rounded-xl border border-danger-line bg-danger-tint ${compact ? 'p-3' : 'p-5'}`}
     >
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="mt-0.5 text-lg leading-none">
           &#9888;
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-alert-700">{title}</h3>
-          <p className="mt-1 text-sm text-slate-700">{message}</p>
-          {guidance?.hint ? <p className="mt-2 text-sm text-slate-600">{guidance.hint}</p> : null}
+          <h3 className="text-sm font-semibold text-danger-ink">{title}</h3>
+          <p className="mt-1 text-sm text-ink-soft">{message}</p>
+          {guidance?.hint ? <p className="mt-2 text-sm text-muted">{guidance.hint}</p> : null}
           {guidance?.command ? (
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-100">
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-inset px-3 py-2 text-xs text-on-inset">
               <code>{guidance.command}</code>
             </pre>
           ) : null}
           {/* Technical detail is only shown in development builds. */}
           {config.isDev && apiError?.technicalMessage ? (
             <details className="mt-2">
-              <summary className="cursor-pointer text-xs font-medium text-slate-500">
+              <summary className="cursor-pointer text-xs font-medium text-muted">
                 Technical detail (development only)
               </summary>
-              <pre className="mt-1 max-h-48 overflow-auto rounded bg-slate-100 p-2 text-xs text-slate-600">
+              <pre className="mt-1 max-h-48 overflow-auto rounded bg-subtle p-2 text-xs text-muted">
                 {apiError.technicalMessage}
                 {apiError.detail ? `\n\n${JSON.stringify(apiError.detail, null, 2)}` : ''}
               </pre>
@@ -160,11 +160,11 @@ export function EmptyState({
   return (
     <div className="card">
       <div className="card-body flex flex-col items-center gap-2 py-12 text-center">
-        <span aria-hidden="true" className="text-2xl text-slate-300">
+        <span aria-hidden="true" className="text-2xl text-faint">
           {icon}
         </span>
-        <p className="text-sm font-semibold text-slate-700">{title}</p>
-        {description ? <p className="max-w-md text-sm text-slate-500">{description}</p> : null}
+        <p className="text-sm font-semibold text-ink-soft">{title}</p>
+        {description ? <p className="max-w-md text-sm text-muted">{description}</p> : null}
         {action ? <div className="mt-2">{action}</div> : null}
       </div>
     </div>

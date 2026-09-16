@@ -10,6 +10,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useMeta } from '@/components/MetaProvider';
+import { GridTexture } from '@/components/NeuralBackground';
 import { api, queryKeys } from '@/lib/api';
 import { humaniseKey } from '@/lib/format';
 
@@ -26,30 +27,36 @@ export function AboutPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">About this system</h1>
-        <p className="mt-1 text-sm text-slate-600">{appName}</p>
+      <header className="relative isolate overflow-hidden rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7">
+        <GridTexture />
+        <div className="relative max-w-3xl">
+          <p className="eyebrow">Overview</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            About this system
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{appName}</p>
+        </div>
       </header>
 
       {/* ------------------------------------------------------ disclaimer */}
       <section
         aria-labelledby="disclaimer-heading"
-        className="rounded-xl border-2 border-amber-300 bg-amber-50 p-5"
+        className="rounded-xl border-2 border-warn-line bg-warn-tint p-5"
       >
-        <h2 id="disclaimer-heading" className="text-base font-bold text-amber-900">
+        <h2 id="disclaimer-heading" className="text-base font-bold text-warn-ink">
           Medical disclaimer
         </h2>
         {meta ? (
           <>
-            <p className="mt-2 text-sm leading-relaxed text-amber-900">{meta.disclaimer_en}</p>
+            <p className="mt-2 text-sm leading-relaxed text-warn-ink">{meta.disclaimer_en}</p>
             {meta.disclaimer_hi ? (
-              <p lang="hi" className="mt-3 border-t border-amber-200 pt-3 text-sm leading-relaxed text-amber-900">
+              <p lang="hi" className="mt-3 border-t border-warn-line pt-3 text-sm leading-relaxed text-warn-ink">
                 {meta.disclaimer_hi}
               </p>
             ) : null}
           </>
         ) : null}
-        <p className="mt-3 border-t border-amber-200 pt-3 text-sm font-semibold text-amber-900">
+        <p className="mt-3 border-t border-warn-line pt-3 text-sm font-semibold text-warn-ink">
           If you have diabetes and notice a wound, sore, discharge, spreading redness or blackened
           skin on your foot, contact a healthcare professional promptly. Do not wait for a routine
           appointment.
@@ -59,11 +66,11 @@ export function AboutPage() {
       {/* --------------------------------------------------------- purpose */}
       <section aria-labelledby="purpose-heading" className="card">
         <div className="card-header">
-          <h2 id="purpose-heading" className="text-base font-bold text-slate-900">
+          <h2 id="purpose-heading" className="text-base font-bold text-ink">
             Research purpose
           </h2>
         </div>
-        <div className="card-body space-y-3 text-sm leading-relaxed text-slate-700">
+        <div className="card-body space-y-3 text-sm leading-relaxed text-ink-soft">
           <p>
             This is an M.Tech research prototype investigating whether transformer-based language
             models can extract clinically meaningful structure from spontaneous Hindi and Hinglish
@@ -87,9 +94,9 @@ export function AboutPage() {
       </section>
 
       {/* ----------------------------------------------------- limitations */}
-      <section aria-labelledby="limitations-heading" className="card border-amber-200">
-        <div className="card-header bg-amber-50">
-          <h2 id="limitations-heading" className="text-base font-bold text-amber-900">
+      <section aria-labelledby="limitations-heading" className="card border-warn-line">
+        <div className="card-header bg-warn-tint">
+          <h2 id="limitations-heading" className="text-base font-bold text-warn-ink">
             Limitations
           </h2>
         </div>
@@ -97,8 +104,8 @@ export function AboutPage() {
           {limitations.length > 0 ? (
             <ul className="space-y-2.5">
               {limitations.map((limitation, index) => (
-                <li key={index} className="flex gap-2 text-sm leading-relaxed text-slate-700">
-                  <span aria-hidden="true" className="text-amber-600">
+                <li key={index} className="flex gap-2 text-sm leading-relaxed text-ink-soft">
+                  <span aria-hidden="true" className="text-warn-ink">
                     &bull;
                   </span>
                   <span>{limitation}</span>
@@ -106,14 +113,14 @@ export function AboutPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               Limitations are published by the active decision ruleset, which has not loaded.
             </p>
           )}
 
-          <div className="mt-4 border-t border-slate-100 pt-4">
-            <h3 className="text-sm font-semibold text-slate-800">Additional research limitations</h3>
-            <ul className="mt-2 space-y-2.5 text-sm leading-relaxed text-slate-700">
+          <div className="mt-4 border-t border-line-soft pt-4">
+            <h3 className="text-sm font-semibold text-ink">Additional research limitations</h3>
+            <ul className="mt-2 space-y-2.5 text-sm leading-relaxed text-ink-soft">
               <li>
                 <strong>No clinical validation.</strong> The mapping from free text to questionnaire
                 items has not been evaluated against clinician-assigned labels or nerve conduction
@@ -150,10 +157,10 @@ export function AboutPage() {
       <section aria-labelledby="sources-heading" className="card">
         <div className="card-header">
           <div>
-            <h2 id="sources-heading" className="text-base font-bold text-slate-900">
+            <h2 id="sources-heading" className="text-base font-bold text-ink">
               Medical sources
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-muted">
               All clinical content is paraphrased from these named sources. Nothing is model-generated
               medical text, and no citation is synthesised.
             </p>
@@ -169,19 +176,19 @@ export function AboutPage() {
                     key={organization}
                     className="flex flex-wrap items-baseline justify-between gap-2 text-sm"
                   >
-                    <span className="text-slate-700">{organization}</span>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-ink-soft">{organization}</span>
+                    <span className="text-xs text-muted">
                       {count} document{count === 1 ? '' : 's'}
                     </span>
                   </li>
                 ))}
             </ul>
           ) : (
-            <p className="text-sm text-slate-500">Knowledge base has not been loaded.</p>
+            <p className="text-sm text-muted">Knowledge base has not been loaded.</p>
           )}
-          <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          <p className="mt-3 border-t border-line-soft pt-3 text-xs text-muted">
             Full text, citation and original link for every item are available in the{' '}
-            <a href="/evidence" className="text-brand-700 underline">
+            <a href="/evidence" className="text-accent-ink underline">
               knowledge base browser
             </a>
             .
@@ -192,11 +199,11 @@ export function AboutPage() {
       {/* -------------------------------------------------------- privacy */}
       <section aria-labelledby="privacy-heading" className="card">
         <div className="card-header">
-          <h2 id="privacy-heading" className="text-base font-bold text-slate-900">
+          <h2 id="privacy-heading" className="text-base font-bold text-ink">
             Data handling
           </h2>
         </div>
-        <div className="card-body space-y-2.5 text-sm leading-relaxed text-slate-700">
+        <div className="card-body space-y-2.5 text-sm leading-relaxed text-ink-soft">
           <p>
             The symptom description you submit is stored, because it is the research datum and is
             required to reproduce a result. No name, contact detail, date of birth or medical record
@@ -209,7 +216,7 @@ export function AboutPage() {
           </p>
           <p>
             Any stored assessment can be deleted from the{' '}
-            <a href="/history" className="text-brand-700 underline">
+            <a href="/history" className="text-accent-ink underline">
               history page
             </a>
             , which removes it and all of its analysis records.
@@ -221,10 +228,10 @@ export function AboutPage() {
       <section aria-labelledby="terminology-heading" className="card">
         <div className="card-header">
           <div>
-            <h2 id="terminology-heading" className="text-base font-bold text-slate-900">
+            <h2 id="terminology-heading" className="text-base font-bold text-ink">
               Terminology used in results
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-muted">
               Wording is chosen deliberately to avoid implying a diagnosis.
             </p>
           </div>
@@ -254,8 +261,8 @@ export function AboutPage() {
               ],
             ].map(([term, definition]) => (
               <div key={term as string}>
-                <dt className="font-semibold text-slate-800">{term}</dt>
-                <dd className="mt-0.5 leading-relaxed text-slate-600">{definition}</dd>
+                <dt className="font-semibold text-ink">{term}</dt>
+                <dd className="mt-0.5 leading-relaxed text-muted">{definition}</dd>
               </div>
             ))}
           </dl>
@@ -266,7 +273,7 @@ export function AboutPage() {
       {meta ? (
         <section aria-labelledby="version-heading" className="card">
           <div className="card-header">
-            <h2 id="version-heading" className="text-base font-bold text-slate-900">
+            <h2 id="version-heading" className="text-base font-bold text-ink">
               Version information
             </h2>
           </div>
@@ -284,9 +291,9 @@ export function AboutPage() {
                   ruleset.data ? `${ruleset.data.ruleset_key} v${ruleset.data.version}` : '\u2014',
                 ],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-xs uppercase tracking-wide text-slate-500">{label}</dt>
-                  <dd className="mt-0.5 font-mono text-sm text-slate-800">{value}</dd>
+                <div key={label} className="rounded-lg bg-subtle px-3 py-2">
+                  <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
+                  <dd className="mt-0.5 font-mono text-sm text-ink">{value}</dd>
                 </div>
               ))}
             </dl>

@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
+import { GridTexture } from '@/components/NeuralBackground';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/States';
 import { useMeta } from '@/components/MetaProvider';
 import { api, queryKeys } from '@/lib/api';
@@ -66,12 +67,18 @@ export function EvidencePage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">Clinical knowledge base</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          The evidence the decision support draws on, and the multilingual vocabulary it recognises.
-          Every knowledge item is traceable to a named medical source.
-        </p>
+      <header className="relative isolate overflow-hidden rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7">
+        <GridTexture />
+        <div className="relative max-w-3xl">
+          <p className="eyebrow">Sources</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Clinical knowledge base
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            The evidence the decision support draws on, and the multilingual vocabulary it
+            recognises. Every knowledge item is traceable to a named medical source.
+          </p>
+        </div>
       </header>
 
       {status.data ? (
@@ -90,13 +97,13 @@ export function EvidencePage() {
       ) : null}
 
       {status.data && !status.data.ready && status.data.message ? (
-        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-semibold text-amber-900">Knowledge base not ready</p>
-          <p className="mt-1 text-sm text-amber-900">{status.data.message}</p>
+        <div role="alert" className="rounded-xl border border-warn-line bg-warn-tint p-4">
+          <p className="text-sm font-semibold text-warn-ink">Knowledge base not ready</p>
+          <p className="mt-1 text-sm text-warn-ink">{status.data.message}</p>
         </div>
       ) : null}
 
-      <div className="border-b border-slate-200">
+      <div className="border-b border-line">
         <nav aria-label="Knowledge views" className="-mb-px flex gap-1">
           {(
             [
@@ -111,8 +118,8 @@ export function EvidencePage() {
               aria-current={view === id ? 'page' : undefined}
               className={`rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
                 view === id
-                  ? 'border-brand-700 text-brand-800'
-                  : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
+                  ? 'border-accent text-accent-ink'
+                  : 'border-transparent text-muted hover:border-line-strong hover:text-ink-soft'
               }`}
             >
               {label}
@@ -186,34 +193,34 @@ export function EvidencePage() {
                 <div className="card-body">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <span className="badge bg-slate-100 text-slate-700">
+                      <span className="badge bg-subtle text-ink-soft">
                         {humaniseKey(document.category)}
                       </span>
-                      <h2 className="mt-2 text-sm font-semibold text-slate-900">
+                      <h2 className="mt-2 text-sm font-semibold text-ink">
                         {document.title}
                       </h2>
                       {document.summary ? (
-                        <p className="mt-1 text-sm text-slate-600">{document.summary}</p>
+                        <p className="mt-1 text-sm text-muted">{document.summary}</p>
                       ) : null}
                       <dl className="mt-3 space-y-1 text-xs">
                         <div className="flex flex-wrap gap-x-2">
-                          <dt className="font-semibold text-slate-500">Source</dt>
-                          <dd className="text-slate-700">{document.source.organization}</dd>
+                          <dt className="font-semibold text-muted">Source</dt>
+                          <dd className="text-ink-soft">{document.source.organization}</dd>
                         </div>
                         {document.source.citation ? (
                           <div className="flex flex-wrap gap-x-2">
-                            <dt className="font-semibold text-slate-500">Citation</dt>
-                            <dd className="text-slate-700">{document.source.citation}</dd>
+                            <dt className="font-semibold text-muted">Citation</dt>
+                            <dd className="text-ink-soft">{document.source.citation}</dd>
                           </div>
                         ) : null}
                         <div className="flex flex-wrap gap-x-2">
-                          <dt className="font-semibold text-slate-500">Link</dt>
+                          <dt className="font-semibold text-muted">Link</dt>
                           <dd className="min-w-0">
                             <a
                               href={document.source.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="break-all text-brand-700 underline"
+                              className="break-all text-accent-ink underline"
                             >
                               {document.source.url}
                             </a>
@@ -225,7 +232,7 @@ export function EvidencePage() {
                           {document.related_concepts.map((key) => (
                             <li
                               key={key}
-                              className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600"
+                              className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-muted"
                             >
                               {key}
                             </li>
@@ -248,15 +255,15 @@ export function EvidencePage() {
                   </div>
 
                   {expanded === document.doc_key ? (
-                    <div className="mt-4 border-t border-slate-100 pt-4">
+                    <div className="mt-4 border-t border-line-soft pt-4">
                       {detail.isLoading ? <Spinner label="Loading document" /> : null}
                       {detail.isError ? <ErrorState error={detail.error} compact /> : null}
                       {detail.data ? (
                         <>
-                          <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                          <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">
                             {detail.data.content}
                           </p>
-                          <p className="mt-3 text-xs text-slate-500">
+                          <p className="mt-3 text-xs text-muted">
                             {detail.data.chunks.length} retrieval chunk
                             {detail.data.chunks.length === 1 ? '' : 's'} &middot; corpus{' '}
                             {detail.data.corpus_version} &middot; embedded by{' '}
@@ -283,7 +290,7 @@ export function EvidencePage() {
               >
                 Previous
               </button>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted">
                 {offset + 1}&ndash;{offset + documents.data.items.length} of {documents.data.total}
               </p>
               <button
@@ -309,8 +316,8 @@ export function EvidencePage() {
             <div className="card">
               <div className="card-header">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Recognised clinical concepts</h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <h2 className="text-base font-bold text-ink">Recognised clinical concepts</h2>
+                  <p className="mt-0.5 text-xs text-muted">
                     Each concept collapses many Hindi, Hinglish and English surface forms. Adding a
                     dialect word is a data change, not a code change.
                   </p>
@@ -333,21 +340,21 @@ export function EvidencePage() {
                     {concepts.data.map((concept) => (
                       <tr key={concept.concept_key}>
                         <td>
-                          <span className="badge bg-slate-100 text-slate-700">
+                          <span className="badge bg-subtle text-ink-soft">
                             {humaniseEntityType(concept.entity_type)}
                           </span>
                         </td>
                         <td>
-                          <p className="font-medium text-slate-800">{concept.label_en}</p>
-                          <p className="font-mono text-xs text-slate-500">{concept.concept_key}</p>
+                          <p className="font-medium text-ink">{concept.label_en}</p>
+                          <p className="font-mono text-xs text-muted">{concept.concept_key}</p>
                         </td>
-                        <td lang="hi" className="font-hindi text-slate-700">
+                        <td lang="hi" className="font-hindi text-ink-soft">
                           {concept.label_hi ?? '\u2014'}
                         </td>
-                        <td className="text-right font-mono text-slate-700">
+                        <td className="text-right font-mono text-ink-soft">
                           {concept.variant_count}
                         </td>
-                        <td className="text-xs text-slate-600">
+                        <td className="text-xs text-muted">
                           {Object.entries(concept.variants_by_language)
                             .map(([language, count]) => `${language} ${count}`)
                             .join(' \u00b7 ')}
@@ -369,8 +376,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="card">
       <div className="card-body">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        <p className="mt-1 text-xl font-bold text-slate-900">{value}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
+        <p className="mt-1 text-xl font-bold text-ink">{value}</p>
       </div>
     </div>
   );

@@ -61,14 +61,14 @@ export function VoiceInput({
   // is unaffected, so this is a missing convenience rather than a blocked task.
   if (!speech.isSupported) {
     return (
-      <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+      <p className="rounded-md border border-line bg-subtle px-3 py-2 text-xs text-muted">
         {t('voice.errorNotSupported')}
       </p>
     );
   }
 
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+    <div className="space-y-2 rounded-md border border-line bg-subtle p-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[10rem]">
           <label className="label text-xs" htmlFor="speech-language">
@@ -76,7 +76,7 @@ export function VoiceInput({
           </label>
           <select
             aria-describedby="speech-language-help"
-            className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
+            className="w-full rounded-md border border-line-strong bg-surface px-2 py-1.5 text-sm text-ink focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200"
             disabled={disabled || speech.isListening}
             id="speech-language"
             onChange={(event) => onLanguageChange(event.target.value)}
@@ -120,14 +120,14 @@ export function VoiceInput({
         detection that decides the clinical language, run on the transcript by the
         same code path as typed input, genuinely is automatic.
       */}
-      <p className="text-xs text-slate-500" id="speech-language-help">
+      <p className="text-xs text-muted" id="speech-language-help">
         {language === AUTO_SPEECH_VALUE ? t('voice.autoNotice') : t('voice.languageHelp')}
       </p>
 
       {/* Live region: recording state must be announced, not only coloured. */}
       <div aria-atomic="true" aria-live="polite" role="status">
         {speech.isListening ? (
-          <p className="flex items-center gap-2 text-sm font-medium text-alert-700">
+          <p className="flex items-center gap-2 text-sm font-medium text-danger-ink">
             <span
               aria-hidden="true"
               className="inline-block h-2 w-2 animate-pulse rounded-full bg-alert-500"
@@ -137,7 +137,7 @@ export function VoiceInput({
           </p>
         ) : null}
         {speech.interimTranscript ? (
-          <p className="mt-1 text-sm italic text-slate-500">
+          <p className="mt-1 text-sm italic text-muted">
             {/* Interim text is unstable and is never written into the symptom
                 field; it exists so the user can see recognition is working. */}
             {speech.interimTranscript}
@@ -147,7 +147,7 @@ export function VoiceInput({
 
       {speech.error ? (
         <div
-          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="rounded-md border border-warn-line bg-warn-tint px-3 py-2 text-xs text-warn-ink"
           role="alert"
         >
           <p>{t(speech.error.translationKey)}</p>
@@ -173,7 +173,7 @@ export function VoiceInput({
         engine is asked - the API exposes no supported-language list.
       */}
       {engine === 'webkit' || engine === 'other' ? (
-        <p className="text-xs text-slate-500">{t('voice.engineLimited')}</p>
+        <p className="text-xs text-muted">{t('voice.engineLimited')}</p>
       ) : null}
     </div>
   );

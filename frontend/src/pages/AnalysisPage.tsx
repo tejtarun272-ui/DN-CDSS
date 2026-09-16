@@ -18,7 +18,9 @@ import { DecisionPanel } from '@/components/DecisionPanel';
 import { EvidenceCard } from '@/components/EvidenceCard';
 import { ExplanationTimeline } from '@/components/ExplanationTimeline';
 import { EntityLegend, HighlightedText } from '@/components/HighlightedText';
+import { GridTexture } from '@/components/NeuralBackground';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
+import { MeterBar, TabBar, tabId } from '@/components/ui';
 import { api, queryKeys } from '@/lib/api';
 import {
   entityTypeClasses,
@@ -68,48 +70,86 @@ export function AnalysisPage() {
     return <EmptyState title="Assessment not found" />;
   }
 
+  const positiveSymptomCount = data.symptoms.filter((item) => !item.is_negated).length;
+
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-slate-900">Assessment result</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {formatDateTime(data.created_at)} &middot;{' '}
-            <span className="font-mono text-xs">{data.id}</span>
-          </p>
+      {/*
+        Result header. The wording is deliberately "Screening evidence", not a
+        diagnosis or a probability: this is decision support, and the heading is
+        the first place a reader forms an expectation about what they are seeing.
+      */}
+      <header className="relative isolate overflow-hidden rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7">
+        <GridTexture />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="eyebrow">Decision support result</p>
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              Screening evidence
+            </h1>
+
+            {/* Facts about this run, all straight from the response. */}
+            <dl className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+              <div className="flex items-center gap-1.5">
+                <dt className="text-muted">Recorded</dt>
+                <dd className="font-medium text-ink-soft">{formatDateTime(data.created_at)}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt className="text-muted">Language</dt>
+                <dd className="font-medium text-ink-soft">{data.language.display_name}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt className="text-muted">Input</dt>
+                <dd className="font-medium text-ink-soft">
+                  {data.input_method === 'voice' ? 'Spoken' : 'Typed'}
+                  {data.speech_language ? (
+                    <span className="ml-1 font-mono text-[11px] text-muted">
+                      {data.speech_language}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt className="text-muted">Symptoms found</dt>
+                <dd className="font-medium tabular-nums text-ink-soft">{positiveSymptomCount}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt className="text-muted">ID</dt>
+                <dd className="font-mono text-[11px] text-muted">{data.id}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="flex shrink-0 gap-2">
+            <Link className="btn-primary" to="/assessment">
+              New assessment
+            </Link>
+          </div>
         </div>
-        <Link to="/assessment" className="btn-secondary">
-          New assessment
-        </Link>
       </header>
 
       <SubmittedText assessment={data} />
 
-      <div className="border-b border-slate-200">
-        <nav aria-label="Result sections" className="-mb-px flex flex-wrap gap-1">
-          {TABS.map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                aria-current={active ? 'page' : undefined}
-                className={`rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? 'border-brand-700 text-brand-800'
-                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
-                }`}
-              >
-                {item.label}
-                {item.id === 'evidence' ? (
-                  <span className="ml-1.5 text-xs text-slate-400">{data.evidence.length}</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+      {/*
+        Tabs, so a patient can stop after the assessment while a researcher can go
+        deeper. Counts are shown where they help the reader decide whether a tab is
+        worth opening.
+      */}
+      <TabBar
+        active={tab}
+        label="Result sections"
+        onChange={setTab}
+        panelId="result-panel"
+        tabs={TABS.map((item) => ({
+          id: item.id,
+          label: item.label,
+          ...(item.id === 'evidence' ? { count: data.evidence.length } : {}),
+          ...(item.id === 'detected' ? { count: data.entities.length } : {}),
+        }))}
+      />
+
+      {/* One panel whose content changes, relabelled by the active tab. */}
+      <div aria-labelledby={tabId(tab)} className="space-y-6" id="result-panel" role="tabpanel">
 
       {tab === 'assessment' ? (
         data.decision ? (
@@ -127,7 +167,7 @@ export function AnalysisPage() {
       {tab === 'evidence' ? (
         data.evidence.length > 0 ? (
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               Retrieved from the knowledge base by embedding similarity, then fused across queries.
               Each passage keeps its original source and citation.
             </p>
@@ -143,9 +183,10 @@ export function AnalysisPage() {
         )
       ) : null}
 
-      {tab === 'explanation' ? <ExplanationTimeline steps={data.explanation} /> : null}
+        {tab === 'explanation' ? <ExplanationTimeline steps={data.explanation} /> : null}
 
-      {tab === 'technical' ? <TechnicalTab assessment={data} /> : null}
+        {tab === 'technical' ? <TechnicalTab assessment={data} /> : null}
+      </div>
     </div>
   );
 }
@@ -155,10 +196,10 @@ function SubmittedText({ assessment }: { assessment: Assessment }) {
     <section aria-labelledby="submitted-heading" className="card">
       <div className="card-header">
         <div>
-          <h2 id="submitted-heading" className="text-base font-bold text-slate-900">
+          <h2 id="submitted-heading" className="text-base font-bold text-ink">
             Your description, with detected mentions highlighted
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-muted">
             Highlights use character offsets returned by the backend, so they mark the exact text the
             model reacted to.
           </p>
@@ -169,12 +210,12 @@ function SubmittedText({ assessment }: { assessment: Assessment }) {
             code-mixed input. Never render `language` directly: that is an
             internal value and would surface "mixed" to a user.
           */}
-          <span className="badge bg-slate-100 text-slate-700">
+          <span className="badge bg-subtle text-ink-soft">
             {assessment.language.display_name}
           </span>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted">
             {assessment.language.is_uncertain ? (
-              <span className="text-amber-700">
+              <span className="text-warn-ink">
                 {assessment.language.confidence.toFixed(2)} &middot; uncertain
               </span>
             ) : (
@@ -182,7 +223,7 @@ function SubmittedText({ assessment }: { assessment: Assessment }) {
             )}
           </p>
           {assessment.language.requested_language ? (
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-faint">
               output set manually
             </p>
           ) : null}
@@ -191,7 +232,7 @@ function SubmittedText({ assessment }: { assessment: Assessment }) {
       <div className="card-body">
         <HighlightedText text={assessment.input_text} entities={assessment.entities} />
         <EntityLegend entities={assessment.entities} />
-        <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+        <p className="mt-3 border-t border-line-soft pt-3 text-xs text-muted">
           {assessment.language.reason}
         </p>
       </div>
@@ -224,12 +265,12 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
     <ul className="mt-1 flex flex-wrap gap-2">
       {items.map((item) => (
         <li
-          className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-2 py-1 text-sm text-slate-800"
+          className="inline-flex items-baseline gap-1 rounded-md bg-subtle px-2 py-1 text-sm text-ink"
           key={`${item.concept_key}-${item.mention ?? ''}`}
         >
           <span lang={item.label.label_language}>{item.label.text}</span>
           {item.label.is_fallback ? (
-            <span className="text-[10px] uppercase tracking-wide text-slate-500">en</span>
+            <span className="text-[10px] uppercase tracking-wide text-muted">en</span>
           ) : null}
         </li>
       ))}
@@ -239,10 +280,10 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
   return (
     <section aria-labelledby="localized-heading" className="card" dir={localized.text_direction}>
       <div className="card-header flex items-start justify-between gap-3">
-        <h2 className="text-base font-bold text-slate-900" id="localized-heading">
+        <h2 className="text-base font-bold text-ink" id="localized-heading">
           {localized.headings.symptoms_detected}
         </h2>
-        <span className="badge shrink-0 bg-brand-50 text-brand-800">
+        <span className="badge shrink-0 bg-accent-tint text-accent-ink">
           {localized.language_display}
         </span>
       </div>
@@ -250,7 +291,7 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
         {symptoms.length > 0 ? (
           renderItems(symptoms)
         ) : (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             {localized.summary.no_symptoms_message ?? localized.headings.symptoms_detected}
           </p>
         )}
@@ -263,11 +304,11 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
           an answer would be a new assessment, which is outside this view.
         */}
         {localized.clarification ? (
-          <div className="rounded-md border border-brand-200 bg-brand-50 p-3">
-            <p className="text-sm font-medium text-brand-900">
+          <div className="rounded-md border border-line bg-accent-tint p-3">
+            <p className="text-sm font-medium text-accent-ink">
               {localized.clarification.question}
             </p>
-            <p className="mt-1 text-xs text-brand-800">
+            <p className="mt-1 text-xs text-accent-ink">
               {localized.clarification.options.some((option) => option.label.is_fallback)
                 ? 'Some option names are shown in English where no validated term exists in this language yet.'
                 : null}
@@ -277,7 +318,7 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
 
         {denied.length > 0 ? (
           <div>
-            <h3 className="text-sm font-semibold text-slate-700">
+            <h3 className="text-sm font-semibold text-ink-soft">
               {localized.headings.symptoms_denied}
             </h3>
             {renderItems(denied)}
@@ -286,7 +327,7 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
 
         {locations.length > 0 ? (
           <div>
-            <h3 className="text-sm font-semibold text-slate-700">
+            <h3 className="text-sm font-semibold text-ink-soft">
               {localized.headings.body_locations}
             </h3>
             {renderItems(locations)}
@@ -294,7 +335,7 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
         ) : null}
 
         {localized.summary.duration ? (
-          <p className="text-sm text-slate-800">
+          <p className="text-sm text-ink">
             <span className="font-semibold">{localized.headings.duration}: </span>
             {localized.summary.duration}
           </p>
@@ -302,7 +343,7 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
 
         {risks.length > 0 ? (
           <div>
-            <h3 className="text-sm font-semibold text-slate-700">
+            <h3 className="text-sm font-semibold text-ink-soft">
               {localized.headings.risk_factors}
             </h3>
             {renderItems(risks)}
@@ -310,38 +351,38 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
         ) : null}
 
         {localized.summary.category_label ? (
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <h3 className="text-sm font-semibold text-slate-700">
+          <div className="rounded-md border border-line bg-subtle p-3">
+            <h3 className="text-sm font-semibold text-ink-soft">
               {localized.headings.assessment}
             </h3>
-            <p className="mt-0.5 text-sm text-slate-900">{localized.summary.category_label}</p>
+            <p className="mt-0.5 text-sm text-ink">{localized.summary.category_label}</p>
             {localized.summary.score_summary ? (
-              <p className="mt-1 text-xs text-slate-600">{localized.summary.score_summary}</p>
+              <p className="mt-1 text-xs text-muted">{localized.summary.score_summary}</p>
             ) : null}
           </div>
         ) : null}
 
         {localized.notes.length > 0 ? (
-          <ul className="space-y-1 border-t border-slate-100 pt-2">
+          <ul className="space-y-1 border-t border-line-soft pt-2">
             {localized.notes.map((note) => (
-              <li className="text-xs text-slate-500" key={note}>
+              <li className="text-xs text-muted" key={note}>
                 {note}
               </li>
             ))}
           </ul>
         ) : null}
 
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-amber-900">
+        <div className="rounded-md border border-warn-line bg-warn-tint p-3">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-warn-ink">
             {localized.headings.disclaimer_heading}
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-amber-900">{localized.disclaimer}</p>
+          <p className="mt-1 text-xs leading-relaxed text-warn-ink">{localized.disclaimer}</p>
           {/*
             The English disclaimer travels with unreviewed translations. This text
             is safety-critical, so the reader keeps the wording that was reviewed.
           */}
           {localized.disclaimer_en && !localized.is_reviewed_translation ? (
-            <p className="mt-2 border-t border-amber-200 pt-2 text-xs leading-relaxed text-amber-800" lang="en">
+            <p className="mt-2 border-t border-warn-line pt-2 text-xs leading-relaxed text-warn-ink" lang="en">
               {localized.disclaimer_en}
             </p>
           ) : null}
@@ -360,35 +401,35 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
       <LocalizedResult assessment={assessment} />
       <section aria-labelledby="symptoms-heading" className="card">
         <div className="card-header">
-          <h2 id="symptoms-heading" className="text-base font-bold text-slate-900">
+          <h2 id="symptoms-heading" className="text-base font-bold text-ink">
             Symptom indicators
           </h2>
         </div>
         <div className="card-body">
           {positiveSymptoms.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               No symptom concept was grounded above the configured threshold.
             </p>
           ) : (
             <ul className="space-y-3">
               {positiveSymptoms.map((symptom) => (
-                <li key={symptom.concept_key} className="rounded-lg border border-slate-200 p-3">
+                <li key={symptom.concept_key} className="rounded-lg border border-line p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-ink">
                       {symptom.label_en}
                       {symptom.label_hi ? (
-                        <span lang="hi" className="ml-2 font-normal text-slate-600">
+                        <span lang="hi" className="ml-2 font-normal text-muted">
                           {symptom.label_hi}
                         </span>
                       ) : null}
                     </p>
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-xs text-muted">
                       score {symptom.confidence.toFixed(3)}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted">
                     from{' '}
-                    <span lang="hi" className="font-medium text-slate-700">
+                    <span lang="hi" className="font-medium text-ink-soft">
                       &ldquo;{symptom.mentions.join('", "')}&rdquo;
                     </span>
                     {symptom.mention_count > 1 ? ` (${symptom.mention_count} mentions)` : ''}
@@ -396,30 +437,30 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
                   <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                     {symptom.body_locations.length > 0 ? (
                       <div className="flex gap-1.5">
-                        <dt className="text-slate-500">Location</dt>
-                        <dd className="text-slate-700">
+                        <dt className="text-muted">Location</dt>
+                        <dd className="text-ink-soft">
                           {symptom.body_locations.map((key) => humaniseKey(key)).join(', ')}
                         </dd>
                       </div>
                     ) : null}
                     {symptom.duration_days !== null ? (
                       <div className="flex gap-1.5">
-                        <dt className="text-slate-500">Duration</dt>
-                        <dd className="text-slate-700">{formatDuration(symptom.duration_days)}</dd>
+                        <dt className="text-muted">Duration</dt>
+                        <dd className="text-ink-soft">{formatDuration(symptom.duration_days)}</dd>
                       </div>
                     ) : null}
                     {symptom.severity_concept_key ? (
                       <div className="flex gap-1.5">
-                        <dt className="text-slate-500">Severity</dt>
-                        <dd className="text-slate-700">
+                        <dt className="text-muted">Severity</dt>
+                        <dd className="text-ink-soft">
                           {humaniseKey(symptom.severity_concept_key)}
                         </dd>
                       </div>
                     ) : null}
                     {symptom.temporal_pattern_keys.length > 0 ? (
                       <div className="flex gap-1.5">
-                        <dt className="text-slate-500">Pattern</dt>
-                        <dd className="text-slate-700">
+                        <dt className="text-muted">Pattern</dt>
+                        <dd className="text-ink-soft">
                           {symptom.temporal_pattern_keys.map((key) => humaniseKey(key)).join(', ')}
                         </dd>
                       </div>
@@ -431,18 +472,18 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
           )}
 
           {negatedSymptoms.length > 0 ? (
-            <div className="mt-4 rounded-lg bg-slate-50 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mt-4 rounded-lg bg-subtle p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                 Detected as denied in your text
               </p>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1 text-sm text-muted">
                 These were recognised and deliberately excluded from scoring.
               </p>
               <ul className="mt-2 space-y-1">
                 {negatedSymptoms.map((symptom) => (
-                  <li key={symptom.concept_key} className="text-sm text-slate-700">
-                    <span className="line-through decoration-slate-400">{symptom.label_en}</span>
-                    <span lang="hi" className="ml-2 text-xs text-slate-500">
+                  <li key={symptom.concept_key} className="text-sm text-ink-soft">
+                    <span className="line-through decoration-faint">{symptom.label_en}</span>
+                    <span lang="hi" className="ml-2 text-xs text-muted">
                       &ldquo;{symptom.mentions.join('", "')}&rdquo;
                     </span>
                   </li>
@@ -456,7 +497,7 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
       {assessment.risk_factors.length > 0 ? (
         <section aria-labelledby="risk-heading" className="card">
           <div className="card-header">
-            <h2 id="risk-heading" className="text-base font-bold text-slate-900">
+            <h2 id="risk-heading" className="text-base font-bold text-ink">
               Relevant factors and history
             </h2>
           </div>
@@ -467,14 +508,14 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
                   <span className={`badge ${entityTypeClasses(factor.entity_type)}`}>
                     {humaniseEntityType(factor.entity_type)}
                   </span>
-                  <span className="text-sm font-medium text-slate-800">{factor.label_en}</span>
+                  <span className="text-sm font-medium text-ink">{factor.label_en}</span>
                   {factor.evidence_mention ? (
-                    <span lang="hi" className="text-xs text-slate-500">
+                    <span lang="hi" className="text-xs text-muted">
                       &ldquo;{factor.evidence_mention}&rdquo;
                     </span>
                   ) : null}
                   {factor.is_negated ? (
-                    <span className="badge bg-slate-200 text-slate-600">denied</span>
+                    <span className="badge bg-subtle text-muted">denied</span>
                   ) : null}
                 </li>
               ))}
@@ -487,10 +528,10 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
         <section aria-labelledby="duration-heading" className="card">
           <div className="card-header">
             <div>
-              <h2 id="duration-heading" className="text-base font-bold text-slate-900">
+              <h2 id="duration-heading" className="text-base font-bold text-ink">
                 Duration expressions
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted">
                 Parsed compositionally into a number of days, so they can be compared.
               </p>
             </div>
@@ -508,18 +549,18 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
               <tbody>
                 {assessment.durations.map((duration, index) => (
                   <tr key={`${duration.mention}-${index}`}>
-                    <td lang="hi" className="font-medium text-slate-800">
+                    <td lang="hi" className="font-medium text-ink">
                       {duration.mention}
                     </td>
-                    <td className="text-slate-700">
+                    <td className="text-ink-soft">
                       {duration.value} {duration.unit}
                       {duration.value === 1 ? '' : 's'}
                     </td>
-                    <td className="text-slate-700">
+                    <td className="text-ink-soft">
                       {duration.duration_days.toFixed(1)} days &middot;{' '}
                       {formatDuration(duration.duration_days)}
                     </td>
-                    <td className="text-slate-600">
+                    <td className="text-muted">
                       {duration.approximate ? 'approximate' : 'exact'}
                     </td>
                   </tr>
@@ -533,10 +574,10 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
       <section aria-labelledby="entities-heading" className="card">
         <div className="card-header">
           <div>
-            <h2 id="entities-heading" className="text-base font-bold text-slate-900">
+            <h2 id="entities-heading" className="text-base font-bold text-ink">
               All extracted mentions
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-muted">
               Raw extraction output with grounding scores and character offsets.
             </p>
           </div>
@@ -563,27 +604,27 @@ function DetectedTab({ assessment }: { assessment: Assessment }) {
                       {humaniseEntityType(entity.entity_type)}
                     </span>
                   </td>
-                  <td lang="hi" className="font-medium text-slate-800">
+                  <td lang="hi" className="font-medium text-ink">
                     {entity.mention_text}
                     {entity.is_negated ? (
-                      <span className="ml-2 badge bg-slate-200 text-slate-600">
+                      <span className="ml-2 badge bg-subtle text-muted">
                         negated{entity.negation_cue ? `: ${entity.negation_cue}` : ''}
                       </span>
                     ) : null}
                     {entity.is_uncertain ? (
-                      <span className="ml-2 badge bg-amber-100 text-amber-900">hedged</span>
+                      <span className="ml-2 badge bg-warn-tint text-warn-ink">hedged</span>
                     ) : null}
                   </td>
-                  <td className="font-mono text-xs text-slate-600">
+                  <td className="font-mono text-xs text-muted">
                     {entity.concept_key ?? '\u2014'}
                   </td>
-                  <td className="text-right font-mono text-slate-700">
+                  <td className="text-right font-mono text-ink-soft">
                     {entity.confidence.toFixed(3)}
                   </td>
-                  <td className="font-mono text-xs text-slate-500">
+                  <td className="font-mono text-xs text-muted">
                     {entity.char_start}&ndash;{entity.char_end}
                   </td>
-                  <td className="text-xs text-slate-600">{humaniseKey(entity.extraction_method)}</td>
+                  <td className="text-xs text-muted">{humaniseKey(entity.extraction_method)}</td>
                 </tr>
               ))}
             </tbody>
@@ -601,7 +642,7 @@ function TechnicalTab({ assessment }: { assessment: Assessment }) {
       {telemetry ? (
         <section aria-labelledby="telemetry-heading" className="card">
           <div className="card-header">
-            <h2 id="telemetry-heading" className="text-base font-bold text-slate-900">
+            <h2 id="telemetry-heading" className="text-base font-bold text-ink">
               Pipeline telemetry
             </h2>
           </div>
@@ -622,38 +663,41 @@ function TechnicalTab({ assessment }: { assessment: Assessment }) {
               />
             </dl>
 
+            {/*
+              The only place in the app where per-stage progress is real. These are
+              measured server-side and returned with the response, which is why the
+              assessment form shows a single indeterminate state instead: during the
+              request these numbers do not exist yet.
+            */}
             {Object.keys(telemetry.stage_timings_ms).length > 0 ? (
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Stage timings
-                </p>
-                <ul className="mt-2 space-y-1.5">
+              <div className="rounded-xl border border-line-soft bg-subtle p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Measured stage timings
+                  </p>
+                  <p className="text-xs font-medium text-muted">
+                    total <span className="font-mono text-ink-soft">{formatMs(telemetry.total_ms)}</span>
+                  </p>
+                </div>
+                <ul className="mt-3 space-y-2.5">
                   {Object.entries(telemetry.stage_timings_ms)
                     .sort((a, b) => b[1] - a[1])
-                    .map(([stage, ms]) => {
-                      const share = telemetry.total_ms > 0 ? (ms / telemetry.total_ms) * 100 : 0;
-                      return (
-                        <li key={stage} className="text-xs">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-slate-600">{humaniseKey(stage)}</span>
-                            <span className="font-mono text-slate-700">{formatMs(ms)}</span>
-                          </div>
-                          <div className="mt-0.5 h-1.5 overflow-hidden rounded bg-slate-100">
-                            <div
-                              className="h-full rounded bg-brand-500"
-                              style={{ width: `${Math.max(1, Math.min(100, share))}%` }}
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
+                    .map(([stage, ms]) => (
+                      <li key={stage}>
+                        <MeterBar
+                          fraction={telemetry.total_ms > 0 ? ms / telemetry.total_ms : 0}
+                          label={humaniseKey(stage)}
+                          valueLabel={formatMs(ms)}
+                        />
+                      </li>
+                    ))}
                 </ul>
               </div>
             ) : null}
 
             {telemetry.subword_tokens.length > 0 ? (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                   Transformer subword tokens
                 </p>
                 <ul className="mt-2 flex flex-wrap gap-1">
@@ -661,7 +705,7 @@ function TechnicalTab({ assessment }: { assessment: Assessment }) {
                     <li
                       key={`${token}-${index}`}
                       lang="hi"
-                      className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700"
+                      className="rounded border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink-soft"
                     >
                       {token}
                     </li>
@@ -671,11 +715,11 @@ function TechnicalTab({ assessment }: { assessment: Assessment }) {
             ) : null}
 
             {telemetry.backend_notes.length > 0 ? (
-              <div className="rounded-lg bg-amber-50 p-3">
-                <p className="text-xs font-semibold text-amber-900">Backend notes</p>
+              <div className="rounded-lg bg-warn-tint p-3">
+                <p className="text-xs font-semibold text-warn-ink">Backend notes</p>
                 <ul className="mt-1 space-y-1">
                   {telemetry.backend_notes.map((note, index) => (
-                    <li key={index} className="text-xs text-amber-900">
+                    <li key={index} className="text-xs text-warn-ink">
                       {note}
                     </li>
                   ))}
@@ -690,10 +734,10 @@ function TechnicalTab({ assessment }: { assessment: Assessment }) {
         <section aria-labelledby="provenance-heading" className="card">
           <div className="card-header">
             <div>
-              <h2 id="provenance-heading" className="text-base font-bold text-slate-900">
+              <h2 id="provenance-heading" className="text-base font-bold text-ink">
                 Reproducibility record
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted">
                 These identifiers pin the exact model, knowledge and rule versions behind this result.
               </p>
             </div>
@@ -730,12 +774,12 @@ function TechnicalTab({ assessment }: { assessment: Assessment }) {
       {assessment.normalized_text && assessment.normalized_text !== assessment.input_text ? (
         <section aria-labelledby="normalised-heading" className="card">
           <div className="card-header">
-            <h2 id="normalised-heading" className="text-base font-bold text-slate-900">
+            <h2 id="normalised-heading" className="text-base font-bold text-ink">
               Normalised text
             </h2>
           </div>
           <div className="card-body">
-            <p lang="hi" className="font-hindi whitespace-pre-wrap text-sm text-slate-700">
+            <p lang="hi" className="font-hindi whitespace-pre-wrap text-sm text-ink-soft">
               {assessment.normalized_text}
             </p>
           </div>
@@ -747,10 +791,10 @@ function TechnicalTab({ assessment }: { assessment: Assessment }) {
 
 function Metric({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="rounded-lg bg-slate-50 p-3">
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+    <div className="rounded-lg bg-subtle p-3">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
       <dd
-        className={`mt-0.5 text-sm font-semibold text-slate-900 ${mono ? 'break-all font-mono text-xs' : ''}`}
+        className={`mt-0.5 text-sm font-semibold text-ink ${mono ? 'break-all font-mono text-xs' : ''}`}
       >
         {value}
       </dd>

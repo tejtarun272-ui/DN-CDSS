@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { GridTexture } from '@/components/NeuralBackground';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { api, queryKeys } from '@/lib/api';
 import {
@@ -65,17 +66,23 @@ export function HistoryPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Assessment history</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Every stored assessment, newest first. Records are pseudonymous: only the description and
-            its analysis are kept, with no personal identifiers.
-          </p>
+      <header className="relative isolate overflow-hidden rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7">
+        <GridTexture />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="eyebrow">Records</p>
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              Assessment history
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+              Every stored assessment, newest first. Records are pseudonymous: only the description
+              and its analysis are kept, with no personal identifiers.
+            </p>
+          </div>
+          <Link className="btn-primary shrink-0" to="/assessment">
+            New assessment
+          </Link>
         </div>
-        <Link to="/assessment" className="btn-primary">
-          New assessment
-        </Link>
       </header>
 
       <div className="card">
@@ -134,7 +141,7 @@ export function HistoryPage() {
                 Clear filters
               </button>
             ) : null}
-            <p aria-live="polite" className="ml-auto text-sm text-slate-500">
+            <p aria-live="polite" className="ml-auto text-sm text-muted">
               {isFetching ? 'Updating\u2026' : `${total} record${total === 1 ? '' : 's'}`}
             </p>
           </div>
@@ -182,7 +189,7 @@ export function HistoryPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="badge bg-slate-100 text-slate-700">
+                        <span className="badge bg-subtle text-ink-soft">
                           {languageLabel(item.detected_language)}
                         </span>
                         {item.evidence_strength ? (
@@ -191,23 +198,23 @@ export function HistoryPage() {
                           </span>
                         ) : null}
                         {item.red_flag_count > 0 ? (
-                          <span className="badge bg-alert-50 text-alert-700 ring-1 ring-alert-200">
+                          <span className="badge bg-danger-tint text-danger-ink ring-1 ring-danger-line">
                             {item.red_flag_count} red flag{item.red_flag_count === 1 ? '' : 's'}
                           </span>
                         ) : null}
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-muted">
                           {formatRelative(item.created_at)}
                         </span>
                       </div>
                       <p
                         {...(hasDevanagari(item.input_preview) ? { lang: 'hi' } : {})}
-                        className={`mt-2 text-sm text-slate-800 ${
+                        className={`mt-2 text-sm text-ink ${
                           hasDevanagari(item.input_preview) ? 'font-hindi' : ''
                         }`}
                       >
                         {item.input_preview}
                       </p>
-                      <p className="mt-1.5 text-xs text-slate-500">
+                      <p className="mt-1.5 text-xs text-muted">
                         {item.indicator_score !== null && item.max_assessable_score !== null
                           ? `${item.indicator_score} / ${item.max_assessable_score} indicators`
                           : 'no decision stored'}
@@ -235,7 +242,7 @@ export function HistoryPage() {
                           }
                         }}
                         disabled={remove.isPending}
-                        className="btn-ghost text-alert-700 hover:bg-alert-50"
+                        className="btn-ghost text-danger-ink hover:bg-danger-tint"
                       >
                         Delete
                       </button>
@@ -258,7 +265,7 @@ export function HistoryPage() {
               >
                 Previous
               </button>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted">
                 {offset + 1}&ndash;{offset + showing} of {total}
               </p>
               <button

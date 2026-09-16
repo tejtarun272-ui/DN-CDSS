@@ -16,6 +16,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
+import { GridTexture } from '@/components/NeuralBackground';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { api, queryKeys } from '@/lib/api';
 import { SPEECH_LANGUAGES, detectSpeechEngine, isSpeechRecognitionSupported } from '@/lib/speech';
@@ -23,7 +24,7 @@ import { useI18n } from '@/lib/i18n';
 import type { LanguageSupport } from '@/lib/types';
 
 function CoverageBar({ ratio }: { ratio: number | null }) {
-  if (ratio === null) return <span className="text-xs text-slate-400">&mdash;</span>;
+  if (ratio === null) return <span className="text-xs text-faint">&mdash;</span>;
   const percent = Math.round(ratio * 100);
   // Colour communicates the honest reading: thin coverage should look thin.
   const tone = percent >= 80 ? 'bg-emerald-500' : percent >= 25 ? 'bg-amber-500' : 'bg-rose-400';
@@ -31,18 +32,18 @@ function CoverageBar({ ratio }: { ratio: number | null }) {
     <div className="flex items-center gap-2">
       <div
         aria-hidden="true"
-        className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200"
+        className="h-1.5 w-16 overflow-hidden rounded-full bg-subtle"
       >
         <div className={`h-full ${tone}`} style={{ width: `${Math.max(percent, 2)}%` }} />
       </div>
-      <span className="text-xs tabular-nums text-slate-600">{percent}%</span>
+      <span className="text-xs tabular-nums text-muted">{percent}%</span>
     </div>
   );
 }
 
 function MarginCell({ margin }: { margin: number | null }) {
   if (margin === null) {
-    return <span className="text-xs text-slate-400">not measured</span>;
+    return <span className="text-xs text-faint">not measured</span>;
   }
   // 0.15 is the threshold documented in ml/scripts/compare_encoders.py: below it
   // no single similarity threshold can separate synonyms from unrelated terms.
@@ -62,48 +63,48 @@ function LanguageRow({ language }: { language: LanguageSupport }) {
   const { t } = useI18n();
   const { terminology, interface: ui } = language;
   return (
-    <tr className="border-t border-slate-100 align-top">
+    <tr className="border-t border-line-soft align-top">
       <th className="py-3 pr-3 text-left" scope="row">
-        <span className="block font-semibold text-slate-900">{language.endonym}</span>
-        <span className="block text-xs text-slate-500">{language.display_name}</span>
+        <span className="block font-semibold text-ink">{language.endonym}</span>
+        <span className="block text-xs text-muted">{language.display_name}</span>
         {!language.selectable ? (
-          <span className="mt-1 inline-block text-[10px] uppercase tracking-wide text-slate-400">
+          <span className="mt-1 inline-block text-[10px] uppercase tracking-wide text-faint">
             detected only
           </span>
         ) : null}
       </th>
       <td className="py-3 pr-3">
         <span
-          className={`badge ${ui.is_reviewed ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}
+          className={`badge ${ui.is_reviewed ? 'bg-emerald-50 text-emerald-800' : 'bg-warn-tint text-warn-ink'}`}
         >
           {ui.is_reviewed ? t('languages.reviewed') : t('languages.unreviewed')}
         </span>
         {ui.translation_status ? (
-          <span className="mt-1 block text-[11px] text-slate-500">{ui.translation_status}</span>
+          <span className="mt-1 block text-[11px] text-muted">{ui.translation_status}</span>
         ) : null}
       </td>
       <td className="py-3 pr-3">
-        <span className="block text-sm tabular-nums text-slate-800">
+        <span className="block text-sm tabular-nums text-ink">
           {terminology.concepts_covered} / {terminology.matchable_concepts_total}
         </span>
         <CoverageBar ratio={terminology.concept_coverage_ratio} />
       </td>
-      <td className="py-3 pr-3 text-sm tabular-nums text-slate-800">
+      <td className="py-3 pr-3 text-sm tabular-nums text-ink">
         {terminology.variant_count}
       </td>
-      <td className="py-3 pr-3 text-sm tabular-nums text-slate-800">
+      <td className="py-3 pr-3 text-sm tabular-nums text-ink">
         {terminology.attributed_variant_count > 0 ? (
           <span className="text-emerald-700">{terminology.attributed_variant_count}</span>
         ) : (
-          <span className="text-slate-400">0</span>
+          <span className="text-faint">0</span>
         )}
       </td>
       <td className="py-3 pr-3">
         <MarginCell margin={language.encoder_separation_margin} />
       </td>
-      <td className="py-3 text-sm tabular-nums text-slate-600">
+      <td className="py-3 text-sm tabular-nums text-muted">
         {language.assessments.detected_as}
-        <span className="text-slate-400"> / </span>
+        <span className="text-faint"> / </span>
         {language.assessments.rendered_in}
       </td>
     </tr>
@@ -134,7 +135,7 @@ function InputMethodSupport() {
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="text-base font-bold text-slate-900">Input methods</h2>
+        <h2 className="text-base font-bold text-ink">Input methods</h2>
       </div>
       <div className="card-body space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -146,14 +147,14 @@ function InputMethodSupport() {
               selector never restricts which characters you can type.
             </p>
           </div>
-          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <h3 className="text-sm font-semibold text-slate-900">Voice</h3>
-            <p className="mt-1 text-xs text-slate-700">
+          <div className="rounded-md border border-line bg-subtle p-3">
+            <h3 className="text-sm font-semibold text-ink">Voice</h3>
+            <p className="mt-1 text-xs text-ink-soft">
               Uses the browser&rsquo;s built-in Web Speech API. No audio is sent to
               this application or stored: the browser returns text, which is then
               analysed exactly like typed input.
             </p>
-            <p className="mt-1 text-xs font-medium text-slate-800">
+            <p className="mt-1 text-xs font-medium text-ink">
               Engine detected: {engineLabel}
               {supported ? '' : ' \u2014 dictation unavailable'}
             </p>
@@ -161,17 +162,17 @@ function InputMethodSupport() {
         </div>
 
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">
+          <h3 className="text-sm font-semibold text-ink">
             Dictation languages offered
           </h3>
           <ul className="mt-1 flex flex-wrap gap-2">
             {SPEECH_LANGUAGES.map((entry) => (
               <li
-                className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-800"
+                className="rounded-md bg-subtle px-2 py-1 text-xs text-ink"
                 key={entry.value}
               >
                 {entry.endonym}{' '}
-                <code className="text-[10px] text-slate-500">{entry.tag}</code>
+                <code className="text-[10px] text-muted">{entry.tag}</code>
               </li>
             ))}
           </ul>
@@ -182,7 +183,7 @@ function InputMethodSupport() {
           provides no way to enumerate supported languages, so any per-language
           "supported" badge here would be a guess presented as a fact.
         */}
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+        <div className="rounded-md border border-warn-line bg-warn-tint p-3 text-xs leading-relaxed text-warn-ink">
           <p className="font-semibold">Browser speech-recognition limitations</p>
           <ul className="mt-1 list-disc space-y-1 pl-4">
             <li>
@@ -231,9 +232,15 @@ export function LanguageSupportPage() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">{t('languages.title')}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-slate-600">{t('languages.intro')}</p>
+      <header className="relative isolate overflow-hidden rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7">
+        <GridTexture />
+        <div className="relative max-w-3xl">
+          <p className="eyebrow">Coverage</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            {t('languages.title')}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{t('languages.intro')}</p>
+        </div>
       </header>
 
       {/*
@@ -246,32 +253,32 @@ export function LanguageSupportPage() {
       <section className="card">
         <div className="card-body grid gap-4 sm:grid-cols-3">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-muted">
               Primary research language
             </h2>
-            <p className="mt-1 text-lg font-semibold text-slate-900">हिन्दी &middot; Hindi</p>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-1 text-lg font-semibold text-ink">हिन्दी &middot; Hindi</p>
+            <p className="mt-0.5 text-xs text-muted">
               Deepest terminology, the only labelled evaluation set, first-class
               documentation.
             </p>
           </div>
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-muted">
               Additional input languages
             </h2>
-            <p className="mt-1 text-sm text-slate-800">
+            <p className="mt-1 text-sm text-ink">
               English &middot; తెలుగు &middot; ಕನ್ನಡ &middot; മലയാളം &middot; தமிழ்
             </p>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-0.5 text-xs text-muted">
               Same pipeline, shallower clinical terminology. See the table below.
             </p>
           </div>
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-muted">
               Code-mixed
             </h2>
-            <p className="mt-1 text-sm text-slate-800">Hinglish &middot; Indic + English</p>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-1 text-sm text-ink">Hinglish &middot; Indic + English</p>
+            <p className="mt-0.5 text-xs text-muted">
               Reported by composition, e.g. &ldquo;Hindi + English&rdquo;.
             </p>
           </div>
@@ -285,7 +292,7 @@ export function LanguageSupportPage() {
           <table className="w-full min-w-[52rem] text-sm">
             <caption className="sr-only">{t('languages.title')}</caption>
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-left text-xs uppercase tracking-wide text-muted">
                 <th className="pb-2 pr-3" scope="col">
                   {t('assessment.languageLabel')}
                 </th>
@@ -320,26 +327,26 @@ export function LanguageSupportPage() {
 
       <section className="card">
         <div className="card-header">
-          <h2 className="text-base font-bold text-slate-900">How this is measured</h2>
+          <h2 className="text-base font-bold text-ink">How this is measured</h2>
         </div>
-        <div className="card-body space-y-3 text-sm leading-relaxed text-slate-700">
+        <div className="card-body space-y-3 text-sm leading-relaxed text-ink-soft">
           <p>{data.detection.method}</p>
-          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <p className="rounded-md border border-warn-line bg-warn-tint p-3 text-xs text-warn-ink">
             {data.coverage_caveat}
           </p>
           <dl className="grid gap-2 text-xs sm:grid-cols-2">
             <div>
-              <dt className="font-semibold text-slate-600">Encoder</dt>
-              <dd className="break-all text-slate-800">{data.encoder.model}</dd>
+              <dt className="font-semibold text-muted">Encoder</dt>
+              <dd className="break-all text-ink">{data.encoder.model}</dd>
             </div>
             <div>
-              <dt className="font-semibold text-slate-600">Revision</dt>
-              <dd className="break-all text-slate-800">
+              <dt className="font-semibold text-muted">Revision</dt>
+              <dd className="break-all text-ink">
                 {data.encoder.revision ?? 'not pinned'}
               </dd>
             </div>
           </dl>
-          <p className="text-xs text-slate-500">{data.encoder.note}</p>
+          <p className="text-xs text-muted">{data.encoder.note}</p>
         </div>
       </section>
     </div>
