@@ -370,3 +370,179 @@ expensive.
 
 **CORS.** Only origins in `CORS_ALLOW_ORIGINS` are permitted. Allowed methods: `GET`,
 `POST`, `DELETE`, `OPTIONS`.
+
+---
+
+# Update: multilingual endpoints and fields
+
+## `GET /api/languages` (new)
+
+Reports language support **with the evidence behind it**, computed from the live
+database and the evaluation reports. It exists so the multilingual claim is
+falsifiable rather than asserted by a row of buttons in the UI.
+
+```json
+{
+  "languages": [
+    {
+      "language": "telugu",
+      "code": "te",
+      "display_name": "Telugu",
+      "endonym": "తెలుగు",
+      "selectable": true,
+      "speech_locale": "te-IN",
+      "interface": {
+        "has_bundle": true,
+        "translation_status": "project_authored_unreviewed",
+        "is_reviewed": false,
+        "translation_source": "strings.symptoms_detected supplied by the project supervisor; ..."
+      },
+      "terminology": {
+        "variant_count": 9,
+        "concepts_covered": 5,
+        "matchable_concepts_total": 54,
+        "concept_coverage_ratio": 0.0926,
+        "by_verification": { "supervisor_validated": 9 },
+        "attributed_variant_count": 9
+      },
+      "encoder_separation_margin": 0.2584,
+      "assessments": { "detected_as": 3, "rendered_in": 3 }
+    }
+  ],
+  "detection": { "method": "...", "mixed_status_counts": {}, "uncertain_below": 0.65 },
+  "encoder": { "model": "sentence-transformers/LaBSE", "revision": "836121a0...", "note": "..." },
+  "coverage_caveat": "Terminology coverage is the honest limit on regional-language support. ..."
+}
+```
+
+`encoder_separation_margin` is `null` when `ml/reports/encoder_comparison.json` is
+absent, and `note` then carries the command to generate it. No number here is
+hardcoded.
+
+## `POST /api/assessment` — new request field
+
+```json
+{
+  "text": "గత మూడు నెలలుగా నా కాళ్లలో మంట మరియు తిమ్మిరి ఉంది.",
+  "language": "telugu"
+}
+```
+
+`language` is **optional** and overrides the **output** language only. Detection
+still runs and is still reported, so an override never hides what the detector saw,
+and the extracted concepts, retrieved evidence and decision are unchanged. Omit it
+for automatic detection, which is the default in the UI.
+
+Accepted values: `english`, `hindi`, `telugu`, `kannada`, `malayalam`, `tamil`. An
+unrecognised value falls back to the detected language rather than failing.
+
+## `language` response object — extended
+
+```json
+{
+  "language": "mixed",
+  "display_name": "Tamil + English",
+  "primary_language": "tamil",
+  "confidence": 0.7362,
+  "is_uncertain": false,
+  "is_mixed": true,
+  "components": [
+    { "language": "tamil",   "display_name": "Tamil",   "share": 0.6216 },
+    { "language": "english", "display_name": "English", "share": 0.3784 }
+  ],
+  "requested_language": null,
+  "reason": "62% of letters are Tamil with a further 38% Latin, indicating code-mixed text.",
+  "script_profile": {
+    "script_counts": { "tamil": 23, "latin": 14 },
+    "script_ratios": { "tamil": 0.6216, "latin": 0.3784 },
+    "dominant_indic_script": "tamil",
+    "indic_ratio": 0.6216,
+    "devanagari_characters": 0
+  },
+  "method": "script-ratio and function-word lexicon classifier"
+}
+```
+
+Client guidance:
+
+- **Render `display_name`, never `language`.** `language` may be `mixed`, which is a
+  composition status and not something to show a user.
+- `is_uncertain` is the signal to offer a manual language choice. It is set for
+  short romanised input such as `"jalan"` (confidence 0.25), and deliberately *not*
+  set for a single Indic-script word, where the script identifies the language.
+- `script_profile` keeps `devanagari_characters` and `devanagari_ratio` for
+  backwards compatibility with the pre-multilingual payload; prefer `script_counts`.
+
+## `localized_output` response object (new)
+
+The same assessment rendered in the user's language, assembled server-side from
+canonical concepts. A client may ignore it entirely and localise itself from the
+structured fields, which remain authoritative.
+
+```json
+{
+  "language": "telugu",
+  "locale": "te",
+  "language_display": "Telugu",
+  "translation_status": "project_authored_unreviewed",
+  "is_reviewed_translation": false,
+  "text_direction": "ltr",
+  "headings": { "symptoms_detected": "విశ్లేషణలో గుర్తించిన లక్షణాలు", "...": "..." },
+  "sections": {
+    "symptoms": [
+      {
+        "concept_key": "symptom.burning",
+        "label": { "text": "మంట", "label_language": "telugu", "is_fallback": false },
+        "mention": "మంట",
+        "confidence": 1.0,
+        "is_negated": false,
+        "is_uncertain": false,
+        "entity_type": "SYMPTOM"
+      }
+    ],
+    "symptoms_denied": [],
+    "body_locations": [ "..." ]
+  },
+  "summary": {
+    "language_display": "Telugu",
+    "duration": "3 నెలలు",
+    "duration_days": 91.31,
+    "category_label": "న్యూరోపతి లక్షణ సూచికలు అనేకం కనిపించాయి",
+    "score_summary": "13 లో 2 స్క్రీనింగ్ సూచికలు గుర్తించబడ్డాయి",
+    "recommendation": "...",
+    "recommendation_language": "english"
+  },
+  "disclaimer": "ఇది వైద్య నిర్ణయ సహాయం ... ",
+  "disclaimer_en": "This is a research prototype ...",
+  "notes": ["ఆంగ్లంలో చూపబడింది"]
+}
+```
+
+Fields that carry honesty signals, and should be surfaced rather than dropped:
+
+| Field | Meaning |
+|---|---|
+| `label.is_fallback` | No validated term exists in this language; the English label is shown. Mark it in the UI. |
+| `label.label_language` | Which language the label is actually in. |
+| `is_reviewed_translation` | `false` means no qualified translator reviewed the bundle. |
+| `disclaimer_en` | Authoritative English disclaimer, present whenever the translation is unreviewed. Show alongside. |
+| `notes` | Localised advisories, e.g. that some names are in English. |
+| `recommendation_language` | Detailed clinical guidance exists in English and Hindi only; it is passed through untranslated. |
+
+`sections` keys: `symptoms`, `symptoms_denied`, `body_locations`, `severity`,
+`frequency`, `temporal_pattern`, `risk_factors`, `medical_history`, `red_flags`,
+`aggravating_factors`, `relieving_factors`, `other`. Absent when empty.
+
+`localized_output` may be `null` if the localisation layer fails; the structured
+payload is still complete and authoritative. Presentation degrades, the assessment
+does not.
+
+## `GET /api/statistics` — new field
+
+`assessments_by_output_language` alongside `assessments_by_language`. Two distinct
+facts: what users typed (including the code-mixing rate) and which language they
+read results in.
+
+## `GET /api/assessment` — filter unchanged
+
+`?language=` still filters on **detected** language.

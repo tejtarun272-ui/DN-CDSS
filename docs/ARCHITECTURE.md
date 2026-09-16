@@ -217,3 +217,74 @@ means the same scientific configuration.
 - [`TRANSFORMER.md`](TRANSFORMER.md) — the model selection experiment
 - [`DECISION_SUPPORT.md`](DECISION_SUPPORT.md) — the clinical methodology
 - [`LEARNING_GUIDE.md`](LEARNING_GUIDE.md) — a graded path through the code
+
+---
+
+# Update: multilingual structure
+
+Full detail in `docs/MULTILINGUAL_ARCHITECTURE.md`; this records what changed
+structurally.
+
+## New modules
+
+| Module | Responsibility |
+|---|---|
+| `app/nlp/languages.py` | Shared script and language vocabulary: Unicode blocks, viramas, `Script`, `Language`, per-script matchers |
+| `app/localization/resources.py` | Loads and validates the locale bundles |
+| `app/localization/output.py` | Renders a language-independent assessment into a target language |
+| `app/api/routes/languages.py` | `GET /api/languages` coverage reporting |
+
+`languages.py` exists partly to break an import cycle — `normalizer.py` needs
+`Language`, and `resources.py` needs it too while `normalizer` imports `resources` —
+and partly to give the project one place that answers "which languages does this
+system support?". Both consumers now depend on it and neither on the other.
+
+## The language boundary
+
+The architectural invariant: **below the canonical concept key, nothing knows what
+language the input was in.**
+
+```
+surface text → normalise → detect → span candidates → transformer → CONCEPT KEYS
+                                                                        │
+  ══════════════════════════════════════════════════════════════════════╪══════
+                                                                        │
+                    retrieval ← decision support ← negation/temporal ←──┘
+                        │
+                        └→ localised output  (the only place language re-enters)
+```
+
+Verified structurally by the audit and empirically by
+`test_language_choice_changes_presentation_not_findings`.
+
+## New data directories
+
+| Path | Contents |
+|---|---|
+| `knowledge/localization/*.yaml` | 7 locale bundles (6 languages + Hinglish) |
+| `frontend/src/locales/<code>/ui.json` | 6 interface bundles |
+| `ml/data/multilingual/parallel_cases.yaml` | parallel evaluation dataset |
+
+## Schema additions
+
+| Table | Column | Why |
+|---|---|---|
+| `terminology_variants` | `verification`, `verification_source` | provenance per surface form |
+| `assessments` | `output_language` | language the result was rendered in, distinct from detected |
+| `assessments` | `requested_language` | distinguishes an explicit override from auto-detection |
+
+Both migrations are additive. Existing rows keep `NULL` for the assessment columns,
+which is the truthful value: those assessments predate multilingual output.
+
+## Frontend structure
+
+- `src/lib/i18n.tsx` — provider, `useI18n`, locale persistence, detected-language
+  following
+- `src/components/LanguageSelector.tsx` — two distinct controls: interface language
+  (persistent preference, in the shell) and analysis output language (per
+  assessment, on the form, defaulting to automatic)
+- `src/pages/LanguageSupportPage.tsx` — renders `/api/languages`
+
+The hardcoded `languageLabel` switch was removed. The API supplies `display_name`,
+which is the only thing that can render "Hindi + English" and the only thing that
+stays correct when a language is added.

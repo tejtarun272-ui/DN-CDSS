@@ -214,3 +214,80 @@ docker exec -i dncdss-db pg_restore -U dncdss -d dncdss --clean < backup.dump
 Reference data does not need backing up — it is reproducible from `knowledge/` with
 `python scripts/init_knowledge.py`. Assessment data is the part that cannot be
 regenerated.
+
+---
+
+# Update: multilingual columns
+
+Two additive migrations. Both were checked against a populated database, and the 11
+pre-existing assessment rows survived intact.
+
+## `e493e0058543` — terminology provenance
+
+| Column | Type | Notes |
+|---|---|---|
+| `terminology_variants.verification` | `varchar(32)` NOT NULL | `supervisor_validated` \| `published_instrument` \| `project_authored` \| `unverified` |
+| `terminology_variants.verification_source` | `text` NULL | required when `verification` is one of the attributed levels |
+
+Two implementation notes worth recording:
+
+**Autogenerate produced a migration that cannot run on real data.** It emitted a
+`NOT NULL` column with no `server_default`, which fails on a populated table. Fixed
+by backfilling via `server_default="unverified"` in the same statement, then dropping
+the default so a future insert must supply the value explicitly rather than silently
+claiming "unverified".
+
+**SQLite has no `ALTER COLUMN`.** The test suite runs on SQLite, so dropping the
+default is guarded by a dialect check. Emulating it with batch mode would rebuild the
+table for no benefit, since tests always write the column explicitly.
+
+## `effb4cab3fbf` — assessment output language
+
+| Column | Type | Notes |
+|---|---|---|
+| `assessments.output_language` | `varchar(24)` NULL, indexed | language the result was rendered in |
+| `assessments.requested_language` | `varchar(24)` NULL | set only when the caller overrode it |
+
+`output_language` is distinct from `detected_language` and both are needed: code-mixed
+input detects as `mixed` but renders in its dominant component, and a caller may
+override the output. The research dashboard reports both, so neither the code-mixing
+rate nor the language users actually read results in is hidden.
+
+Existing rows keep `NULL`, which is the truthful value — those assessments predate
+multilingual output. The API treats `NULL` as "fall back to the detected language",
+so historical rows still render.
+
+## `script_profile` JSON, extended
+
+The column was already `JSON`, so no migration was needed. It now carries the
+language composition:
+
+```json
+{
+  "script_counts":   { "tamil": 23, "latin": 14 },
+  "script_ratios":   { "tamil": 0.6216, "latin": 0.3784 },
+  "dominant_indic_script": "tamil",
+  "indic_ratio": 0.6216,
+  "primary_language": "tamil",
+  "is_mixed": true,
+  "is_uncertain": false,
+  "components": [
+    { "language": "tamil",   "share": 0.6216 },
+    { "language": "english", "share": 0.3784 }
+  ],
+  "devanagari_characters": 0,
+  "devanagari_ratio": 0.0
+}
+```
+
+Storing the composition rather than recomputing it is deliberate: it keeps a `GET`
+byte-identical to the `POST` that created it, and means the rendering of an old
+assessment cannot drift as the detector evolves. The legacy `devanagari_*` keys are
+retained so pre-multilingual payloads stay readable.
+
+## Embedding dimensions
+
+`terminology_variants.embedding_dim` and `knowledge_chunks.embedding_dim` are now
+768 (LaBSE) rather than 384. `embedding_model` is stored per row, so a mismatch after
+a model change is always detectable rather than silently wrong — the loader re-embeds
+on mismatch.

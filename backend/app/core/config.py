@@ -141,15 +141,46 @@ class Settings(BaseSettings):
     clinical_model_max_length: int = Field(default=256, ge=16, le=512)
     clinical_model_local_path: Path | None = None
 
-    retrieval_model_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    retrieval_model_revision: str | None = None
+    # LaBSE, selected on measured cross-lingual behaviour rather than on its
+    # model card. The previous default, paraphrase-multilingual-MiniLM-L12-v2,
+    # tokenises all six scripts without a single <unk> yet its embeddings are
+    # unaligned for Telugu, Kannada, Malayalam and Tamil, because those
+    # languages were absent from its distillation corpus. Measured separation
+    # margins (ml/reports/encoder_comparison.json):
+    #
+    #   language   MiniLM    LaBSE
+    #   hindi      +0.3241   +0.2677
+    #   telugu     -0.0486   +0.2584
+    #   kannada    -0.1380   +0.2692
+    #   malayalam  -0.1654   +0.2705
+    #   tamil      +0.0662   +0.2381
+    #
+    # A negative margin means unrelated terms score *higher* than synonyms, so
+    # no threshold could separate them. LaBSE is trained with a translation
+    # objective over 109 languages, which is exactly the canonical-concept
+    # alignment task, and its margins are uniform enough for one shared
+    # threshold. Cost: 471M parameters and 768 dimensions against 118M and 384.
+    retrieval_model_name: str = "sentence-transformers/LaBSE"
+    # Pinned so an upstream re-upload cannot silently change embeddings under
+    # stored vectors. Refresh deliberately, then re-embed.
+    retrieval_model_revision: str | None = "836121a0533e5664b21c7aacc5d22951f2b8b25b"
     retrieval_model_max_length: int = Field(default=256, ge=16, le=512)
     retrieval_model_pooling: Literal["mean", "cls"] = "mean"
     concept_model_name: str | None = None
 
     # -- extraction --------------------------------------------------------
     extraction_backend: ExtractionBackend = ExtractionBackend.EMBEDDING_SIMILARITY
-    extraction_min_similarity: float = Field(default=0.62, ge=0.0, le=1.0)
+    # Re-derived for LaBSE by ml/scripts/calibrate_threshold.py on the pooled
+    # train+dev splits (60 examples, test held out). LaBSE places cosines higher
+    # than the previous MiniLM encoder, so the old 0.62 was too permissive.
+    #
+    # Strict F1 rises to a clear maximum of 0.9270 at 0.84 - false positives fall
+    # from 17 to 9 while false negatives hold at 11 - then recall degrades sharply
+    # (fn 11 -> 16 -> 17 -> 18 at 0.86/0.88/0.90). 0.84 is that inflection point.
+    #
+    # Selecting on dev alone (13 examples) was misleading: strict F1 was flat
+    # across the whole range there, which is why selection pools train and dev.
+    extraction_min_similarity: float = Field(default=0.84, ge=0.0, le=1.0)
     extraction_weight_embedding: float = Field(default=0.75, ge=0.0, le=1.0)
     extraction_weight_orthographic: float = Field(default=0.25, ge=0.0, le=1.0)
     extraction_max_ngram: int = Field(default=6, ge=1, le=8)
@@ -186,6 +217,9 @@ class Settings(BaseSettings):
     knowledge_corpus_dir: Path = Path("./knowledge/corpus")
     terminology_dir: Path = Path("./knowledge/terminology")
     linguistic_resource_dir: Path = Path("./knowledge/linguistics")
+    # Presentation strings per output language. Data, not code, so a seventh
+    # language needs no Python change.
+    localization_dir: Path = Path("./knowledge/localization")
     decision_rules_path: Path = Path("./knowledge/rules/decision_rules.yaml")
 
     knowledge_chunk_max_chars: int = Field(default=700, ge=120, le=4000)
@@ -213,6 +247,7 @@ class Settings(BaseSettings):
         "knowledge_corpus_dir",
         "terminology_dir",
         "linguistic_resource_dir",
+        "localization_dir",
         "decision_rules_path",
         "vector_store_dir",
         "evaluation_report_dir",

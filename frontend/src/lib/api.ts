@@ -14,6 +14,7 @@
 
 import { apiUrl, config } from './config';
 import type {
+  LanguageSupportResponse,
   ApiErrorBody,
   Assessment,
   AssessmentSummary,
@@ -165,12 +166,20 @@ function query(params: Record<string, string | number | boolean | undefined | nu
 
 export const api = {
   meta: () => request<Meta>('/meta'),
+  languages: () => request<LanguageSupportResponse>('/languages'),
   health: () => request<Health>('/health'),
 
-  createAssessment: (text: string, signal?: AbortSignal) =>
+  /**
+   * Submit text for analysis.
+   *
+   * `language` overrides the OUTPUT language only. Detection still runs and is
+   * still reported, and the extracted concepts, evidence and decision are
+   * identical either way. Pass `null` for automatic detection.
+   */
+  createAssessment: (text: string, language?: string | null, signal?: AbortSignal) =>
     request<Assessment>('/assessment', {
       method: 'POST',
-      body: { text },
+      body: language ? { text, language } : { text },
       // Generous: the first request of a cold process pays for model loading.
       timeoutMs: config.requestTimeoutMs,
       signal,
@@ -215,6 +224,7 @@ export const api = {
 export const queryKeys = {
   meta: ['meta'] as const,
   health: ['health'] as const,
+  languages: () => ['languages'] as const,
   assessment: (id: string) => ['assessment', id] as const,
   assessments: (params: Record<string, unknown>) => ['assessments', params] as const,
   knowledge: (params: Record<string, unknown>) => ['knowledge', params] as const,

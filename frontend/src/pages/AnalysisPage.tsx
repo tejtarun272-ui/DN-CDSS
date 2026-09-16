@@ -27,7 +27,6 @@ import {
   formatMs,
   humaniseEntityType,
   humaniseKey,
-  languageLabel,
 } from '@/lib/format';
 import type { Assessment } from '@/lib/types';
 
@@ -165,12 +164,28 @@ function SubmittedText({ assessment }: { assessment: Assessment }) {
           </p>
         </div>
         <div className="shrink-0 text-right">
+          {/*
+            display_name comes from the API and reads "Hindi + English" for
+            code-mixed input. Never render `language` directly: that is an
+            internal value and would surface "mixed" to a user.
+          */}
           <span className="badge bg-slate-100 text-slate-700">
-            {languageLabel(assessment.language.language)}
+            {assessment.language.display_name}
           </span>
           <p className="mt-1 text-xs text-slate-500">
-            confidence {assessment.language.confidence.toFixed(2)}
+            {assessment.language.is_uncertain ? (
+              <span className="text-amber-700">
+                {assessment.language.confidence.toFixed(2)} &middot; uncertain
+              </span>
+            ) : (
+              <>confidence {assessment.language.confidence.toFixed(2)}</>
+            )}
           </p>
+          {assessment.language.requested_language ? (
+            <p className="mt-0.5 text-xs text-slate-400">
+              output set manually
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="card-body">
@@ -184,12 +199,145 @@ function SubmittedText({ assessment }: { assessment: Assessment }) {
   );
 }
 
+/**
+ * The assessment as the user should read it, in their own language.
+ *
+ * Everything here comes from `localized_output`, which the server assembled from
+ * canonical concepts. Nothing is translated in the browser, and the structured
+ * sections elsewhere on this page remain the authoritative record.
+ *
+ * Two honesty signals are surfaced rather than hidden:
+ * - a label with `is_fallback` is shown in English because no validated term
+ *   exists in this language yet, and is marked as such;
+ * - an unreviewed interface translation says so.
+ */
+function LocalizedResult({ assessment }: { assessment: Assessment }) {
+  const localized = assessment.localized_output;
+  if (!localized) return null;
+
+  const symptoms = localized.sections.symptoms ?? [];
+  const denied = localized.sections.symptoms_denied ?? [];
+  const locations = localized.sections.body_locations ?? [];
+  const risks = localized.sections.risk_factors ?? [];
+
+  const renderItems = (items: typeof symptoms) => (
+    <ul className="mt-1 flex flex-wrap gap-2">
+      {items.map((item) => (
+        <li
+          className="inline-flex items-baseline gap-1 rounded-md bg-slate-100 px-2 py-1 text-sm text-slate-800"
+          key={`${item.concept_key}-${item.mention ?? ''}`}
+        >
+          <span lang={item.label.label_language}>{item.label.text}</span>
+          {item.label.is_fallback ? (
+            <span className="text-[10px] uppercase tracking-wide text-slate-500">en</span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <section aria-labelledby="localized-heading" className="card" dir={localized.text_direction}>
+      <div className="card-header flex items-start justify-between gap-3">
+        <h2 className="text-base font-bold text-slate-900" id="localized-heading">
+          {localized.headings.symptoms_detected}
+        </h2>
+        <span className="badge shrink-0 bg-brand-50 text-brand-800">
+          {localized.language_display}
+        </span>
+      </div>
+      <div className="card-body space-y-3" lang={localized.locale}>
+        {symptoms.length > 0 ? (
+          renderItems(symptoms)
+        ) : (
+          <p className="text-sm text-slate-600">
+            {localized.summary.no_symptoms_message ?? localized.headings.symptoms_detected}
+          </p>
+        )}
+
+        {denied.length > 0 ? (
+          <div>
+            <h3 className="text-sm font-semibold text-slate-700">
+              {localized.headings.symptoms_denied}
+            </h3>
+            {renderItems(denied)}
+          </div>
+        ) : null}
+
+        {locations.length > 0 ? (
+          <div>
+            <h3 className="text-sm font-semibold text-slate-700">
+              {localized.headings.body_locations}
+            </h3>
+            {renderItems(locations)}
+          </div>
+        ) : null}
+
+        {localized.summary.duration ? (
+          <p className="text-sm text-slate-800">
+            <span className="font-semibold">{localized.headings.duration}: </span>
+            {localized.summary.duration}
+          </p>
+        ) : null}
+
+        {risks.length > 0 ? (
+          <div>
+            <h3 className="text-sm font-semibold text-slate-700">
+              {localized.headings.risk_factors}
+            </h3>
+            {renderItems(risks)}
+          </div>
+        ) : null}
+
+        {localized.summary.category_label ? (
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <h3 className="text-sm font-semibold text-slate-700">
+              {localized.headings.assessment}
+            </h3>
+            <p className="mt-0.5 text-sm text-slate-900">{localized.summary.category_label}</p>
+            {localized.summary.score_summary ? (
+              <p className="mt-1 text-xs text-slate-600">{localized.summary.score_summary}</p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {localized.notes.length > 0 ? (
+          <ul className="space-y-1 border-t border-slate-100 pt-2">
+            {localized.notes.map((note) => (
+              <li className="text-xs text-slate-500" key={note}>
+                {note}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-amber-900">
+            {localized.headings.disclaimer_heading}
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-amber-900">{localized.disclaimer}</p>
+          {/*
+            The English disclaimer travels with unreviewed translations. This text
+            is safety-critical, so the reader keeps the wording that was reviewed.
+          */}
+          {localized.disclaimer_en && !localized.is_reviewed_translation ? (
+            <p className="mt-2 border-t border-amber-200 pt-2 text-xs leading-relaxed text-amber-800" lang="en">
+              {localized.disclaimer_en}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function DetectedTab({ assessment }: { assessment: Assessment }) {
   const positiveSymptoms = assessment.symptoms.filter((item) => !item.is_negated);
   const negatedSymptoms = assessment.symptoms.filter((item) => item.is_negated);
 
   return (
     <div className="space-y-4">
+      <LocalizedResult assessment={assessment} />
       <section aria-labelledby="symptoms-heading" className="card">
         <div className="card-header">
           <h2 id="symptoms-heading" className="text-base font-bold text-slate-900">

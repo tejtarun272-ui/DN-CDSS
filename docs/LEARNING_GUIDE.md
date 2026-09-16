@@ -455,3 +455,97 @@ Then be ready for the three hardest questions:
   methodology from code.
 
 See [`VIVA_QUESTIONS.md`](VIVA_QUESTIONS.md) for ~70 more with grounded answers.
+
+---
+
+# Levels 15–17: the multilingual layer
+
+Continues the roadmap above. Same format: concept → why it matters → files →
+commands → expected output.
+
+## Level 15 — How one pipeline serves eight language varieties
+
+**Concept.** Language is a property of the surface text; clinical meaning is not. The
+architecture separates them at the **canonical concept key**, and everything after
+that point is language-blind.
+
+**Why it matters.** It is the difference between a multilingual system and six
+translated copies of a monolingual one. It also means a language-detection error can
+change the *wording* of an answer but never a clinical finding.
+
+**Files.** `backend/app/nlp/languages.py` (script and language vocabulary),
+`backend/app/nlp/normalizer.py` (detection), `backend/app/localization/output.py`
+(the only place language re-enters). Read `docs/MULTILINGUAL_ARCHITECTURE.md`
+alongside.
+
+**Commands.**
+```bash
+# Same clinical meaning in seven languages; watch the concepts converge.
+python ml/scripts/evaluate_cross_language.py
+
+# Prove the decision layer is language-blind.
+bash scripts/audit_hardcoding.sh
+```
+
+**Expected output.** Agreement with expected concepts 1.0000, mean pairwise 0.9479,
+negation 14/14. The audit reports all 10 checks passing, including "no language names
+in executable code".
+
+**Understanding check.** Where exactly would you add a Bengali `if` statement, and
+why is the answer "nowhere"?
+
+## Level 16 — Why the encoder had to change
+
+**Concept.** Separation margin — mean synonym cosine minus mean unrelated cosine,
+measured **per language**. Below about 0.15 no threshold can separate the classes.
+
+**Why it matters.** The previous encoder tokenised all six scripts with zero `<unk>`
+tokens and had **negative** margins for Telugu, Kannada and Malayalam. Its tokeniser
+was fine and its embeddings were meaningless for those languages. Tokeniser coverage
+does not imply semantic coverage — the single most transferable lesson in this
+project.
+
+**Files.** `ml/scripts/compare_encoders.py`, `backend/app/core/config.py` (the
+commented margin table at `retrieval_model_name`), `docs/MODEL_STRATEGY.md`.
+
+**Commands.**
+```bash
+python ml/scripts/compare_encoders.py
+python ml/scripts/calibrate_threshold.py --splits train,dev --metric strict_f1
+```
+
+**Expected output.** LaBSE +0.2381 to +0.2705 across all five Indic languages and the
+only candidate marked "usable across ALL supported languages". MiniLM shows
+`telugu -0.0486`, `kannada -0.1380`, `malayalam -0.1654` as TOO WEAK. Threshold peaks
+at 0.84.
+
+**Understanding check.** LaBSE's *pooled* margin (+0.0840) is lower than MiniLM's
+(+0.2701). Why is LaBSE still the right choice, and what does that tell you about
+averaging metrics across languages?
+
+## Level 17 — Honest coverage reporting
+
+**Concept.** Terminology provenance. Every variant carries a `verification` level, and
+the loader **rejects** a claim of validation without a citable source.
+
+**Why it matters.** Regional-language clinical terms are easy to generate and hard to
+verify. A fabricated Telugu symptom term would be indistinguishable from a real one in
+the output. This project covers 5 of 54 concepts in the Dravidian languages and says
+so, rather than covering 54 and hoping.
+
+**Files.** `knowledge/terminology/*.yaml`, `backend/app/knowledge/loader.py`
+(enforcement), `backend/app/api/routes/languages.py` (reporting),
+`frontend/src/pages/LanguageSupportPage.tsx`, `docs/TERMINOLOGY_NORMALIZATION.md`.
+
+**Commands.**
+```bash
+curl -s http://127.0.0.1:8010/api/languages | python -m json.tool | head -60
+```
+
+**Expected output.** English and Hindi at 54/54 concepts; Telugu, Kannada, Malayalam
+and Tamil at 5/54 with every variant attributed. Open `/languages` in the UI to see
+the same data with coverage bars.
+
+**Understanding check.** A concept has no validated Tamil term. What does the API
+return for its label, and how does the UI tell the user? Why is that better than
+either omitting the finding or translating the label automatically?

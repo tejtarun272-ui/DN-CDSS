@@ -298,3 +298,78 @@ Every knob, with the measured default:
 
 All are recorded in `Settings.resource_fingerprint()`, so changing any of them
 produces a new fingerprint and a new `model_versions` row.
+
+---
+
+# Update: the pipeline across six scripts
+
+The stage sequence is unchanged. What changed is that each surface-level stage is now
+driven by a per-language resource table instead of Devanagari-specific logic.
+
+| Stage | Multilingual change |
+|---|---|
+| 1 normalisation | script-specific digits mapped via the same translation table; offset map unchanged |
+| 2 language ID | dominant *Indic script* rather than Devanagari-vs-Latin; reports composition and computed confidence |
+| 3 span candidates | tokeniser character class built from all six script blocks |
+| 3b morphology | **new**: iterative atomic suffix stripping for the four Dravidian languages |
+| 4 transformer | LaBSE, one model for all scripts |
+| 5 grounding | `same_script` compares **script identity**, not a Devanagari boolean |
+| 6 negation | per-cue scope direction, now with Telugu/Kannada/Malayalam/Tamil cues |
+| 7 temporal | numerals and unit forms per language, including inflected forms |
+| 8 retrieval | unchanged — operates on canonical concept keys and English labels |
+| 9 decision | unchanged — no language awareness |
+| 10 localisation | **new**: renders the structured result in the target language |
+
+## Stage 2: what the detector now returns
+
+`LanguageIdentification` gained three fields, each answering a question the
+single-language version could not:
+
+- `components` — which languages are present, with shares. This is what makes
+  "Hindi + English" possible instead of the opaque "mixed".
+- `primary_language` — which bundle should render the output. For code-mixed input
+  this is the dominant *non-English* component.
+- `is_uncertain` — whether the detector trusts itself. Drives the manual selector.
+
+`ScriptProfile` holds `counts[Script]` rather than two integer fields, so a new
+script needs no new field in the dataclass, the API schema or the stored JSON. The
+pre-multilingual keys (`devanagari_characters`, `devanagari_ratio`) remain as
+computed properties so stored payloads stay readable.
+
+## Stage 3b: morphology, and why it is placed here
+
+Dravidian languages suffix case markers onto nouns, so the form in the text differs
+from the terminology variant by a suffix rather than a separate word. The stage sits
+between span generation and grounding because it produces *additional candidate
+forms* for the orthographic similarity channel, not a replacement for the span.
+
+That placement is what makes it safe: `morphological_forms()` returns the surface
+form plus every stem, and the grounder scores all of them. An over-eager strip can
+only add a form that fails to match — it can never lose a match the surface form
+would have made. Full detail in `docs/REGIONAL_LANGUAGE_NLP.md`.
+
+## Stage 5: the change that matters most
+
+The Hindi-era grounder computed:
+
+```python
+same_script = span_is_devanagari[:, None] == variant_is_devanagari[None, :]
+```
+
+With six scripts this is wrong in a specific way. A Tamil span and a Telugu variant
+are *both* non-Devanagari, so the boolean test calls them same-script and permits
+`எரிச்சல்` to match `మంట` on cosine alone — with cross-script matching nominally
+disabled. The fix compares actual per-script identity, with an unrecognised script
+name mapping to a distinct negative id so a terminology typo surfaces as "never
+matches" rather than "matches everything".
+
+## Stage 10: direction of travel
+
+Localisation reads **only** structured output — concept keys, numbers, the decision
+category key — and renders through the locale bundle. It never takes rendered text in
+one language and produces rendered text in another.
+
+Clinical labels come from the canonical terminology variant for the target language,
+not from the locale bundle, so there is one copy of the medical vocabulary and it
+keeps its provenance. A concept with no validated variant in that language falls back
+to English and is flagged.

@@ -147,7 +147,9 @@ class StatisticsResponse(ApiModel):
     failed_assessments: int
     first_assessment_at: dt.datetime | None = None
     last_assessment_at: dt.datetime | None = None
-    assessments_by_language: list[CountedItem] = Field(default_factory=list)
+    assessments_by_language: list[CountedItem]
+    #: Language each result was RENDERED in, as distinct from detected.
+    assessments_by_output_language: list[CountedItem] = Field(default_factory=list)
     assessments_by_evidence_strength: list[CountedItem] = Field(default_factory=list)
     assessments_by_category: list[CountedItem] = Field(default_factory=list)
     assessments_by_recommendation: list[CountedItem] = Field(default_factory=list)

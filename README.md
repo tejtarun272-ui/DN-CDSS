@@ -1,9 +1,24 @@
 # Transformer-Based Clinical Symptom Understanding and Knowledge-Integrated Decision Support for Diabetic Neuropathy using Hindi Language
 
 A working research prototype that reads free-text diabetic neuropathy symptom
-descriptions in **Hindi, Hinglish (romanised Hindi) and English**, extracts
-clinical structure with a multilingual transformer, retrieves cited medical
-evidence, and produces a transparent, explainable decision-support assessment.
+descriptions in **English, Hindi, Telugu, Kannada, Malayalam, Tamil, Hinglish
+(romanised Hindi) and code-mixed text**, extracts clinical structure with a
+multilingual transformer, retrieves cited medical evidence, and produces a
+transparent, explainable decision-support assessment localised into the user's
+language.
+
+One shared pipeline handles every language. There is no per-language clinical logic:
+all input converges on **language-independent canonical concept keys**, and the
+knowledge base, decision ruleset and scoring are identical regardless of input
+language. Language re-enters only at the final presentation step.
+
+> **On the scope of "multilingual".** Language detection, interface localisation and
+> decision support work for all six languages. **Clinical terminology coverage does
+> not**: English and Hindi cover 54 of 54 concepts, while Telugu, Kannada, Malayalam
+> and Tamil cover 5 — burning, numbness, pain, leg, foot. Every regional-language term
+> is attributable to a validated source; concepts without one show an English label
+> flagged as a fallback rather than an invented translation. `GET /api/languages`
+> reports this per language, and `docs/LANGUAGE_SUPPORT.md` explains it in full.
 
 > **Medical disclaimer.** This is a research prototype for clinical decision
 > support. It does **not** diagnose diabetic neuropathy or any other condition, it
@@ -16,8 +31,8 @@ evidence, and produces a transparent, explainable decision-support assessment.
 ## What it actually does
 
 ```
-Hindi / Hinglish free text
-   → language identification        (script ratio + function-word lexicon)
+free text in any supported language
+   → language identification        (Unicode script ratio + function-word lexicon)
    → normalisation                  (offset-preserving; nukta, digits, ZWJ, repetition)
    → transformer inference          (multilingual sentence encoder, live per request)
    → concept grounding              (embedding + orthographic fusion, negation-aware)
@@ -25,6 +40,7 @@ Hindi / Hinglish free text
    → knowledge retrieval            (multi-query + reciprocal rank fusion)
    → decision support               (deterministic evaluator over a versioned ruleset)
    → explanation + provenance
+   → localised output               (rendered from canonical concepts, not translated)
 ```
 
 Every stage is real. There are no canned answers: the same code path runs for the
@@ -209,6 +225,23 @@ curl -s -X POST http://127.0.0.1:8010/api/assessment \
 | `मेरे पैरों में जलन नहीं है लेकिन सुन्नपन है` | Hindi | negation: burning excluded, numbness kept |
 | `पैर में घाव है जो भर नहीं रहा और मवाद निकल रहा है` | Hindi | red flag → urgent recommendation |
 | `सिर में दर्द है` | Hindi | correctly yields **no** indicator |
+| `My feet have been burning and numb for three months.` | English | baseline for cross-language comparison |
+| `గత మూడు నెలలుగా నా కాళ్లలో మంట మరియు తిమ్మిరి ఉంది.` | Telugu | same canonical concepts, result rendered in Telugu |
+| `ಕಳೆದ ಮೂರು ತಿಂಗಳಿಂದ ನನ್ನ ಕಾಲುಗಳಲ್ಲಿ ಉರಿ ಮತ್ತು ಮರಗಟ್ಟುವಿಕೆ ಇದೆ.` | Kannada | agglutinated locative `ಕಾಲುಗಳಲ್ಲಿ` resolved to `ಕಾಲು` |
+| `கடந்த மூன்று மாதங்களாக என் கால்களில் எரிச்சலும் உணர்வின்மையும் உள்ளது.` | Tamil | clitic `-உம்` forms matched; duration in Tamil |
+| `என் கால்களில் burning மற்றும் numbness` | Code-mixed | reported as **"Tamil + English"**, not "mixed" |
+| `என் கால்களில் எரிச்சல் உள்ளது ஆனால் உணர்வின்மை இல்லை` | Tamil | clause-final negation: burning kept, numbness excluded |
+| `jalan` | ambiguous | low confidence (0.25), flagged uncertain, manual language offered |
+
+Add `"language": "telugu"` to any request to force the **output** language. The
+extracted concepts, evidence and decision are unchanged — only the presentation
+differs:
+
+```bash
+curl -s -X POST http://127.0.0.1:8010/api/assessment \
+  -H 'Content-Type: application/json' -o result.json \
+  -d '{"text":"My feet have been burning and numb for three months.","language":"tamil"}'
+```
 
 > Do not use `echo "$RESPONSE" > file` in zsh to save API output — `echo`
 > interprets the backslash escapes and corrupts the JSON. Use `curl -o` as above.
@@ -216,6 +249,17 @@ curl -s -X POST http://127.0.0.1:8010/api/assessment \
 ---
 
 ## Common commands
+
+Multilingual checks:
+
+```bash
+python ml/scripts/compare_encoders.py                # per-language encoder margins
+python ml/scripts/evaluate_cross_language.py         # canonical concept agreement
+python scripts/acceptance_multilingual.py            # 7-language end-to-end
+bash   scripts/audit_hardcoding.sh                   # 10 anti-hardcoding checks
+curl -s http://127.0.0.1:8010/api/languages          # live coverage per language
+```
+
 
 ```bash
 # Backend tests (122 tests). -m "not slow" skips real model inference.
@@ -300,6 +344,13 @@ Start with the learning guide if you are new to the codebase.
 | [`docs/NLP_PIPELINE.md`](docs/NLP_PIPELINE.md) | each stage in detail, with the bugs found and fixed |
 | [`docs/TRANSFORMER.md`](docs/TRANSFORMER.md) | model selection experiment, anisotropy finding, lifecycle |
 | [`docs/HINDI_NLP.md`](docs/HINDI_NLP.md) | Devanagari, nukta, Hinglish, and why Hindi negation breaks NegEx |
+| [`docs/MULTILINGUAL_ARCHITECTURE.md`](docs/MULTILINGUAL_ARCHITECTURE.md) | the one shared pipeline, and where the language boundary sits |
+| [`docs/LANGUAGE_SUPPORT.md`](docs/LANGUAGE_SUPPORT.md) | what is supported per language, at what depth, and what is not |
+| [`docs/REGIONAL_LANGUAGE_NLP.md`](docs/REGIONAL_LANGUAGE_NLP.md) | Dravidian scripts, agglutination, per-language virama rules |
+| [`docs/CODE_MIXING.md`](docs/CODE_MIXING.md) | mixed-script and romanised input, and why English terms still ground |
+| [`docs/TERMINOLOGY_NORMALIZATION.md`](docs/TERMINOLOGY_NORMALIZATION.md) | canonical concepts and the terminology provenance mechanism |
+| [`docs/MODEL_STRATEGY.md`](docs/MODEL_STRATEGY.md) | why LaBSE, with per-language separation margins |
+| [`docs/MULTILINGUAL_EVALUATION.md`](docs/MULTILINGUAL_EVALUATION.md) | cross-language consistency, and what the numbers do not support |
 | [`docs/KNOWLEDGE_BASE.md`](docs/KNOWLEDGE_BASE.md) | sources, traceability enforcement, chunking, retrieval |
 | [`docs/DECISION_SUPPORT.md`](docs/DECISION_SUPPORT.md) | MNSI adaptation, scoring, bands, safety wording |
 | [`docs/DATASET.md`](docs/DATASET.md) | annotation schema and guidelines, provenance, splits |

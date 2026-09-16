@@ -294,3 +294,72 @@ case folding before embedding rather than only in the orthographic channel.
 | `backend/app/nlp/negation.py` | the direction-aware NegEx variant |
 | `backend/app/nlp/temporal.py` | compositional duration parser |
 | `backend/tests/test_negation.py` | Hindi/Hinglish/English negation cases |
+
+---
+
+# Update: Hindi within a multilingual pipeline
+
+Hindi remains the primary research language of the project title, and everything
+above still describes how it is processed. What changed with the multilingual
+upgrade is the *generality* of the mechanisms, not the Hindi behaviour.
+
+## Devanagari-specific became script-general
+
+| Was | Now |
+|---|---|
+| `_DEVANAGARI_RE` in `normalizer.py` | `SCRIPT_BLOCKS` table covering 6 scripts (`app/nlp/languages.py`) |
+| `ScriptProfile.devanagari_characters` | `ScriptProfile.counts[Script]`, with the old field kept as a property |
+| `fold_roman` skips **Devanagari** | skips **any Indic script** |
+| `same_script = is_devanagari == is_devanagari` | per-script identity comparison |
+| `devanagari_dominant_ratio` | `indic_dominant_ratio` (old key still accepted) |
+
+The `fold_roman` change is a one-word generalisation with disproportionate effect.
+The folding rule list ends with `[^a-z0-9 ] -> ""`; skipping only Devanagari meant
+Telugu, Kannada, Malayalam and Tamil text was silently reduced to an empty string,
+zeroing the orthographic similarity channel for those languages. The original bug
+was Hindi-specific and was fixed once; the fix had to be generalised, not repeated.
+
+The `same_script` change matters more than it looks: with six scripts, a boolean
+"is it Devanagari" test treats a Tamil span and a Telugu variant as same-script
+because both are non-Devanagari.
+
+## Hindi is not disadvantaged by the encoder change
+
+The grounding encoder changed from `paraphrase-multilingual-MiniLM-L12-v2` to
+`LaBSE`, because the former has **negative** separation margins for three of the
+four Dravidian languages. Measured on all 73 labelled examples, LaBSE is also better
+on Hindi and Hinglish:
+
+| Encoder | best strict F1 | best relaxed F1 | false negatives |
+|---|---|---|---|
+| MiniLM | 0.8929 | 0.9186 | 21–25 |
+| LaBSE | **0.9213** | **0.9368** | **15–17** |
+
+Per-language on the test split: Hindi P=1.0000 R=0.9500 F1=0.9744 (support 20) —
+the strongest language in the dataset, as expected given it has the deepest
+terminology (207 variants across 54/54 concepts).
+
+Full reasoning and the per-language margin table: `docs/MODEL_STRATEGY.md`.
+
+## What Hindi still has that the Dravidian languages do not
+
+- **Complete terminology**: 54/54 concepts, versus 5/54.
+- **A labelled evaluation set**: 35 Hindi examples with gold spans.
+- **A romanised variant family**: 163 Hinglish forms, giving script-independent
+  coverage that Dravidian languages lack.
+- **`label_hi` on every concept**, a dedicated column from the pre-multilingual
+  schema, used as a label source before falling back to English.
+
+## Hindi-specific behaviour that did NOT generalise
+
+Worth knowing, because these are genuinely Hindi properties rather than shared ones:
+
+- **Nukta folding** via `drop_nukta_after`. Unicode excludes base+nukta from
+  composition, so `ज़्यादा`/`ज्यादा` arrive as different codepoint sequences. `ड़`/`ढ़`
+  are deliberately excluded because they are distinct Hindi phonemes.
+- **No morphological suffix stripping.** Hindi marks case with separate
+  postpositions (`पैरों में`), so there is nothing to strip. The four Dravidian
+  languages suffix the marker onto the noun and need it. See
+  `docs/REGIONAL_LANGUAGE_NLP.md`.
+- **Romanisation folding rules** are tuned for Hindi phonology and apply only to
+  Latin-script text.

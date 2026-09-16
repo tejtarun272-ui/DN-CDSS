@@ -86,6 +86,61 @@ number_words:
   "thirty": 30
 
 # Fractional quantity words that stand in for "<number> <unit>".
+  # ---------------------------------------------------------------------------
+  # Dravidian numerals
+  # ---------------------------------------------------------------------------
+  # Cardinal numbers are general vocabulary, not clinical terminology. The forms
+  # for "three" are attested in the supervisor-validated sentences ("మూడు నెలలుగా",
+  # "ಮೂರು ತಿಂಗಳಿಂದ", "മൂന്ന് മാസമായി", "மூன்று மாதங்களாக"); the rest of each
+  # series follows the standard counting system of the language.
+  # Telugu
+  "ఒక": 1
+  "ఒకటి": 1
+  "రెండు": 2
+  "మూడు": 3
+  "నాలుగు": 4
+  "ఐదు": 5
+  "ఆరు": 6
+  "ఏడు": 7
+  "ఎనిమిది": 8
+  "తొమ్మిది": 9
+  "పది": 10
+  # Kannada
+  "ಒಂದು": 1
+  "ಎರಡು": 2
+  "ಮೂರು": 3
+  "ನಾಲ್ಕು": 4
+  "ಐದು": 5
+  "ಆರು": 6
+  "ಏಳು": 7
+  "ಎಂಟು": 8
+  "ಒಂಬತ್ತು": 9
+  "ಹತ್ತು": 10
+  # Malayalam
+  "ഒന്ന്": 1
+  "ഒരു": 1
+  "രണ്ട്": 2
+  "മൂന്ന്": 3
+  "നാല്": 4
+  "അഞ്ച്": 5
+  "ആറ്": 6
+  "ഏഴ്": 7
+  "എട്ട്": 8
+  "ഒമ്പത്": 9
+  "പത്ത്": 10
+  # Tamil
+  "ஒன்று": 1
+  "ஒரு": 1
+  "இரண்டு": 2
+  "மூன்று": 3
+  "நான்கு": 4
+  "ஐந்து": 5
+  "ஆறு": 6
+  "ஏழு": 7
+  "எட்டு": 8
+  "ஒன்பது": 9
+  "பத்து": 10
+
 fraction_words:
   "आधा": 0.5
   "आधे": 0.5
@@ -117,16 +172,38 @@ additive_half_markers:
 units:
   - unit: day
     days: 1
-    forms: ["दिन", "दिनों", "din", "dino", "dinon", "day", "days"]
+    forms: ["दिन", "दिनों", "din", "dino", "dinon", "day", "days",
+             # Telugu / Kannada / Malayalam / Tamil
+             "రోజు", "రోజులు", "రోజుల",
+             "ದಿನ", "ದಿನಗಳು", "ದಿನಗಳಿಂದ",
+             "ദിവസം", "ദിവസങ്ങൾ", "ദിവസമായി",
+             "நாள்", "நாட்கள்", "நாட்களாக"]
   - unit: week
     days: 7
-    forms: ["हफ्ता", "हफ्ते", "हफ़्ते", "सप्ताह", "hafta", "hafte", "haftey", "saptah", "week", "weeks"]
+    forms: ["हफ्ता", "हफ्ते", "हफ़्ते", "सप्ताह", "hafta", "hafte", "haftey", "saptah", "week", "weeks",
+             # Telugu / Kannada / Malayalam / Tamil
+             "వారం", "వారాలు", "వారాలుగా",
+             "ವಾರ", "ವಾರಗಳು", "ವಾರಗಳಿಂದ",
+             "ആഴ്ച", "ആഴ്ചകൾ", "ആഴ്ചയായി",
+             "வாரம்", "வாரங்கள்", "வாரங்களாக"]
   - unit: month
     days: 30.4375
-    forms: ["महीना", "महीने", "महीनों", "माह", "mahina", "mahine", "maheena", "mahiney", "mahino", "maah", "month", "months"]
+    forms: ["महीना", "महीने", "महीनों", "माह", "mahina", "mahine", "maheena", "mahiney", "mahino", "maah", "month", "months",
+             # Telugu / Kannada / Malayalam / Tamil. The inflected forms
+             # "నెలలుగా", "ತಿಂಗಳಿಂದ", "മാസമായി" and "மாதங்களாக" are the ones that
+             # actually appear in the supervisor-validated sentences.
+             "నెల", "నెలలు", "నెలలుగా", "నెలల",
+             "ತಿಂಗಳು", "ತಿಂಗಳ", "ತಿಂಗಳಿಂದ", "ತಿಂಗಳುಗಳು",
+             "മാസം", "മാസങ്ങൾ", "മാസമായി", "മാസങ്ങളായി",
+             "மாதம்", "மாதங்கள்", "மாதங்களாக", "மாதமாக"]
   - unit: year
     days: 365.25
-    forms: ["साल", "सालों", "वर्ष", "बरस", "saal", "sal", "salon", "saalon", "varsh", "baras", "year", "years"]
+    forms: ["साल", "सालों", "वर्ष", "बरस", "saal", "sal", "salon", "saalon", "varsh", "baras", "year", "years",
+             # Telugu / Kannada / Malayalam / Tamil
+             "సంవత్సరం", "సంవత్సరాలు", "ఏళ్లు", "ఏళ్లుగా",
+             "ವರ್ಷ", "ವರ್ಷಗಳು", "ವರ್ಷಗಳಿಂದ",
+             "വർഷം", "വർഷങ്ങൾ", "വർഷമായി",
+             "வருடம்", "வருடங்கள்", "ஆண்டு", "ஆண்டுகளாக"]
 
 # ---------------------------------------------------------------------------
 # Optional words surrounding a duration expression

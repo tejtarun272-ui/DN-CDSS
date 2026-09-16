@@ -15,15 +15,22 @@
 import { NavLink, Outlet } from 'react-router-dom';
 
 import { useMeta } from './MetaProvider';
+import { InterfaceLanguageSelector } from './LanguageSelector';
+import { useI18n } from '@/lib/i18n';
 
-const NAV_ITEMS: Array<{ to: string; label: string; end?: boolean }> = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/assessment', label: 'Assessment' },
-  { to: '/history', label: 'History' },
-  { to: '/evidence', label: 'Knowledge base' },
-  { to: '/dashboard', label: 'Research dashboard' },
-  { to: '/model', label: 'Model information' },
-  { to: '/about', label: 'About & disclaimer' },
+/**
+ * Navigation. Labels are i18n keys, not literals, so the chrome follows the
+ * selected interface language.
+ */
+const NAV_ITEMS: Array<{ to: string; labelKey: string; end?: boolean }> = [
+  { to: '/', labelKey: 'nav.home', end: true },
+  { to: '/assessment', labelKey: 'nav.assessment' },
+  { to: '/history', labelKey: 'nav.history' },
+  { to: '/evidence', labelKey: 'nav.evidence' },
+  { to: '/dashboard', labelKey: 'nav.dashboard' },
+  { to: '/model', labelKey: 'nav.model' },
+  { to: '/languages', labelKey: 'nav.languages' },
+  { to: '/about', labelKey: 'nav.about' },
 ];
 
 function navClasses({ isActive }: { isActive: boolean }): string {
@@ -35,6 +42,7 @@ function navClasses({ isActive }: { isActive: boolean }): string {
 
 export function AppShell() {
   const { appShortName, appName, meta, isError } = useMeta();
+  const { t } = useI18n();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -81,6 +89,12 @@ export function AppShell() {
                   API unreachable
                 </span>
               ) : null}
+              {/*
+                Interface language. Separate from the per-assessment output
+                language on the assessment form: this one is a persistent user
+                preference for the application chrome.
+              */}
+              <InterfaceLanguageSelector />
             </div>
           </div>
 
@@ -88,7 +102,7 @@ export function AppShell() {
           <nav aria-label="Primary" className="hidden gap-1 pb-2 lg:flex">
             {NAV_ITEMS.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={navClasses}>
-                {item.label}
+                {t(item.labelKey)}
               </NavLink>
             ))}
           </nav>
@@ -102,7 +116,7 @@ export function AppShell() {
             <nav aria-label="Primary" className="mt-2 flex flex-col gap-1">
               {NAV_ITEMS.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} className={navClasses}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </NavLink>
               ))}
             </nav>

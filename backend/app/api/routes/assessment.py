@@ -32,7 +32,7 @@ router = APIRouter(prefix="/assessment", tags=["assessment"])
     "",
     response_model=AssessmentResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Analyse a Hindi/Hinglish symptom description",
+    summary="Analyse a multilingual symptom description",
     responses={
         422: {"description": "Input failed validation."},
         503: {"description": "Model, knowledge base or database unavailable."},
@@ -49,7 +49,9 @@ def create_assessment(
     The response is read back from the database after the write, so what a client
     receives here is identical to a later ``GET`` of the same id.
     """
-    result = assessment_service.create_assessment(session, payload.text, settings)
+    result = assessment_service.create_assessment(
+        session, payload.text, settings, requested_language=payload.language
+    )
     response.headers["Location"] = f"{settings.api_prefix}/assessment/{result.id}"
     return result
 

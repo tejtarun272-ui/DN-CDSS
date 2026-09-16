@@ -283,3 +283,56 @@ What the evaluation **does** support:
 - retrieval surfaces a relevant cited passage for every example.
 
 What it does **not** support: any claim about screening accuracy in real patients.
+
+---
+
+# Update: multilingual evaluation
+
+Full treatment in `docs/MULTILINGUAL_EVALUATION.md`. Summary of what is new.
+
+## New scripts
+
+| Script | Report | Purpose |
+|---|---|---|
+| `ml/scripts/evaluate_cross_language.py` | `cross_language_evaluation.json` | canonical concept agreement across languages |
+| `ml/scripts/calibrate_threshold.py` | `threshold_calibration.json` | derive `extraction_min_similarity` for an encoder |
+| `scripts/acceptance_multilingual.py` | console | 7-language end-to-end against a running API |
+
+`ml/scripts/compare_encoders.py` was extended to report **per-language** separation
+margins and tokeniser fertility for all six scripts, and its selection criterion
+changed from the pooled margin to `min(per_language_margin) > 0.15`.
+
+That criterion change was necessary, not cosmetic. The pooled margin rates the
+previous encoder as usable on the strength of Hindi while three of its four Dravidian
+margins are negative. A multilingual system applies one configured threshold across
+every language, so the weakest language decides.
+
+## Headline results
+
+| Measure | Value |
+|---|---|
+| Cross-language agreement with expected concepts | 1.0000 |
+| Mean pairwise cross-language agreement | 0.9479 |
+| Negation agreement across languages | 14 / 14 |
+| Worst per-language encoder margin (LaBSE) | +0.2381 |
+| Strict span F1, test split | 0.8986 |
+| Concept-set F1, test split | 0.8471 |
+| Negation accuracy, test split | 1.0000 |
+
+## Methodology notes worth carrying forward
+
+**Threshold selection moved from `dev` to pooled `train+dev`.** On `dev` alone (13
+examples) strict F1 was flat across the entire 0.50–0.90 sweep — no signal at all.
+Pooling to 60 examples produced a genuine curve peaking at 0.84. Nothing is trained
+at the grounding stage, so pooling is legitimate; `test` stays held out.
+
+**Small-sample caution is now stated with every number.** The test split is 15
+examples and 37 gold entities, so a three-entity difference moves strict F1 by about
+8 points. The 15-example split and the 60-example selection set rank thresholds in
+*opposite* order, which is the clearest available evidence that differences of this
+size are noise.
+
+**Per-language slices report dashes, not zeros.** `metrics.by_language` covers only
+languages present in the labelled dataset — Hindi (support 20), Hinglish (8), mixed
+(7), English (2). Telugu, Kannada, Malayalam and Tamil have no labelled examples and
+show no score rather than a fabricated one.

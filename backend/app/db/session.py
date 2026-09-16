@@ -182,3 +182,15 @@ __all__ = [
     "reset_engine",
     "session_scope",
 ]
+
+
+def object_session_of(instance: object) -> Session | None:
+    """The Session an ORM instance is attached to, if any.
+
+    Used where a serialiser needs the session that loaded a row without having it
+    threaded through every call site.
+    """
+    from sqlalchemy import inspect as sa_inspect
+
+    state = sa_inspect(instance)
+    return state.session

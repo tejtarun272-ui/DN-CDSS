@@ -62,6 +62,22 @@ def _describe_entities(extraction: ExtractionResult) -> dict[str, list[dict[str,
     return grouped
 
 
+def _language_display(language: LanguageIdentification) -> str:
+    """Human-readable language description for the explanation timeline.
+
+    Renders code-mixed input as its components ("Hindi + English") rather than the
+    internal ``mixed`` status, which would tell a reader nothing.
+    """
+    if not language.components:
+        return language.language.value.replace("_", " ").title()
+    seen: list[str] = []
+    for component in language.components:
+        name = component.language.value.replace("_", " ").title()
+        if name not in seen:
+            seen.append(name)
+    return " + ".join(seen)
+
+
 def build_explanation(
     *,
     normalized: NormalizedText,
@@ -78,12 +94,21 @@ def build_explanation(
     steps.append(
         ExplanationStep(
             stage="language_identification",
-            title=f"Input classified as {language.language.value}",
+            # Show the composition, not the internal value: "mixed" is a status
+            # rather than a language and would be meaningless to a reader.
+            title=f"Input classified as {_language_display(language)}",
             detail=language.reason,
             evidence={
                 "language": language.language.value,
+                "primary_language": language.primary_language.value,
+                "display_name": _language_display(language),
                 "confidence": language.confidence,
+                "is_uncertain": language.is_uncertain,
+                "is_mixed": language.is_mixed,
+                "components": [component.to_dict() for component in language.components],
                 "script_profile": profile.to_dict(),
+                # Marker counts are the evidence for the romanised-Hindi branch
+                # specifically, and are 0 for every other language.
                 "hinglish_marker_count": language.hinglish_marker_count,
                 "hinglish_marker_ratio": language.hinglish_marker_ratio,
                 "method": "script-ratio and function-word lexicon classifier",
@@ -98,9 +123,9 @@ def build_explanation(
             stage="normalization",
             title="Text normalised for processing",
             detail=(
-                "Unicode form, invisible characters, Devanagari digits and repeated "
-                "characters were normalised. Character offsets were tracked so the "
-                "highlighted mentions below point at your original text."
+                "Unicode form, invisible characters, script-specific digits and "
+                "repeated characters were normalised. Character offsets were tracked "
+                "so the highlighted mentions below point at your original text."
                 if changed
                 else "The text required no normalisation changes."
             ),
@@ -119,9 +144,9 @@ def build_explanation(
             stage="tokenization",
             title=f"Transformer tokenised the input into {len(extraction.subword_preview)} subword tokens",
             detail=(
-                "These are the actual subword units the transformer read. Hindi and "
-                "romanised Hindi words are split by the model's own tokenizer, not by "
-                "any keyword list."
+                "These are the actual subword units the transformer read. Words are "
+                "split by the multilingual model's own tokenizer - the same one for "
+                "every supported script - not by any keyword list."
             ),
             evidence={
                 "word_tokens": extraction.token_count,

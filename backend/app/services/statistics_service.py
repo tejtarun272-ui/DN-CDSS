@@ -135,6 +135,19 @@ def build_statistics(session: Session, settings: Settings | None = None) -> Stat
         select(func.min(Assessment.created_at), func.max(Assessment.created_at))
     ).one()
 
+    # Output language is a separate fact from detected language: code-mixed input
+    # detects as "mixed" but renders in its dominant component, and a caller may
+    # override it. Reporting only one of the two would hide either the code-mixing
+    # rate or which languages users actually read results in.
+    by_output_language = _counted(
+        session.execute(
+            select(Assessment.output_language, func.count())
+            .where(Assessment.output_language.is_not(None))
+            .group_by(Assessment.output_language)
+            .order_by(func.count().desc())
+        ).all()
+    )
+
     by_language = _counted(
         session.execute(
             select(Assessment.detected_language, func.count())
@@ -258,6 +271,7 @@ def build_statistics(session: Session, settings: Settings | None = None) -> Stat
         first_assessment_at=first_at,
         last_assessment_at=last_at,
         assessments_by_language=by_language,
+        assessments_by_output_language=by_output_language,
         assessments_by_evidence_strength=by_strength,
         assessments_by_category=by_category,
         assessments_by_recommendation=by_recommendation,

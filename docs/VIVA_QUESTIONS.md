@@ -425,3 +425,211 @@ specificity, it cannot perform the examination the instrument depends on, and it
 authentication. What it *is* ready for is as a research instrument for studying how
 patients describe these symptoms in Hindi, and as a foundation for a properly validated
 study.
+
+---
+
+# Multilingual NLP viva questions
+
+Questions specific to the multilingual upgrade. Answers reference measurements in
+`ml/reports/` so a claim can always be traced to a run.
+
+## Architecture
+
+**1. Where exactly does your pipeline stop caring about language, and why there?**
+At the canonical concept key. Grounding maps a surface span in any script to a
+language-independent key such as `symptom.burning`; from that point the negation
+boolean, retrieval, the decision ruleset and the explanation see only keys and
+numbers. Placing the boundary there means a language-detection error can change the
+*wording* of the output but never a clinical finding —
+`test_language_choice_changes_presentation_not_findings` proves it.
+
+**2. Why not translate everything to English first and reuse the Hindi pipeline?**
+Every clinical result would then depend on translation quality for five languages,
+and translation errors would be indistinguishable from extraction errors. Grounding
+each language's own surface forms against its own terminology variants keeps failures
+attributable.
+
+**3. How would you add Bengali?** Eight data steps, no clinical-code change: Unicode
+block in `SCRIPT_BLOCKS`, `Language` enum entry, `script_languages` and
+`language_codes` in `normalization.yaml`, stopwords/morphology/negation/temporal
+resources, terminology variants with provenance, a localisation bundle, a frontend
+locale file, and a parallel evaluation case. Step eight is non-negotiable: run
+`compare_encoders.py` and confirm the per-language separation margin exceeds 0.15,
+because that is the step that caught the previous encoder failing four languages.
+
+**4. Your decision engine has no language parameter. How do you prove it?**
+Structurally, `grep -rn "language" backend/app/decision/` finds nothing relevant.
+Empirically, all eight acceptance inputs yield an identical 2/13 indicator score
+with the same fired indicators.
+
+## Model
+
+**5. Why did you change the encoder, and how did you decide?**
+Measured per-language separation margin — mean synonym cosine minus mean unrelated
+cosine. `paraphrase-multilingual-MiniLM-L12-v2` scored −0.0486 (te), −0.1380 (kn),
+−0.1654 (ml), +0.0662 (ta). A negative margin means unrelated terms score *higher*
+than synonyms, so no threshold can separate them. LaBSE scores +0.2381 to +0.2705
+across all five Indic languages.
+
+**6. That model tokenised Telugu with zero `<unk>` tokens. Why wasn't that enough?**
+Tokeniser coverage is not semantic coverage. XLM-R's vocabulary covers the scripts,
+but MiniLM's sentence embeddings were distilled on a parallel corpus that included
+Hindi, Gujarati and Marathi and excluded the four Dravidian languages. The tokeniser
+works; the vector space is unaligned. Checking for `<unk>` would have produced a
+false pass — the same class of error as MuRIL, where excellent Hindi tokenisation
+coexisted with anisotropic embeddings at ≈0.998 cosine for unrelated words.
+
+**7. Why is LaBSE better here specifically?** It is trained with a translation-ranking
+objective over parallel sentences in 109 languages. That objective *is* the
+"same concept expressed in different languages" alignment the canonical-concept layer
+needs, so cross-lingual alignment is the property being optimised rather than a
+side-effect.
+
+**8. LaBSE's pooled separation margin is +0.0840, lower than MiniLM's +0.2701. Why
+select it?** Because the pooled figure averages over the legacy Hindi/Hinglish pair
+set, which includes very short romanised tokens where LaBSE is anisotropic. A
+multilingual system applies one configured threshold across all languages, so the
+decision-relevant statistic is the **worst** per-language margin. By that criterion
+LaBSE is +0.2381 and MiniLM is −0.1654. The report's criterion field records this.
+
+**9. What did changing the encoder cost?** 471M parameters instead of 118M,
+768-dimensional vectors instead of 384, full re-embedding of 527 variants and 36
+chunks, and threshold recalibration from 0.62 to 0.84.
+
+## Detection
+
+**10. Your detector reports 1.00 confidence for a single Telugu word but 0.25 for a
+single romanised word. Isn't that inconsistent?** No, it reflects different evidence.
+Telugu script is written by exactly one supported language, so one word identifies
+it almost deterministically. A single Latin word identifies nothing — script is
+uninformative and the marker lexicon has one token — so confidence is low and
+`is_uncertain` triggers the manual selector. Reporting uncertainty for the Telugu
+case would be false modesty.
+
+**11. Why not a neural language-ID model?** Script ratio plus a function-word lexicon
+is explainable in the UI ("62% of letters are Telugu"), and for five languages in
+disjoint Unicode blocks it is near-deterministic. A neural score would be less
+accurate here and unexplainable.
+
+**12. How do you avoid the fake-confidence problem?** Confidence is margin × evidence.
+Margin is how far the deciding ratio cleared its threshold; evidence is how much text
+the decision rests on. Without the second factor, one marker-matching word gives
+ratio 1.0 and therefore confidence 1.0 for `"jalan"`.
+`test_confidence_is_never_a_constant` asserts the values actually vary.
+
+**13. What does `mixed` mean in your schema?** A composition status, not a language.
+When it is returned, `components` lists the languages present with shares, and the UI
+renders "Hindi + English". `primary_language` names the dominant non-English
+component, which selects the output bundle.
+
+## Regional-language NLP
+
+**14. What is the biggest structural difference between Hindi and Tamil for your
+pipeline?** Agglutination. Hindi marks case with a separate postposition
+(`पैरों में`, two tokens) so the base noun is directly matchable. Tamil suffixes it
+(`கால்கள்` + `இல்` → `கால்களில்`, one token), so whitespace tokenisation plus exact
+matching finds the Hindi form and misses the Tamil one.
+
+**15. How do you handle it, and why is your approach safe?** Two mechanisms. LaBSE
+bridges inflected-to-base semantically with a worst-case margin of +0.2360. Suffix
+stripping additionally supplies the orthographic channel. It is safe because
+`morphological_forms()` returns the surface form **plus** every stem and the caller
+scores all of them — an over-eager strip can only add a form that fails to match, it
+can never lose a match the surface form would have made.
+
+**16. Why strip iteratively with atomic suffixes instead of matching one long
+suffix?** Because agglutination stacks morphemes, and composite entries match false
+boundaries. A combined plural+ablative `ಗಳಿಂದ` occurs inside `ತಿಂಗಳಿಂದ` ("for
+months"), where the true split is `ತಿಂಗಳು` + `ಇಂದ`; stripping the composite yields
+the fragment `ತಿಂ`. Iterating `ಲ್ಲಿ` then `ಗಳ` handles both cases correctly.
+
+**17. Why is virama handling configured per language?** A virama normally signals an
+incomplete cluster, so `కాళ్లలో` → `కాళ్` must be rejected in favour of `కాళ్ల`. But
+Tamil writes consonant-final words with the pulli, and `கால்` is a complete word.
+Applying the rejection globally breaks Tamil, so `allow_virama_final: [ta]` is data.
+
+**18. Why does negation scope run backwards in all six Indic languages?** They are
+SOV and the negative particle is clause-final: `நாకు తిమ్మిరి లేదు` is "to-me
+numbness is-not". A forward-only NegEx window scopes over the next clause and misses
+the symptom, turning a denied symptom into a reported one. Scope direction is
+configured per cue, not assumed.
+
+## Terminology and integrity
+
+**19. You support four Dravidian languages but only 5 of 54 concepts have validated
+terms. Isn't that a failure?** It is the honest state, deliberately chosen and
+reported by `/api/languages`. Validated Dravidian clinical terminology exists in the
+literature — a Malayalam S-LANSS validation, DN4 translations — but the item wording
+is not freely reproducible. The choice was citing 5 concepts or inventing 49.
+Concepts without a validated term fall back to an English label flagged
+`is_fallback: true`.
+
+**20. How is that guarantee enforced rather than just documented?** The loader
+rejects any variant claiming `supervisor_validated` or `published_instrument`
+without a `verification_source`, and `test_regional_variants_cite_a_source` asserts
+it over the loaded index.
+
+**21. Why is the same form attached to both `body_location.leg` and
+`body_location.foot`?** None of the four languages lexically splits leg from foot the
+way English does; the validated sentences gloss `కాళ్లలో` as "my feet". Attaching to
+both — canonical on leg, colloquial at 0.85 on foot — makes the ambiguity explicit
+rather than forcing a choice the language does not make.
+
+**22. Why is `same_script` compared per script rather than as a boolean?** With six
+scripts, a Tamil span and a Telugu variant are both non-Devanagari, so a boolean test
+calls them same-script and lets `எரிச்சல்` match `మంట` on cosine alone with
+cross-script matching nominally disabled.
+
+## Localisation
+
+**23. Why don't your locale bundles contain symptom names?** They would be a second
+copy of the medical vocabulary, free to drift from the one the extractor matches
+against, and stripped of provenance. Labels are derived from the canonical
+terminology variant for the target language at render time.
+
+**24. How do you avoid machine-translating clinical output?** Localisation reads only
+structured data — concept keys, numbers, the decision category key — and renders it
+through the locale bundle. It never takes rendered text in one language and produces
+rendered text in another. The detailed clinical recommendation is not translated at
+all: it is passed through with its language declared.
+
+**25. Why does an unreviewed bundle ship an English disclaimer alongside?** The
+disclaimer is safety-critical. If the translation is imperfect, the reader still has
+the wording that was reviewed. The loader refuses to load a non-reviewed bundle
+without it — a test caught the Hindi bundle missing it, because the original check
+keyed off one specific status value instead of deriving from `is_reviewed`.
+
+## Evaluation
+
+**26. What does your cross-language evaluation actually measure?** Jaccard overlap of
+canonical concept sets between languages for equivalent input: 1.0000 against
+expected concepts, 0.9479 mean pairwise, 14/14 negation agreement.
+
+**27. Why not compare confidence scores across languages?** Terminology coverage and
+variant weights differ per language, so equal confidences would indicate a bug.
+Tamil scores 0.90 because the attested `எரிச்சலும்` is a colloquial variant at weight
+0.9; Telugu `మంట` is canonical at 1.0.
+
+**28. Pairwise agreement is 0.857 on one negation case. What is wrong?** Nothing. The
+validated Malayalam expression for burning is `കത്തുന്ന പോലെ വേദന`, literally "pain
+as if burning", so it genuinely asserts pain as well while the English does not.
+Extracting `symptom.pain` from Malayalam is correct. The dataset declares it with
+`per_language_also_expect` rather than forcing agreement, because forcing it would
+hide a real property of the language.
+
+**29. Your per-language F1 table has dashes for four languages. Why not run the
+evaluation?** There is no clinician-annotated corpus for them. A number computed on
+a handful of constructed sentences would be read as clinical accuracy. The dashboard
+shows "Not evaluated yet." rather than a fabricated row.
+
+**30. You selected the threshold on train+dev, not dev. Why?** Dev alone is 13
+examples and strict F1 was flat across the entire 0.50–0.90 range there — no signal.
+Pooling train+dev gives 60 examples and a genuine curve peaking at 0.84. Nothing is
+trained at this stage, so pooling is legitimate, and test stays held out.
+
+**31. LaBSE scores 0.8986 on the test split against your committed baseline of
+0.9444. Is that a regression?** Not a meaningful one. That is 3 entities out of 37 on
+15 examples, and the same split ranks thresholds in the opposite order to the
+60-example selection set. On all 73 labelled examples LaBSE is better on Hindi and
+Hinglish — strict F1 0.9213 vs 0.8929, false negatives 15–17 vs 21–25. The pooled
+comparison is the one to read.

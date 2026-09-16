@@ -1,0 +1,91 @@
+{
+  "_comment": [
+    "UI chrome only: navigation, buttons, page titles, form labels.",
+    "",
+    "Clinical CONTENT is never translated here. Symptom names, decision categories,",
+    "evidence and the disclaimer all arrive already localised in the API response's",
+    "localized_output field, derived from canonical concepts and the terminology",
+    "resource. Duplicating them in the frontend would create a second copy of the",
+    "medical vocabulary that could drift from the one the extractor matches against.",
+    "",
+    "Adding a language: copy this directory, translate the values, register it in",
+    "src/lib/i18n.tsx. No component changes."
+  ],
+  "locale": "en",
+  "nav": {
+    "home": "Home",
+    "assessment": "Symptom Assessment",
+    "history": "History",
+    "evidence": "Knowledge Base",
+    "dashboard": "Research Dashboard",
+    "model": "Model Information",
+    "languages": "Language Support",
+    "about": "About"
+  },
+  "common": {
+    "loading": "Loading",
+    "error": "Something went wrong",
+    "retry": "Try again",
+    "empty": "Nothing to show yet",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "viewDetails": "View details",
+    "notEvaluated": "Not evaluated yet.",
+    "noData": "No assessment data available yet."
+  },
+  "assessment": {
+    "title": "Symptom Assessment",
+    "intro": "Describe the symptoms in your own words, in any supported language.",
+    "inputLabel": "Symptom description",
+    "placeholder": "For example: my feet have been burning and numb for three months",
+    "submit": "Analyse symptoms",
+    "analysing": "Analysing",
+    "languageLabel": "Language",
+    "languageAuto": "Detect automatically",
+    "languageHelp": "Leave on automatic unless the detected language looks wrong. This changes the language of the result, not the analysis.",
+    "charCount": "{count} characters",
+    "voiceStart": "Speak instead of typing",
+    "voiceStop": "Stop recording",
+    "voiceUnsupported": "Speech input is not available in this browser. You can type instead.",
+    "voiceLanguageUnsupported": "Speech input is not available for {language} in this browser. You can type instead."
+  },
+  "result": {
+    "title": "Analysis result",
+    "detectedLanguage": "Detected language",
+    "confidence": "Detection confidence",
+    "uncertainLanguage": "The language could not be determined confidently. You can set it manually and analyse again.",
+    "renderedIn": "Result shown in {language}",
+    "unreviewedTranslation": "The interface translation for this language has not been reviewed by a qualified translator.",
+    "englishLabelNote": "Some names are shown in English because no validated translation exists for them yet.",
+    "howProduced": "How it was produced",
+    "originalText": "Text you submitted",
+    "noFindings": "No symptoms were identified in the text provided."
+  },
+  "languages": {
+    "title": "Language Support",
+    "intro": "What is actually supported in each language, measured rather than asserted.",
+    "interface": "Interface translation",
+    "terminology": "Clinical terminology",
+    "conceptsCovered": "Concepts with a validated term",
+    "variants": "Surface forms",
+    "attributed": "With a citable source",
+    "encoderMargin": "Encoder separation margin",
+    "reviewed": "Reviewed",
+    "unreviewed": "Not reviewed",
+    "selectable": "Can be chosen manually",
+    "detectedAs": "Assessments detected as this language",
+    "renderedIn": "Assessments shown in this language"
+  },
+  "dashboard": {
+    "title": "Research Dashboard",
+    "byLanguage": "Assessments by language",
+    "detectedLanguage": "Detected language",
+    "outputLanguage": "Output language",
+    "entityStats": "Entity extraction",
+    "retrievalStats": "Knowledge retrieval",
+    "decisionStats": "Decision support distribution",
+    "modelVersion": "Model version"
+  },
+  "disclaimerHeading": "Important"
+}

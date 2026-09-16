@@ -1,0 +1,73 @@
+# =============================================================================
+# Localisation bundle: Telugu (తెలుగు)
+# =============================================================================
+# Presentation strings only - headings, connectives and the disclaimer. Symptom
+# and body-part names are NOT here; they are derived from the canonical Telugu
+# terminology variants, which carry their own provenance records.
+#
+# `symptoms_detected` is reproduced verbatim from the project brief and is
+# supervisor-provided. The remaining strings are project-authored translations of
+# the English reference bundle and have not been reviewed by a qualified
+# translator. /api/languages reports this status, and the UI surfaces it, so no
+# claim of professional localisation is made.
+#
+# The disclaimer additionally carries `disclaimer_en` so the English wording
+# travels with it. That text is safety-critical: if the translation is imperfect,
+# the reader still has the authoritative version rather than only an unreviewed
+# rendering.
+# =============================================================================
+locale: te
+language_name: Telugu
+language_endonym: తెలుగు
+translation_status: project_authored_unreviewed
+translation_source: >-
+  strings.symptoms_detected supplied by the project supervisor; remaining strings
+  authored for this project and not reviewed by a qualified translator
+text_direction: ltr
+speech_locale: te-IN
+
+strings:
+  detected_language: "గుర్తించిన భాష"
+  detected_language_mixed: "{language}"
+  language_uncertain: "ఇన్‌పుట్ భాషను కచ్చితంగా గుర్తించలేకపోయాము. మీరు దానిని స్వయంగా ఎంచుకోవచ్చు."
+  language_confidence: "గుర్తింపు నిశ్చయత"
+
+  symptoms_detected: "విశ్లేషణలో గుర్తించిన లక్షణాలు"
+  no_symptoms_detected: "ఇచ్చిన వివరణలో ఎటువంటి లక్షణాలు గుర్తించబడలేదు."
+  symptoms_denied: "స్పష్టంగా లేవని చెప్పిన లక్షణాలు"
+  body_locations: "ప్రస్తావించిన శరీర భాగాలు"
+  duration: "తెలిపిన వ్యవధి"
+  severity: "తెలిపిన తీవ్రత"
+  frequency: "తెలిపిన తరచుదనం"
+  temporal_pattern: "సమయ నమూనా"
+  risk_factors: "సంబంధిత ప్రమాద కారకాలు"
+  medical_history: "సంబంధిత వైద్య చరిత్ర"
+  red_flags: "వెంటనే దృష్టి పెట్టవలసిన అంశాలు"
+  evidence: "సహాయక వైద్య ఆధారాలు"
+  assessment: "నిర్ణయ సహాయ మదింపు"
+  explanation: "ఈ ఫలితం ఎలా వచ్చింది"
+  recommendation: "సూచించిన తదుపరి చర్య"
+  disclaimer_heading: "ముఖ్యమైనది"
+
+  duration_days: "{count} రోజులు"
+  duration_weeks: "{count} వారాలు"
+  duration_months: "{count} నెలలు"
+  duration_years: "{count} సంవత్సరాలు"
+  score_summary: "{max_score} లో {score} స్క్రీనింగ్ సూచికలు గుర్తించబడ్డాయి"
+  not_stated: "పేర్కొనలేదు"
+  untranslated_label_note: "ఆంగ్లంలో చూపబడింది"
+
+  category_insufficient_information: "సూచికలను అంచనా వేయడానికి తగినంత లక్షణ సమాచారం లేదు"
+  category_few_indicators: "న్యూరోపతి లక్షణ సూచికలు కొన్ని మాత్రమే కనిపించాయి"
+  category_several_indicators: "న్యూరోపతి లక్షణ సూచికలు అనేకం కనిపించాయి"
+  category_pattern_consistent_with_screening_positive: "లక్షణ నమూనా సవరించిన స్క్రీనింగ్ పరిమితికి అనుగుణంగా ఉంది"
+  category_extensive_pattern: "స్క్రీనింగ్ అంశాలలో విస్తృత లక్షణ నమూనా"
+
+disclaimer: >-
+  ఇది వైద్య నిర్ణయ సహాయం మరియు లక్షణాల అవగాహన కోసం రూపొందించిన పరిశోధన నమూనా.
+  ఇది కచ్చితమైన వైద్య నిర్ధారణను ఇవ్వదు. వైద్య పరీక్ష కోసం అర్హత కలిగిన ఆరోగ్య
+  నిపుణుడిని సంప్రదించండి.
+disclaimer_en: >-
+  This is a research prototype for clinical decision support and symptom
+  understanding. It does not provide a definitive medical diagnosis. Please
+  consult a qualified healthcare professional for medical evaluation.

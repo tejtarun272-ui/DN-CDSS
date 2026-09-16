@@ -120,6 +120,11 @@ class VariantRecord:
     #: Number of content (non-stopword) tokens. Used for length compatibility:
     #: "pair" (1) must not match "nange pair chalna" (3) at full strength.
     content_length: int
+    #: How this surface form was established. Grounding may exclude unverified
+    #: forms, so the project never presents unattributed regional-language
+    #: medical terminology as validated.
+    verification: str = "unverified"
+    verification_source: str | None = None
 
 
 class TerminologyIndex:
@@ -266,6 +271,8 @@ def build_terminology_index(
                     weight=float(variant.weight),
                     trigrams=character_ngrams(folded or variant.normalized_form.lower()),
                     content_length=max(1, len(tokens)),
+                    verification=variant.verification,
+                    verification_source=variant.verification_source,
                 )
             )
             stored = (

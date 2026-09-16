@@ -9,6 +9,18 @@
 
 terminology_version: "2026.09.1"
 
+# Provenance default for variants in this file that do not declare their own.
+#
+# "project_authored" is an honest label, not a rubber stamp: these Hindi,
+# Hinglish and English surface forms were written during development and are
+# exercised by the labelled evaluation set in ml/datasets, but they have not been
+# signed off by an independent native-speaker clinician. Variants carrying
+# "supervisor_validated" cite the specific validated sentence they come from.
+#
+# /api/languages reports the mix per language so terminology coverage is never
+# overstated. See docs/TERMINOLOGY_NORMALIZATION.md.
+default_verification: project_authored
+
 concepts:
   # -------------------------------------------------------------------------
   # BODY_LOCATION
@@ -39,6 +51,30 @@ concepts:
       - { form: "foot", language: en, script: latin, type: synonym }
       - { form: "feet", language: en, script: latin, type: synonym }
       - { form: "soles", language: en, script: latin, type: synonym, weight: 0.9 }
+      - { form: "కాళ్లు", language: te, script: telugu, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # glossed as 'feet' in the validated sentence; Telugu does not split leg/foot
+      - { form: "కాళ్లలో", language: te, script: telugu, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
+      - { form: "ಕಾಲುಗಳು", language: kn, script: kannada, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # glossed as 'feet' in the validated sentence
+      - { form: "ಕಾಲುಗಳಲ್ಲಿ", language: kn, script: kannada, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
+      - { form: "കാലുകൾ", language: ml, script: malayalam, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # glossed as 'feet' in the validated sentence
+      - { form: "കാലുകളിൽ", language: ml, script: malayalam, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
+      - { form: "கால்கள்", language: ta, script: tamil, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # glossed as 'feet' in the validated sentence
+      - { form: "கால்களில்", language: ta, script: tamil, type: colloquial, weight: 0.85,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
 
   - concept_key: body_location.leg
     entity_type: BODY_LOCATION
@@ -60,6 +96,42 @@ concepts:
       - { form: "leg", language: en, script: latin, type: synonym }
       - { form: "legs", language: en, script: latin, type: synonym }
       - { form: "calf", language: en, script: latin, type: synonym, weight: 0.9 }
+      - { form: "కాళ్లు", language: te, script: telugu, type: canonical,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested base of 'కాళ్లలో'
+      - { form: "కాళ్లలో", language: te, script: telugu, type: colloquial, weight: 0.95,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
+      - { form: "కాళ్ల", language: te, script: telugu, type: synonym, weight: 0.9,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # oblique stem
+      - { form: "ಕಾಲುಗಳು", language: kn, script: kannada, type: canonical,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested base of 'ಕಾಲುಗಳಲ್ಲಿ'
+      - { form: "ಕಾಲುಗಳಲ್ಲಿ", language: kn, script: kannada, type: colloquial, weight: 0.95,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
+      - { form: "ಕಾಲು", language: kn, script: kannada, type: synonym, weight: 0.9,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # singular
+      - { form: "കാലുകൾ", language: ml, script: malayalam, type: canonical,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested base of 'കാലുകളിൽ'
+      - { form: "കാലുകളിൽ", language: ml, script: malayalam, type: colloquial, weight: 0.95,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
+      - { form: "കാല്", language: ml, script: malayalam, type: synonym, weight: 0.9,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # singular
+      - { form: "கால்கள்", language: ta, script: tamil, type: canonical,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested base of 'கால்களில்'
+      - { form: "கால்களில்", language: ta, script: tamil, type: colloquial, weight: 0.95,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # attested locative form
+      - { form: "கால்", language: ta, script: tamil, type: synonym, weight: 0.9,
+          verification: supervisor_validated,
+          verification_source: "Project supervisor validated clinical sentence set, 2026-09; see docs/LANGUAGE_SUPPORT.md" }  # singular
 
   - concept_key: body_location.toe
     entity_type: BODY_LOCATION

@@ -243,14 +243,24 @@ class TerminologyVariant(Base, TimestampMixin):
     surface_form: Mapped[str] = mapped_column(String(255), nullable=False)
     #: Output of the same normaliser applied to user input, so comparison is fair.
     normalized_form: Mapped[str] = mapped_column(String(255), nullable=False)
-    #: hi | en | hinglish
+    #: en | hi | te | kn | ml | ta | hinglish
     language: Mapped[str] = mapped_column(String(16), nullable=False)
-    #: devanagari | latin | mixed
+    #: devanagari | telugu | kannada | malayalam | tamil | latin
     script: Mapped[str] = mapped_column(String(16), nullable=False)
     #: canonical | synonym | transliteration | colloquial | spelling_variant
     variant_type: Mapped[str] = mapped_column(String(32), nullable=False)
     #: Down-weights loose colloquialisms relative to canonical terms.
     weight: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+
+    #: How this surface form was established, and by whom. Recorded per variant
+    #: because the project must never present unattributed regional-language
+    #: medical terminology as if it were validated. ``unverified`` variants are
+    #: loaded but excluded from grounding unless explicitly enabled, so coverage
+    #: gaps surface as honestly reported gaps rather than as silent guesses.
+    verification: Mapped[str] = mapped_column(String(32), nullable=False, default="unverified")
+    #: Free-text citation for ``verification``: instrument name, publication, or
+    #: the person who validated it.
+    verification_source: Mapped[str | None] = mapped_column(Text)
 
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
     embedding_model: Mapped[str | None] = mapped_column(String(255))
@@ -329,6 +339,15 @@ class Assessment(Base, TimestampMixin):
     #: hindi | hinglish | english | mixed | unknown
     detected_language: Mapped[str] = mapped_column(String(24), nullable=False, index=True)
     language_confidence: Mapped[float | None] = mapped_column(Float)
+    #: Language the result was actually rendered in. Distinct from
+    #: ``detected_language``: code-mixed input detects as ``mixed`` but renders in
+    #: its dominant non-English component, and the caller may override it
+    #: entirely. Indexed because the research dashboard reports per-language
+    #: volumes and needs both facts.
+    output_language: Mapped[str | None] = mapped_column(String(24), index=True)
+    #: Set when the caller explicitly chose the output language, so an override
+    #: can be distinguished from automatic detection during analysis.
+    requested_language: Mapped[str | None] = mapped_column(String(24))
     script_profile: Mapped[dict[str, Any] | None] = mapped_column(SAJSON)
 
     # -- execution --------------------------------------------------------

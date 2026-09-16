@@ -191,3 +191,54 @@ Record, per [`RESEARCH_METHODOLOGY.md`](RESEARCH_METHODOLOGY.md): dataset name, 
 URL, licence, version, retrieval date, preprocessing applied, and how its annotation
 scheme maps onto the schema above. Keep the constructed set as a separate slice so
 results on each remain distinguishable.
+
+---
+
+# Update: multilingual datasets
+
+## Labelled NER dataset — unchanged
+
+Still 73 examples across `train`/`dev`/`test`, covering Hindi (35), Hinglish (23),
+English (12) and mixed (3). **No Telugu, Kannada, Malayalam or Tamil examples exist**,
+which is why per-language metrics for those four report dashes rather than scores.
+
+Producing one would require a native-speaker clinician to author and annotate
+symptom descriptions per language. That is the single highest-value piece of future
+work for this project.
+
+## Parallel multilingual dataset — new
+
+`ml/data/multilingual/parallel_cases.yaml`
+
+Structurally different from the NER dataset, because it answers a different question.
+The NER dataset has per-example gold *spans*; this one states one clinical meaning per
+case and gives an equivalent sentence per language, with the expected concepts written
+**once** in canonical form. That is precisely the property under test: equivalent
+meaning must reach equivalent canonical concepts regardless of language.
+
+Six cases: the acceptance scenario, two negation cases, code-mixing, an ambiguous
+input that must yield nothing, and a short single-word input.
+
+### Provenance
+
+The Telugu, Kannada, Malayalam and Tamil sentences in `acceptance_burning_numb` are
+the supervisor-supplied validated sentences, reproduced verbatim, and are the
+provenance root for every regional-language term in the terminology. Other cases are
+built from that validated vocabulary plus grammatical particles declared in
+`negation.yaml`. No clinical term appears in the dataset that is not already in
+`knowledge/terminology` with a provenance record.
+
+### Two fields that exist to avoid faking agreement
+
+`per_language_also_expect` and `per_language_also_negate` declare genuine semantic
+differences between the validated sentences. The Malayalam expression for burning is
+`കത്തുന്ന പോലെ വേദന` — "pain as if burning" — so the Malayalam sentence asserts *pain*
+where the English does not. Extracting `symptom.pain` there is correct, and forcing
+the concept sets to match would hide a real property of the language.
+
+`expect_language_uncertain_for` similarly declares that uncertainty is expected for
+Latin-script single words but *not* for Indic-script ones, since script identifies the
+language in the second case.
+
+Both fields exist because the alternative — adjusting the expectation until every
+language agrees — would produce a dataset that cannot detect the thing it is for.

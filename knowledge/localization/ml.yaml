@@ -1,0 +1,66 @@
+# =============================================================================
+# Localisation bundle: Malayalam (മലയാളം)
+# =============================================================================
+# Presentation strings only. Symptom and body-part names are derived from the
+# canonical Malayalam terminology variants, which carry their own provenance.
+#
+# `symptoms_detected` is reproduced verbatim from the project brief and is
+# supervisor-provided. The remaining strings are project-authored and unreviewed;
+# `disclaimer_en` carries the authoritative English wording alongside because
+# that text is safety-critical.
+# =============================================================================
+locale: ml
+language_name: Malayalam
+language_endonym: മലയാളം
+translation_status: project_authored_unreviewed
+translation_source: >-
+  strings.symptoms_detected supplied by the project supervisor; remaining strings
+  authored for this project and not reviewed by a qualified translator
+text_direction: ltr
+speech_locale: ml-IN
+
+strings:
+  detected_language: "കണ്ടെത്തിയ ഭാഷ"
+  detected_language_mixed: "{language}"
+  language_uncertain: "നൽകിയ വാചകത്തിന്റെ ഭാഷ ഉറപ്പായി കണ്ടെത്താനായില്ല. നിങ്ങൾ അത് സ്വയം തിരഞ്ഞെടുക്കാം."
+  language_confidence: "കണ്ടെത്തലിന്റെ ഉറപ്പ്"
+
+  symptoms_detected: "വിശകലനത്തിൽ കണ്ടെത്തിയ ലക്ഷണങ്ങൾ"
+  no_symptoms_detected: "നൽകിയ വിവരണത്തിൽ ഒരു ലക്ഷണവും കണ്ടെത്തിയില്ല."
+  symptoms_denied: "വ്യക്തമായി ഇല്ലെന്ന് പറഞ്ഞ ലക്ഷണങ്ങൾ"
+  body_locations: "പരാമർശിച്ച ശരീരഭാഗങ്ങൾ"
+  duration: "പറഞ്ഞ കാലയളവ്"
+  severity: "പറഞ്ഞ തീവ്രത"
+  frequency: "പറഞ്ഞ ആവൃത്തി"
+  temporal_pattern: "സമയക്രമം"
+  risk_factors: "ബന്ധപ്പെട്ട അപകട ഘടകങ്ങൾ"
+  medical_history: "ബന്ധപ്പെട്ട രോഗചരിത്രം"
+  red_flags: "ഉടൻ ശ്രദ്ധ വേണ്ട കാര്യങ്ങൾ"
+  evidence: "പിന്തുണയ്ക്കുന്ന വൈദ്യശാസ്ത്ര തെളിവ്"
+  assessment: "തീരുമാന സഹായ വിലയിരുത്തൽ"
+  explanation: "ഈ ഫലം എങ്ങനെ ലഭിച്ചു"
+  recommendation: "നിർദ്ദേശിക്കുന്ന അടുത്ത നടപടി"
+  disclaimer_heading: "പ്രധാനം"
+
+  duration_days: "{count} ദിവസം"
+  duration_weeks: "{count} ആഴ്ച"
+  duration_months: "{count} മാസം"
+  duration_years: "{count} വർഷം"
+  score_summary: "{max_score} ൽ {score} സ്ക്രീനിംഗ് സൂചകങ്ങൾ കണ്ടെത്തി"
+  not_stated: "പറഞ്ഞിട്ടില്ല"
+  untranslated_label_note: "ഇംഗ്ലീഷിൽ കാണിച്ചിരിക്കുന്നു"
+
+  category_insufficient_information: "സൂചകങ്ങൾ വിലയിരുത്താൻ മതിയായ ലക്ഷണ വിവരം ഇല്ല"
+  category_few_indicators: "നാഡീരോഗത്തിന്റെ കുറച്ച് ലക്ഷണ സൂചകങ്ങൾ മാത്രം കണ്ടെത്തി"
+  category_several_indicators: "നാഡീരോഗത്തിന്റെ നിരവധി ലക്ഷണ സൂചകങ്ങൾ കണ്ടെത്തി"
+  category_pattern_consistent_with_screening_positive: "ലക്ഷണ രീതി പുതുക്കിയ സ്ക്രീനിംഗ് പരിധിയോട് യോജിക്കുന്നു"
+  category_extensive_pattern: "സ്ക്രീനിംഗ് വിഷയങ്ങളിൽ വ്യാപകമായ ലക്ഷണ രീതി"
+
+disclaimer: >-
+  ഇത് വൈദ്യ തീരുമാന സഹായത്തിനും ലക്ഷണങ്ങൾ മനസ്സിലാക്കുന്നതിനും വേണ്ടിയുള്ള ഒരു
+  ഗവേഷണ മാതൃകയാണ്. ഇത് ഉറപ്പായ വൈദ്യ നിർണ്ണയം നൽകുന്നില്ല. വൈദ്യ പരിശോധനയ്ക്കായി
+  യോഗ്യതയുള്ള ആരോഗ്യ വിദഗ്ദ്ധനെ സമീപിക്കുക.
+disclaimer_en: >-
+  This is a research prototype for clinical decision support and symptom
+  understanding. It does not provide a definitive medical diagnosis. Please
+  consult a qualified healthcare professional for medical evaluation.

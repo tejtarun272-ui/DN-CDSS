@@ -46,7 +46,20 @@ from app.db.models import (
 from app.nlp.encoder import ModelRole, get_model_registry
 from app.nlp.pipeline import PipelineResult, run_pipeline
 from app.nlp.resources import content_sha
+from app.localization.output import (
+    build_localized_output,
+    resolve_target_language,
+)
+from app.nlp.languages import Language
+from app.nlp.normalizer import (
+    LanguageComponent,
+    LanguageIdentification,
+    build_script_profile,
+)
+from app.nlp.terminology import get_terminology_index
 from app.schemas.assessment import (
+    LanguageComponentOut,
+    LocalizedOutputOut,
     AssessmentResponse,
     AssessmentSummary,
     DecisionOut,
@@ -134,9 +147,16 @@ def persist_assessment(
     session: Session,
     result: PipelineResult,
     settings: Settings | None = None,
+    requested_language: str | None = None,
 ) -> Assessment:
-    """Write a completed pipeline run and all its child rows."""
+    """Write a completed pipeline run and all its child rows.
+
+    ``requested_language`` records an explicit output-language choice by the
+    caller. It affects presentation only; the clinical rows written here are the
+    language-independent canonical concepts either way.
+    """
     settings = settings or get_settings()
+    output_language = resolve_target_language(result.language, requested_language)
     model_version = get_or_create_model_version(session, settings)
     # Recorded per assessment so a stored result remains attributable to the
     # exact knowledge release that produced its evidence.
@@ -156,11 +176,20 @@ def persist_assessment(
         normalized_text=result.normalized.text,
         detected_language=result.language.language.value,
         language_confidence=result.language.confidence,
+        output_language=str(output_language),
+        requested_language=(str(requested_language) if requested_language else None),
         script_profile={
             **result.language.script_profile.to_dict(),
             "hinglish_marker_count": result.language.hinglish_marker_count,
             "hinglish_marker_ratio": result.language.hinglish_marker_ratio,
             "reason": result.language.reason,
+            # Language composition is stored so the response can be rebuilt from
+            # the database alone. That is what keeps a GET byte-identical to the
+            # POST that created it, rather than re-running detection later.
+            "primary_language": str(result.language.primary_language),
+            "is_uncertain": result.language.is_uncertain,
+            "is_mixed": result.language.is_mixed,
+            "components": [c.to_dict() for c in result.language.components],
         },
         status="completed",
         processing_ms=result.total_ms,
@@ -412,14 +441,60 @@ def _disclaimer_from(assessment: Assessment, settings: Settings) -> DisclaimerOu
     )
 
 
+def _language_display_name(language: str) -> str:
+    """Human-readable name for a language value, never a bare code.
+
+    Reads the endonym-bearing localisation bundle, so there is one source of
+    truth for language names and adding a language needs no change here.
+    ``mixed``/``unknown`` have no bundle and keep a readable title-case form.
+    """
+    from app.localization.resources import get_localization_catalogue
+
+    catalogue = get_localization_catalogue()
+    bundle = catalogue.bundles.get(language)
+    if bundle is not None:
+        return bundle.language_name
+    return language.replace("_", " ").title()
+
+
 def to_response(assessment: Assessment, settings: Settings | None = None) -> AssessmentResponse:
     """Map persisted rows to the public payload."""
     settings = settings or get_settings()
     profile = dict(assessment.script_profile or {})
+    # Composition was stored at write time, so the payload is rebuilt from the
+    # database rather than by re-running detection. That is what keeps a GET
+    # byte-identical to the POST that produced it.
+    stored_components = list(profile.pop("components", []) or [])
+    primary_language = str(
+        profile.pop("primary_language", "") or assessment.detected_language
+    )
+    is_uncertain = bool(profile.pop("is_uncertain", False))
+    is_mixed = bool(profile.pop("is_mixed", len(stored_components) > 1))
 
+    components = [
+        LanguageComponentOut(
+            language=str(entry.get("language", "")),
+            display_name=_language_display_name(str(entry.get("language", ""))),
+            share=float(entry.get("share", 0.0) or 0.0),
+        )
+        for entry in stored_components
+        if entry.get("language")
+    ]
+    # Never show a bare code. For code-mixed input this reads "Hindi + English".
+    display_name = (
+        " + ".join(dict.fromkeys(component.display_name for component in components))
+        if components
+        else _language_display_name(assessment.detected_language)
+    )
     language = LanguageInfo(
         language=assessment.detected_language,
+        display_name=display_name,
+        primary_language=primary_language,
         confidence=assessment.language_confidence or 0.0,
+        is_uncertain=is_uncertain,
+        is_mixed=is_mixed,
+        components=components,
+        requested_language=assessment.requested_language,
         reason=str(profile.pop("reason", "")),
         hinglish_marker_count=int(profile.pop("hinglish_marker_count", 0) or 0),
         hinglish_marker_ratio=float(profile.pop("hinglish_marker_ratio", 0.0) or 0.0),
@@ -635,6 +710,7 @@ def to_response(assessment: Assessment, settings: Settings | None = None) -> Ass
             app_version=assessment.app_version,
             model_version_id=assessment.model_version_id,
         ),
+        localized_output=_localized_output_for(assessment, entities, decision_out, settings),
         disclaimer=_disclaimer_from(assessment, settings),
     )
 
@@ -643,12 +719,23 @@ def to_response(assessment: Assessment, settings: Settings | None = None) -> Ass
 # Public operations
 # ===========================================================================
 def create_assessment(
-    session: Session, text: str, settings: Settings | None = None
+    session: Session,
+    text: str,
+    settings: Settings | None = None,
+    requested_language: str | None = None,
 ) -> AssessmentResponse:
-    """Analyse, persist, and return the stored representation."""
+    """Analyse, persist, and return the stored representation.
+
+    ``requested_language`` selects the OUTPUT language only. Detection still runs
+    and is still reported, and the extracted concepts, retrieved evidence and
+    decision are identical either way - that separation is the point of the
+    canonical representation.
+    """
     settings = settings or get_settings()
     result = run_pipeline(session, text, settings)
-    assessment = persist_assessment(session, result, settings)
+    assessment = persist_assessment(
+        session, result, settings, requested_language=requested_language
+    )
     session.commit()
     return to_response(_load(session, assessment.id), settings)
 
@@ -748,3 +835,83 @@ __all__ = [
     "persist_assessment",
     "to_response",
 ]
+
+
+def _localized_output_for(
+    assessment: Assessment,
+    entities: list[EntityOut],
+    decision: DecisionOut | None,
+    settings: Settings,
+) -> LocalizedOutputOut | None:
+    """Render the stored assessment into its output language.
+
+    Built from the persisted canonical concepts, not from the live pipeline, so
+    the localised view of an old assessment is reproducible and matches whatever
+    the POST returned. Failure here must not fail the whole response: the
+    structured, language-independent payload is the authoritative result and a
+    client can localise from it, so a localisation problem degrades presentation
+    rather than losing the assessment.
+    """
+    target = assessment.output_language or assessment.detected_language
+    try:
+        language = Language(target)
+    except ValueError:
+        language = Language.ENGLISH
+
+    try:
+        from app.db.session import object_session_of
+
+        session = object_session_of(assessment)
+        terminology = get_terminology_index(session) if session is not None else None
+        if terminology is None:
+            return None
+        identification = _identification_from(assessment)
+        payload = build_localized_output(
+            identification=identification,
+            entities=entities,
+            decision=decision,
+            terminology=terminology,
+            requested_language=language,
+        )
+        return LocalizedOutputOut.model_validate(payload.to_dict())
+    except Exception:  # noqa: BLE001 - presentation must not break the payload
+        logger.warning(
+            "localised output could not be built",
+            extra={"assessment_id": str(assessment.id), "output_language": target},
+            exc_info=True,
+        )
+        return None
+
+
+def _identification_from(assessment: Assessment) -> LanguageIdentification:
+    """Reconstruct a LanguageIdentification from the stored script profile.
+
+    Only the fields the localisation layer reads are rebuilt. Detection is never
+    re-run: doing so could produce a different answer than the one stored, which
+    would make an old assessment's rendering drift over time.
+    """
+    profile = dict(assessment.script_profile or {})
+    components = tuple(
+        LanguageComponent(language=Language(entry["language"]), share=float(entry.get("share", 0.0)))
+        for entry in (profile.get("components") or [])
+        if entry.get("language") in set(Language)
+    )
+    try:
+        detected = Language(assessment.detected_language)
+    except ValueError:
+        detected = Language.UNKNOWN
+    try:
+        primary = Language(str(profile.get("primary_language") or assessment.detected_language))
+    except ValueError:
+        primary = Language.ENGLISH
+    return LanguageIdentification(
+        language=detected,
+        confidence=float(assessment.language_confidence or 0.0),
+        script_profile=build_script_profile(assessment.normalized_text or ""),
+        hinglish_marker_count=int(profile.get("hinglish_marker_count", 0) or 0),
+        hinglish_marker_ratio=float(profile.get("hinglish_marker_ratio", 0.0) or 0.0),
+        reason=str(profile.get("reason", "")),
+        components=components,
+        primary_language=primary,
+        is_uncertain=bool(profile.get("is_uncertain", False)),
+    )

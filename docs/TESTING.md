@@ -171,3 +171,124 @@ Two conventions worth keeping:
 **Never hardcode `/api`** — use the `api` fixture, which reads `API_PREFIX`.
 
 **Assert on error `code`, not message text.** Codes are contract; messages are wording.
+
+---
+
+# Update: multilingual tests and the hardcoding audit
+
+## Counts
+
+| Suite | Before | After |
+|---|---|---|
+| Backend pytest | 122 | **182** |
+| Frontend vitest | 22 | **30** |
+
+New backend file: `backend/tests/test_multilingual.py` (60 tests).
+New frontend file: `frontend/src/lib/i18n.test.tsx` (8 tests).
+
+## What the multilingual tests protect
+
+Grouped by the property at risk, because that is more useful than a list of names.
+
+**Script generalisation regressing to Devanagari-only.** `test_each_script_is_identified`,
+`test_scripts_do_not_bleed_into_each_other` (Telugu U+0C00 and Kannada U+0C80 are
+adjacent, so an off-by-one silently misclassifies one as the other),
+`test_indic_text_survives_folding` (the folding rule list ends with
+`[^a-z0-9 ] -> ""`, which erases any non-Latin script if the guard is script-specific).
+
+**Detection honesty.** `test_confidence_is_never_a_constant` fails if confidence
+becomes a fixed value. `test_short_latin_input_is_uncertain` and
+`test_short_indic_input_is_confident` together assert the *asymmetry* is deliberate:
+one romanised word is genuinely ambiguous, one Telugu word is not.
+
+**Morphology safety.** `test_surface_form_is_always_retained` asserts the property
+that makes approximate morphology safe — stripping only ever *adds* candidate forms.
+`test_no_dangling_virama_except_where_valid` and `test_tamil_may_end_in_pulli`
+assert the per-language virama rule.
+
+**Terminology integrity.** `test_regional_variants_cite_a_source` enforces the
+provenance guarantee over the loaded index, so it cannot be bypassed by editing YAML.
+`test_variant_script_matches_its_characters` catches a mislabelled script, which is
+otherwise a silent failure: per-script gating means the variant simply never matches.
+
+**Localisation completeness.** `test_bundles_agree_with_the_reference_key_set`,
+`test_every_language_carries_a_disclaimer`,
+`test_unreviewed_translations_carry_the_english_disclaimer`.
+
+**The language boundary.** `test_language_choice_changes_presentation_not_findings`
+is the most important test in the suite: it submits English text, forces Tamil
+output, and asserts the concept set is unchanged while presentation changes and
+detection still reports English.
+
+### A test that found a real bug
+
+`test_unreviewed_translations_carry_the_english_disclaimer` failed on first run. The
+loader required `disclaimer_en` only for bundles tagged `project_authored_unreviewed`,
+so the Hindi bundle — tagged `project_authored`, also unreviewed — shipped without
+the English fallback for safety-critical text. Fixed by deriving the rule from
+`is_reviewed` rather than matching one status string, which makes it hold for every
+non-reviewed status including ones added later.
+
+## Frontend i18n tests
+
+Structural rather than linguistic, since asserting on translation quality is not
+something a unit test can do:
+
+- every locale defines exactly the reference key set, and no value is empty
+- **placeholders match the English original** — a dropped `{count}` renders a
+  sentence with a missing number, which no type system catches
+- endonyms exist and are distinct, so the selector cannot show duplicates
+- a missing key falls back to English rather than leaking a raw path into the UI
+- an explicit user choice stops automatic following of the detected language
+
+## Anti-hardcoding audit
+
+```bash
+bash scripts/audit_hardcoding.sh
+```
+
+Ten checks, exits non-zero on failure so it is usable in CI:
+
+| # | Check |
+|---|---|
+| 1 | No language names in executable code in `decision`, `knowledge`, `explain` |
+| 2 | No `if language == "..."` branches anywhere in `backend/app` |
+| 3 | No bare confidence literals |
+| 4 | No numeric score comparisons in the decision engine |
+| 5 | Devanagari Unicode ranges appear only in the script table |
+| 6 | No language-name switch statement in the frontend |
+| 7 | No concept keys hardcoded in the decision engine |
+| 8 | Locale bundles complete, with disclaimers and English fallbacks |
+| 9 | Every attributed terminology variant cites a source |
+| 10 | Frontend locale files match the reference key set |
+
+Check 1 uses Python's `tokenize` (`scripts/_audit_language_names.py`) rather than a
+regex, because a regex cannot distinguish a docstring from code — and that
+distinction is the entire point. A comment explaining why a Tamil form must not be
+labelled `telugu` is documentation the project wants; a branch on language in the
+decision engine is not.
+
+### What the audit caught
+
+Running it surfaced two genuine issues that the test suite did not:
+
+1. **`explain/builder.py` had Hindi-specific user-facing text** — "Devanagari
+   digits", "Hindi and romanised Hindi words are split by...", and a title rendering
+   the raw `mixed` status. A Tamil user would have read an explanation about Hindi.
+   Now script-general, with the title showing "Tamil + English".
+2. **A bare `confidence=1.0` in `temporal.py`.** Legitimate — it is a deterministic
+   substring match against a configured phrase, so there is nothing to be uncertain
+   about — but indistinguishable from an invented score at the call site. Replaced
+   with a named, documented `EXACT_PHRASE_CONFIDENCE`.
+
+Current state: **all 10 checks pass.**
+
+## Running everything
+
+```bash
+cd backend && ../.venv/bin/python -m pytest -q     # 182
+cd frontend && npm test && npx tsc --noEmit && npm run build
+bash scripts/audit_hardcoding.sh
+python scripts/acceptance_multilingual.py --base-url http://localhost:8010
+python ml/scripts/evaluate_cross_language.py
+```

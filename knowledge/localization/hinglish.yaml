@@ -1,0 +1,67 @@
+# =============================================================================
+# Localisation bundle: Hinglish (romanised Hindi)
+# =============================================================================
+# Not offered as a manual choice in the UI - a user who wants Hindi output picks
+# Hindi. This bundle is used when the DETECTOR reports Hinglish, so that someone
+# who typed romanised Hindi gets romanised Hindi back rather than Devanagari they
+# may not read comfortably.
+#
+# Same rule as every other bundle: presentation strings only. Symptom names are
+# derived from the canonical Hinglish terminology variants.
+# =============================================================================
+locale: hinglish
+language_name: Hinglish
+language_endonym: Hinglish
+translation_status: project_authored_unreviewed
+translation_source: >-
+  Romanised rendering of the Hindi bundle, authored for this project
+text_direction: ltr
+# Browser speech recognition has no Hinglish model; hi-IN is the closest match
+# and handles romanised Hindi speech acceptably because the input is audio.
+speech_locale: hi-IN
+
+strings:
+  detected_language: "Pehchani gayi bhasha"
+  detected_language_mixed: "{language}"
+  language_uncertain: "Input ki bhasha pakke taur par pehchani nahi ja saki. Aap ise khud chun sakte hain."
+  language_confidence: "Pehchan ki nishchitata"
+
+  symptoms_detected: "Vishleshan mein ye lakshan mile"
+  no_symptoms_detected: "Diye gaye vivran mein koi lakshan nahi mila."
+  symptoms_denied: "Jin lakshanon se saaf mana kiya gaya"
+  body_locations: "Sharir ke bataye gaye hisse"
+  duration: "Batayi gayi avadhi"
+  severity: "Batayi gayi gambhirta"
+  frequency: "Batayi gayi aavritti"
+  temporal_pattern: "Samay ka pattern"
+  risk_factors: "Sambandhit risk factors"
+  medical_history: "Sambandhit medical history"
+  red_flags: "Turant dhyan dene layak findings"
+  evidence: "Sahayak clinical evidence"
+  assessment: "Decision support assessment"
+  explanation: "Yeh result kaise bana"
+  recommendation: "Sujhaya gaya agla kadam"
+  disclaimer_heading: "Mahatvapurn"
+
+  duration_days: "{count} din"
+  duration_weeks: "{count} hafte"
+  duration_months: "{count} mahine"
+  duration_years: "{count} saal"
+  score_summary: "{max_score} mein se {score} screening indicators mile"
+  not_stated: "Ullekh nahi"
+  untranslated_label_note: "English mein dikhaya gaya"
+
+  category_insufficient_information: "Indicators aankne ke liye paryapt lakshan jankari nahi"
+  category_few_indicators: "Neuropathy ke kuch hi lakshan indicators mile"
+  category_several_indicators: "Neuropathy ke kai lakshan indicators mile"
+  category_pattern_consistent_with_screening_positive: "Lakshan pattern sanshodhit screening seema ke anurup"
+  category_extensive_pattern: "Screening items mein vistrit lakshan pattern"
+
+disclaimer: >-
+  Yeh clinical decision support aur lakshan samajhne ke liye ek research
+  prototype hai. Yeh koi nishchit medical diagnosis nahi deta. Kripya medical
+  evaluation ke liye kisi qualified healthcare professional se salah lein.
+disclaimer_en: >-
+  This is a research prototype for clinical decision support and symptom
+  understanding. It does not provide a definitive medical diagnosis. Please
+  consult a qualified healthcare professional for medical evaluation.

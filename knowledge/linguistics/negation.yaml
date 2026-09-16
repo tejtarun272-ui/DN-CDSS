@@ -63,6 +63,45 @@ negation_cues:
   - { form: "na", scope: preceding, window: 3, language: hinglish }
   - { form: "bina", scope: following, window: 3, language: hinglish }
 
+  # --- Dravidian languages: scope extends BACKWARDS ------------------------
+  # Telugu, Kannada, Malayalam and Tamil are SOV like Hindi, and the negative
+  # word is clause-final, following the symptom it negates:
+  #
+  #   Telugu     నాకు తిమ్మిరి లేదు        "to-me numbness is-not"
+  #   Kannada    ನನಗೆ ಮರಗಟ್ಟುವಿಕೆ ಇಲ್ಲ      "to-me numbness is-not"
+  #   Malayalam  എനിക്ക് മരവിപ്പ് ഇല്ല       "to-me numbness is-not"
+  #   Tamil      எனக்கு உணர்வின்மை இல்லை     "to-me numbness is-not"
+  #
+  # A forward-only NegEx window, which is what an English-trained implementation
+  # gives you, would scope over the *next* clause and miss the symptom entirely.
+  # This is the same reason the Hindi cues above use scope: preceding, and it is
+  # why negation direction is configured per cue rather than assumed globally.
+  #
+  # These negative particles are core grammar, not clinical vocabulary, and each
+  # appears in the negated variants of the supervisor-validated sentences.
+  # Telugu
+  - { form: "లేదు", scope: preceding, window: 3, language: te }
+  - { form: "లేవు", scope: preceding, window: 3, language: te, note: "plural subject" }
+  - { form: "కాదు", scope: preceding, window: 3, language: te, note: "'is not' for nominal predicates" }
+  - { form: "ఏమీ లేదు", scope: preceding, window: 4, language: te }
+  - { form: "ఎప్పుడూ లేదు", scope: preceding, window: 4, language: te }
+  # Kannada
+  - { form: "ಇಲ್ಲ", scope: preceding, window: 3, language: kn }
+  - { form: "ಇಲ್ಲಾ", scope: preceding, window: 3, language: kn, note: "common spelling" }
+  - { form: "ಅಲ್ಲ", scope: preceding, window: 3, language: kn, note: "'is not' for nominal predicates" }
+  - { form: "ಏನೂ ಇಲ್ಲ", scope: preceding, window: 4, language: kn }
+  - { form: "ಎಂದಿಗೂ ಇಲ್ಲ", scope: preceding, window: 4, language: kn }
+  # Malayalam
+  - { form: "ഇല്ല", scope: preceding, window: 3, language: ml }
+  - { form: "അല്ല", scope: preceding, window: 3, language: ml, note: "'is not' for nominal predicates" }
+  - { form: "ഒന്നും ഇല്ല", scope: preceding, window: 4, language: ml }
+  - { form: "ഒരിക്കലും ഇല്ല", scope: preceding, window: 4, language: ml }
+  # Tamil
+  - { form: "இல்லை", scope: preceding, window: 3, language: ta }
+  - { form: "இல்ல", scope: preceding, window: 3, language: ta, note: "colloquial form" }
+  - { form: "அல்ல", scope: preceding, window: 3, language: ta, note: "'is not' for nominal predicates" }
+  - { form: "ஒன்றும் இல்லை", scope: preceding, window: 4, language: ta }
+  - { form: "எப்போதும் இல்லை", scope: preceding, window: 4, language: ta }
   # --- English: scope extends FORWARDS ------------------------------------
   - { form: "no", scope: following, window: 4, language: en }
   - { form: "not", scope: following, window: 4, language: en }
@@ -75,6 +114,13 @@ negation_cues:
 # Tokens that terminate a negation scope. Without these, a single "नहीं" would
 # wrongly negate findings in the next clause.
 scope_terminators:
+  # Contrastive conjunctions in every supported language: "no numbness BUT
+  # there is burning" must not let the negation reach the burning.
+  - "కానీ"       # Telugu, but
+  - "ಆದರೆ"       # Kannada, but
+  - "പക്ഷെ"      # Malayalam, but
+  - "എന്നാൽ"     # Malayalam, however
+  - "ஆனால்"      # Tamil, but
   - "लेकिन"
   - "पर"
   - "परंतु"

@@ -213,3 +213,72 @@ To add a Hindi or Hinglish term:
 
 Do **not** paraphrase medical content from memory. Fetch the source, paraphrase it,
 and record the URL and retrieval date.
+
+---
+
+# Update: language independence
+
+The knowledge base is stored **once**, in English, and serves every supported
+language. There are no per-language copies of medical knowledge, and adding a
+language adds no knowledge documents.
+
+## How a non-English input reaches English evidence
+
+```
+Telugu text → canonical concept keys → English canonical labels → vector search
+```
+
+`build_queries()` in `app/knowledge/retriever.py` issues one query per detected
+concept using the concept's **canonical English label**, plus one query for the full
+input text. So the concept-driven queries are English-to-English regardless of input
+language — the cross-lingual step already happened during grounding, at the
+canonical concept boundary.
+
+The full-text query *is* cross-lingual, and benefits from LaBSE's translation-based
+training. Measured: all seven acceptance languages retrieve the same 6 evidence
+items for the equivalent clinical scenario.
+
+## Why English content is the right choice
+
+The sources are English-language clinical literature — NIDDK, ADA, MNSI, IWGDF,
+NICE. Storing translated copies would mean either:
+
+- machine-translating clinical evidence, putting unreviewed clinical claims in front
+  of users, or
+- maintaining five parallel corpora that can drift out of step with the citations.
+
+Both are worse than showing sourced English evidence alongside a localised summary.
+Evidence titles and content therefore stay in the source language, with the
+surrounding presentation localised.
+
+## `related_concepts` is the join
+
+Documents link to canonical concept keys, not to language-specific terms:
+
+```yaml
+related_concepts:
+  - symptom.burning
+  - symptom.numbness
+  - body_location.foot
+```
+
+A Tamil input that grounds to `symptom.burning` reaches exactly the same documents
+as an English input that grounds to `symptom.burning`. The knowledge layer never
+learns what language the request was in.
+
+## Embeddings after the encoder change
+
+Chunk embeddings are 768-dimensional (LaBSE) rather than 384 (MiniLM). The loader
+detects a model mismatch and re-embeds; `embedding_model` and `embedding_dim` are
+stored per row so a mismatch is always detectable rather than silently wrong.
+
+Re-embed after any encoder change:
+
+```bash
+python scripts/init_knowledge.py --reembed
+```
+
+A bug worth recording: `--reembed` deletes all chunks first, and the ingest path
+only rebuilt chunks when content had changed or embeddings were *stale*. With zero
+chunks present, neither condition held, so documents were skipped and retrieval was
+left silently empty. Fixed by also rebuilding when a document has no chunks at all.

@@ -31,6 +31,7 @@ import yaml
 from app.core.config import Settings, get_settings
 from app.core.errors import ConfigurationError
 from app.core.logging import get_logger
+from app.nlp.languages import VIRAMAS, Language, Script
 
 logger = get_logger(__name__)
 
@@ -96,11 +97,84 @@ class NormalizationResource:
     folding_rules: tuple[FoldingRule, ...]
     stopwords: frozenset[str]
     stopwords_by_language: dict[str, frozenset[str]]
-    devanagari_dominant_ratio: float
-    devanagari_minimal_ratio: float
+    #: Share of alphabetic characters in one Indic script above which that
+    #: script's language is taken as the input language.
+    indic_dominant_ratio: float
+    #: Share above which an Indic script counts as *present* (code-mixing).
+    indic_minimal_ratio: float
     hinglish_marker_ratio: float
     hinglish_markers: frozenset[str]
+    #: ISO code -> language name, so resource files may key per-language
+    #: lists by either form without the two conventions drifting apart.
+    language_codes: dict[str, str]
+    #: Script name -> language name. Project policy, not a Unicode fact: the
+    #: Devanagari block also writes Marathi and Nepali, so the mapping is a
+    #: configured choice rather than something to hardcode.
+    script_languages: dict[str, str]
+    #: Evidence floors that keep confidence honest on very short input.
+    min_indic_characters: int
+    min_tokens_for_confidence: int
+    #: Below this confidence the detector reports itself uncertain and the UI
+    #: offers a manual language choice.
+    language_uncertain_below: float
+    #: Case/postposition suffixes per language, longest-first, used to reduce
+    #: agglutinated Dravidian surface forms to their base for span matching.
+    morphology_suffixes: dict[str, tuple[str, ...]]
+    morphology_min_stem_chars: int
+    morphology_max_rounds: int
+    #: Languages whose orthography permits a virama-final word. Tamil does
+    #: (கால்), Telugu/Kannada/Malayalam effectively do not, so a stem ending in a
+    #: virama there means the suffix match cut through a consonant cluster.
+    morphology_allow_virama_final: frozenset[str]
     source_sha: str
+
+    def script_language(self, script: str) -> Language | None:
+        """The language a script implies, or ``None`` when unmapped."""
+        name = self.script_languages.get(script)
+        if not name:
+            return None
+        try:
+            return Language(name)
+        except ValueError:
+            return None
+
+    def suffixes_for(self, language: str) -> tuple[str, ...]:
+        return self.morphology_suffixes.get(language, ())
+
+    def resolve_language(self, key: str) -> Language | None:
+        """Map an ISO code or a language name onto a :class:`Language`.
+
+        The resource files use short ISO codes for per-language lists
+        (``stopwords.te``, ``suffixes.ta``) because that is the conventional and
+        compact key, while :class:`Language` values are full names. Rather than
+        letting the two conventions drift, the mapping is declared once in
+        ``normalization.yaml`` and resolved here, so either form works wherever
+        a language is named.
+        """
+        if not key:
+            return None
+        candidate = self.language_codes.get(key, key)
+        try:
+            return Language(candidate)
+        except ValueError:
+            return None
+
+    def virama_for(self, language: str) -> str | None:
+        """The virama of the script this language is written in, if Indic.
+
+        Accepts either an ISO code or a language name.
+        """
+        resolved = self.resolve_language(language)
+        if resolved is None:
+            return None
+        for script, name in self.script_languages.items():
+            if name != str(resolved):
+                continue
+            try:
+                return VIRAMAS.get(Script(script))
+            except ValueError:
+                return None
+        return None
 
     @classmethod
     def from_file(cls, path: Path) -> NormalizationResource:
@@ -137,6 +211,7 @@ class NormalizationResource:
 
         span_generation = data.get("span_generation") or {}
         language_id = data.get("language_identification") or {}
+        morphology = data.get("morphology") or {}
         return cls(
             version=str(data.get("resource_version", "unknown")),
             unicode_form=str(surface.get("unicode_form", "NFC")),
@@ -152,11 +227,47 @@ class NormalizationResource:
             folding_rules=tuple(rules),
             stopwords=all_stopwords,
             stopwords_by_language=stopword_map,
-            devanagari_dominant_ratio=float(language_id.get("devanagari_dominant_ratio", 0.5)),
-            devanagari_minimal_ratio=float(language_id.get("devanagari_minimal_ratio", 0.05)),
+            # The multilingual names are preferred; the Devanagari-era names are
+            # still accepted so an older resource file keeps working unchanged.
+            indic_dominant_ratio=float(
+                language_id.get(
+                    "indic_dominant_ratio",
+                    language_id.get("devanagari_dominant_ratio", 0.5),
+                )
+            ),
+            indic_minimal_ratio=float(
+                language_id.get(
+                    "indic_minimal_ratio",
+                    language_id.get("devanagari_minimal_ratio", 0.05),
+                )
+            ),
             hinglish_marker_ratio=float(language_id.get("hinglish_marker_ratio", 0.12)),
             hinglish_markers=frozenset(
                 str(marker).lower() for marker in (language_id.get("hinglish_markers") or [])
+            ),
+            language_codes={
+                str(code): str(name)
+                for code, name in (language_id.get("language_codes") or {}).items()
+            },
+            script_languages={
+                str(script): str(language)
+                for script, language in (language_id.get("script_languages") or {}).items()
+            },
+            min_indic_characters=int(language_id.get("min_indic_characters", 3)),
+            min_tokens_for_confidence=int(language_id.get("min_tokens_for_confidence", 4)),
+            language_uncertain_below=float(language_id.get("uncertain_below", 0.65)),
+            morphology_suffixes={
+                str(language): tuple(
+                    # Longest first so "లలో" is stripped before "లో" and the
+                    # longer, more specific match wins.
+                    sorted((str(s) for s in (suffixes or [])), key=len, reverse=True)
+                )
+                for language, suffixes in (morphology.get("suffixes") or {}).items()
+            },
+            morphology_min_stem_chars=int(morphology.get("min_stem_chars", 3)),
+            morphology_max_rounds=int(morphology.get("max_rounds", 3)),
+            morphology_allow_virama_final=frozenset(
+                str(language) for language in (morphology.get("allow_virama_final") or [])
             ),
             source_sha=file_sha(path),
         )

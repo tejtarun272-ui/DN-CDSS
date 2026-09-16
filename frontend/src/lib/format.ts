@@ -167,22 +167,32 @@ export function entityTypeTint(entityType: string): string {
   }
 }
 
-/** True when a string contains Devanagari, so the Hindi font can be applied. */
-export function hasDevanagari(text: string): boolean {
-  return /[\u0900-\u097F]/.test(text);
+/**
+ * True when a string contains any supported Indic script, so an Indic-capable
+ * font stack can be applied.
+ *
+ * Covers Devanagari, Tamil, Telugu, Kannada and Malayalam. Checking only
+ * Devanagari - as the Hindi-only version did - would leave the four Dravidian
+ * scripts rendering in the Latin font stack.
+ */
+export function hasIndicScript(text: string): boolean {
+  return /[\u0900-\u097F\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F]/.test(text);
 }
 
-export function languageLabel(code: string): string {
-  switch (code) {
-    case 'hindi':
-      return 'Hindi';
-    case 'hinglish':
-      return 'Hinglish';
-    case 'english':
-      return 'English';
-    case 'mixed':
-      return 'Code-mixed';
-    default:
-      return humaniseKey(code);
-  }
+/** @deprecated Use {@link hasIndicScript}; kept so existing callers compile. */
+export function hasDevanagari(text: string): boolean {
+  return hasIndicScript(text);
+}
+
+/**
+ * Fallback display name for a language value.
+ *
+ * Prefer the API's `display_name` / `LanguageInfo.display_name`, which is built
+ * from the localisation bundles and renders code-mixed input as "Hindi + English".
+ * This exists only for places that hold a bare value, such as a history row
+ * filter, and it must never be used to override a `display_name` the API sent.
+ */
+export function languageLabel(value: string): string {
+  if (value === 'mixed') return 'Code-mixed';
+  return humaniseKey(value);
 }

@@ -175,6 +175,16 @@ def extract_durations(text: str, resource: TemporalResource) -> list[DurationMen
     return mentions
 
 
+#: Confidence for an onset matched by exact configured phrase.
+#:
+#: 1.0 is correct here rather than fabricated: this is a deterministic substring
+#: match against a phrase declared in ``temporal.yaml``, so the phrase is either
+#: present or it is not. There is no model inference and therefore nothing to be
+#: uncertain about. Named rather than inlined so the distinction from a
+#: model-derived score is visible at the call site.
+EXACT_PHRASE_CONFIDENCE = 1.0
+
+
 def extract_onsets(text: str, resource: TemporalResource) -> list[OnsetMention]:
     """Find onset descriptors ("अचानक", "dheere dheere", "gradually")."""
     lowered = text.lower()
@@ -200,7 +210,7 @@ def extract_onsets(text: str, resource: TemporalResource) -> list[OnsetMention]:
                         onset=pattern.onset,
                         label_en=pattern.label_en,
                         label_hi=pattern.label_hi,
-                        confidence=1.0,
+                        confidence=EXACT_PHRASE_CONFIDENCE,
                     )
                 )
                 claimed.append((position, end))

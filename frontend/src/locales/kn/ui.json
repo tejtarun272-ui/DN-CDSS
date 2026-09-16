@@ -1,0 +1,84 @@
+{
+  "_comment": [
+    "UI chrome only. Clinical content arrives already localised from the API's",
+    "localized_output field and is never duplicated here.",
+    "Translation status for this locale is reported by GET /api/languages."
+  ],
+  "locale": "kn",
+  "nav": {
+    "home": "ಮುಖಪುಟ",
+    "assessment": "ಲಕ್ಷಣ ಮೌಲ್ಯಮಾಪನ",
+    "history": "ಇತಿಹಾಸ",
+    "evidence": "ಜ್ಞಾನ ಆಧಾರ",
+    "dashboard": "ಸಂಶೋಧನಾ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    "model": "ಮಾದರಿ ಮಾಹಿತಿ",
+    "languages": "ಭಾಷಾ ಬೆಂಬಲ",
+    "about": "ಪರಿಚಯ"
+  },
+  "common": {
+    "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ",
+    "error": "ಏನೋ ತಪ್ಪಾಗಿದೆ",
+    "retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "empty": "ಈಗ ತೋರಿಸಲು ಏನೂ ಇಲ್ಲ",
+    "cancel": "ರದ್ದುಗೊಳಿಸಿ",
+    "close": "ಮುಚ್ಚಿ",
+    "back": "ಹಿಂದೆ",
+    "viewDetails": "ವಿವರ ನೋಡಿ",
+    "notEvaluated": "ಇನ್ನೂ ಮೌಲ್ಯಮಾಪನ ಆಗಿಲ್ಲ.",
+    "noData": "ಇನ್ನೂ ಯಾವುದೇ ಮೌಲ್ಯಮಾಪನ ದತ್ತಾಂಶ ಇಲ್ಲ."
+  },
+  "assessment": {
+    "title": "ಲಕ್ಷಣ ಮೌಲ್ಯಮಾಪನ",
+    "intro": "ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ಲಕ್ಷಣಗಳನ್ನು ತಿಳಿಸಿ, ಬೆಂಬಲಿತ ಯಾವುದೇ ಭಾಷೆಯಲ್ಲಿ.",
+    "inputLabel": "ಲಕ್ಷಣ ವಿವರಣೆ",
+    "placeholder": "ಉದಾಹರಣೆ: ಕಳೆದ ಮೂರು ತಿಂಗಳಿಂದ ನನ್ನ ಕಾಲುಗಳಲ್ಲಿ ಉರಿ ಮತ್ತು ಮರಗಟ್ಟುವಿಕೆ ಇದೆ",
+    "submit": "ಲಕ್ಷಣಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಿ",
+    "analysing": "ವಿಶ್ಲೇಷಣೆ ನಡೆಯುತ್ತಿದೆ",
+    "languageLabel": "ಭಾಷೆ",
+    "languageAuto": "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಗುರುತಿಸಿ",
+    "languageHelp": "ಗುರುತಿಸಿದ ಭಾಷೆ ತಪ್ಪೆನಿಸದ ಹೊರತು ಸ್ವಯಂಚಾಲಿತವಾಗಿಯೇ ಬಿಡಿ. ಇದು ಫಲಿತಾಂಶದ ಭಾಷೆಯನ್ನು ಬದಲಿಸುತ್ತದೆ, ವಿಶ್ಲೇಷಣೆಯನ್ನಲ್ಲ.",
+    "charCount": "{count} ಅಕ್ಷರಗಳು",
+    "voiceStart": "ಟೈಪ್ ಮಾಡುವ ಬದಲು ಮಾತನಾಡಿ",
+    "voiceStop": "ರೆಕಾರ್ಡಿಂಗ್ ನಿಲ್ಲಿಸಿ",
+    "voiceUnsupported": "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಲಭ್ಯವಿಲ್ಲ. ನೀವು ಟೈಪ್ ಮಾಡಬಹುದು.",
+    "voiceLanguageUnsupported": "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ {language} ಗೆ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಲಭ್ಯವಿಲ್ಲ. ನೀವು ಟೈಪ್ ಮಾಡಬಹುದು."
+  },
+  "result": {
+    "title": "ವಿಶ್ಲೇಷಣೆ ಫಲಿತಾಂಶ",
+    "detectedLanguage": "ಗುರುತಿಸಿದ ಭಾಷೆ",
+    "confidence": "ಗುರುತಿಸುವಿಕೆಯ ನಿಶ್ಚಿತತೆ",
+    "uncertainLanguage": "ಭಾಷೆಯನ್ನು ನಿಶ್ಚಿತವಾಗಿ ಗುರುತಿಸಲಾಗಿಲ್ಲ. ನೀವು ಅದನ್ನು ನೀವೇ ಆಯ್ಕೆ ಮಾಡಿ ಮತ್ತೆ ವಿಶ್ಲೇಷಿಸಬಹುದು.",
+    "renderedIn": "ಫಲಿತಾಂಶ {language} ನಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ",
+    "unreviewedTranslation": "ಈ ಭಾಷೆಯ ಇಂಟರ್‌ಫೇಸ್ ಅನುವಾದವನ್ನು ಅರ್ಹ ಅನುವಾದಕರು ಪರಿಶೀಲಿಸಿಲ್ಲ.",
+    "englishLabelNote": "ಕೆಲವು ಹೆಸರುಗಳನ್ನು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ, ಏಕೆಂದರೆ ಅವುಗಳಿಗೆ ಇನ್ನೂ ದೃಢೀಕೃತ ಅನುವಾದ ಇಲ್ಲ.",
+    "howProduced": "ಇದು ಹೇಗೆ ರೂಪುಗೊಂಡಿತು",
+    "originalText": "ನೀವು ನೀಡಿದ ವಿವರಣೆ",
+    "noFindings": "ನೀಡಿದ ವಿವರಣೆಯಲ್ಲಿ ಯಾವುದೇ ಲಕ್ಷಣ ಪತ್ತೆಯಾಗಿಲ್ಲ."
+  },
+  "languages": {
+    "title": "ಭಾಷಾ ಬೆಂಬಲ",
+    "intro": "ಪ್ರತಿ ಭಾಷೆಯಲ್ಲಿ ನಿಜವಾಗಿ ಏನು ಬೆಂಬಲಿತವಾಗಿದೆ, ಹೇಳಿಕೆಯಲ್ಲ ಅಳತೆ.",
+    "interface": "ಇಂಟರ್‌ಫೇಸ್ ಅನುವಾದ",
+    "terminology": "ವೈದ್ಯಕೀಯ ಪರಿಭಾಷೆ",
+    "conceptsCovered": "ದೃಢೀಕೃತ ಪದವಿರುವ ಪರಿಕಲ್ಪನೆಗಳು",
+    "variants": "ಮೇಲ್ಮೈ ರೂಪಗಳು",
+    "attributed": "ಉಲ್ಲೇಖಿಸಬಹುದಾದ ಮೂಲವಿರುವವು",
+    "encoderMargin": "ಎನ್‌ಕೋಡರ್ ಪ್ರತ್ಯೇಕತೆ ಅಂತರ",
+    "reviewed": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+    "unreviewed": "ಪರಿಶೀಲಿಸಿಲ್ಲ",
+    "selectable": "ನೀವೇ ಆಯ್ಕೆ ಮಾಡಬಹುದು",
+    "detectedAs": "ಈ ಭಾಷೆಯೆಂದು ಗುರುತಿಸಿದ ಮೌಲ್ಯಮಾಪನಗಳು",
+    "renderedIn": "ಈ ಭಾಷೆಯಲ್ಲಿ ತೋರಿಸಿದ ಮೌಲ್ಯಮಾಪನಗಳು"
+  },
+  "dashboard": {
+    "title": "ಸಂಶೋಧನಾ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+    "byLanguage": "ಭಾಷೆಯ ಪ್ರಕಾರ ಮೌಲ್ಯಮಾಪನಗಳು",
+    "detectedLanguage": "ಗುರುತಿಸಿದ ಭಾಷೆ",
+    "outputLanguage": "ಔಟ್‌ಪುಟ್ ಭಾಷೆ",
+    "entityStats": "ಎಂಟಿಟಿ ಹೊರತೆಗೆಯುವಿಕೆ",
+    "retrievalStats": "ಜ್ಞಾನ ಮರುಪಡೆಯುವಿಕೆ",
+    "decisionStats": "ನಿರ್ಧಾರ ಸಹಾಯ ಹಂಚಿಕೆ",
+    "modelVersion": "ಮಾದರಿ ಆವೃತ್ತಿ"
+  },
+  "disclaimerHeading": "ಮುಖ್ಯವಾದದ್ದು"
+}

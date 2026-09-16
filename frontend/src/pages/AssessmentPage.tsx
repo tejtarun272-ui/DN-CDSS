@@ -21,7 +21,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ErrorState } from '@/components/States';
 import { useMeta } from '@/components/MetaProvider';
 import { api, queryKeys } from '@/lib/api';
-import { hasDevanagari } from '@/lib/format';
+import { hasIndicScript } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import { AnalysisLanguageSelector } from '@/components/LanguageSelector';
 
 /** Minimal shape of the vendor-prefixed browser speech API. */
 interface SpeechRecognitionLike {
@@ -46,6 +48,21 @@ function getSpeechRecognition(): SpeechRecognitionConstructor | null {
   return candidate ?? null;
 }
 
+/**
+ * BCP-47 tags for browser dictation, per interface locale. Support is engine- and
+ * platform-dependent: Chrome covers all of these on most platforms, Safari and
+ * Firefox cover fewer. When the engine rejects a language the handler reports it
+ * and the user types instead.
+ */
+const SPEECH_LOCALES: Record<string, string> = {
+  en: 'en-IN',
+  hi: 'hi-IN',
+  te: 'te-IN',
+  kn: 'kn-IN',
+  ml: 'ml-IN',
+  ta: 'ta-IN',
+};
+
 const PIPELINE_STAGES = [
   'Normalising text and identifying language',
   'Tokenising with the transformer',
@@ -60,7 +77,11 @@ export function AssessmentPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const { t, locale } = useI18n();
   const [text, setText] = useState('');
+  // null = detect automatically, which is the default. The user is never
+  // forced to classify their own language.
+  const [analysisLanguage, setAnalysisLanguage] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [stageIndex, setStageIndex] = useState(0);
@@ -76,7 +97,7 @@ export function AssessmentPage() {
   const canSubmit = trimmed.length >= minChars && !tooLong;
 
   const mutation = useMutation({
-    mutationFn: (value: string) => api.createAssessment(value),
+    mutationFn: (value: string) => api.createAssessment(value, analysisLanguage),
     onSuccess: (assessment) => {
       // Seed the cache so the analysis page renders instantly without refetching.
       queryClient.setQueryData(queryKeys.assessment(assessment.id), assessment);
@@ -118,9 +139,12 @@ export function AssessmentPage() {
       return;
     }
     const recognition = new Recognition();
-    // hi-IN covers Hindi dictation; the transcript is inserted as plain text and
+    // Dictation language follows the interface locale rather than being pinned to
+    // Hindi. Browser support varies by engine and platform, so an unsupported
+    // language surfaces as a message and the user types instead - voice is never
+    // required for an assessment.
     // then travels the identical pipeline as typed input.
-    recognition.lang = 'hi-IN';
+    recognition.lang = SPEECH_LOCALES[locale] ?? 'en-IN';
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onresult = (event) => {
@@ -186,7 +210,7 @@ export function AssessmentPage() {
                   className={listening ? 'btn bg-alert-500 text-white' : 'btn-secondary'}
                 >
                   <span aria-hidden="true">{listening ? '\u25A0' : '\u25CF'}</span>
-                  {listening ? 'Stop recording' : 'Speak in Hindi'}
+                  {listening ? t('assessment.voiceStop') : t('assessment.voiceStart')}
                 </button>
               ) : null}
             </div>
@@ -200,9 +224,9 @@ export function AssessmentPage() {
               disabled={mutation.isPending}
               aria-describedby="symptom-help symptom-count"
               aria-invalid={tooShort || tooLong}
-              placeholder="उदाहरण: मेरे पैरों में तीन महीने से जलन और सुन्नपन है, रात में ज्यादा होता है"
-              className={`input mt-2 min-h-32 resize-y ${hasDevanagari(text) ? 'font-hindi' : ''}`}
-              {...(hasDevanagari(text) ? { lang: 'hi' } : {})}
+              placeholder={t('assessment.placeholder')}
+              className={`input mt-2 min-h-32 resize-y ${hasIndicScript(text) ? 'font-hindi' : ''}`}
+              {...(hasIndicScript(text) ? { lang: 'hi' } : {})}
             />
 
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -235,9 +259,27 @@ export function AssessmentPage() {
             ) : null}
           </div>
 
+          {/*
+            Output-language control. Defaults to automatic detection, and is
+            highlighted after a low-confidence detection so the user is prompted
+            only when the system is genuinely unsure - never as a required step.
+          */}
+          <AnalysisLanguageSelector
+            disabled={mutation.isPending}
+            highlight={mutation.data?.language.is_uncertain ?? false}
+            onChange={setAnalysisLanguage}
+            value={analysisLanguage}
+          />
+
+          {mutation.data?.language.is_uncertain ? (
+            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+              {t('result.uncertainLanguage')}
+            </p>
+          ) : null}
+
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={!canSubmit || mutation.isPending} className="btn-primary">
-              {mutation.isPending ? 'Analysing\u2026' : 'Analyse symptoms'}
+              {mutation.isPending ? `${t('assessment.analysing')}\u2026` : t('assessment.submit')}
             </button>
             <button
               type="button"
@@ -310,9 +352,9 @@ export function AssessmentPage() {
                       {example.label}
                     </span>
                     <span
-                      {...(hasDevanagari(example.text) ? { lang: 'hi' } : {})}
+                      {...(hasIndicScript(example.text) ? { lang: 'hi' } : {})}
                       className={`mt-1 block text-sm text-slate-700 ${
-                        hasDevanagari(example.text) ? 'font-hindi' : ''
+                        hasIndicScript(example.text) ? 'font-hindi' : ''
                       }`}
                     >
                       {example.text}
@@ -339,9 +381,9 @@ export function AssessmentPage() {
                 <div key={language.code} className="rounded-lg bg-slate-50 p-3">
                   <dt className="text-sm font-semibold text-slate-800">{language.label}</dt>
                   <dd
-                    {...(hasDevanagari(language.example) ? { lang: 'hi' } : {})}
+                    {...(hasIndicScript(language.example) ? { lang: 'hi' } : {})}
                     className={`mt-0.5 text-sm text-slate-600 ${
-                      hasDevanagari(language.example) ? 'font-hindi' : ''
+                      hasIndicScript(language.example) ? 'font-hindi' : ''
                     }`}
                   >
                     {language.example}

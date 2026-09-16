@@ -72,14 +72,127 @@ export interface Health {
 // ---------------------------------------------------------------------------
 // Assessment
 // ---------------------------------------------------------------------------
+export interface LanguageComponent {
+  language: string;
+  display_name: string;
+  share: number;
+}
+
 export interface LanguageInfo {
   language: string;
+  /** Human-readable, supplied by the API. Never render `language` directly. */
+  display_name: string;
+  /** Language whose bundle rendered the result; the dominant one when mixed. */
+  primary_language: string;
   confidence: number;
+  /** True when detection is not reliable, e.g. a single romanised word. */
+  is_uncertain: boolean;
+  is_mixed: boolean;
+  components: LanguageComponent[];
+  requested_language: string | null;
   reason: string;
-  script_profile: Record<string, number>;
+  script_profile: Record<string, unknown>;
   hinglish_marker_count: number;
   hinglish_marker_ratio: number;
   method: string;
+}
+
+export interface LocalizedLabel {
+  text: string;
+  label_language: string;
+  /** True when the English label is shown because no validated one exists. */
+  is_fallback: boolean;
+}
+
+export interface LocalizedItem {
+  concept_key: string;
+  label: LocalizedLabel;
+  mention: string | null;
+  confidence: number;
+  is_negated: boolean;
+  is_uncertain: boolean;
+  entity_type: string;
+}
+
+/**
+ * The assessment rendered in the user's language, assembled server-side from
+ * canonical concepts. The structured fields on AssessmentResponse remain
+ * authoritative; this is presentation.
+ */
+export interface LocalizedOutput {
+  language: string;
+  locale: string;
+  language_display: string;
+  translation_status: string;
+  is_reviewed_translation: boolean;
+  text_direction: string;
+  headings: Record<string, string>;
+  sections: Record<string, LocalizedItem[]>;
+  summary: {
+    language_display?: string;
+    language_confidence?: number;
+    language_is_uncertain?: boolean;
+    duration?: string | null;
+    duration_days?: number | null;
+    symptom_count?: number;
+    denied_count?: number;
+    no_symptoms_message?: string;
+    category_label?: string;
+    category_key?: string;
+    category_label_language?: string;
+    score_summary?: string;
+    indicator_score?: number;
+    max_assessable_score?: number;
+    recommendation?: string;
+    recommendation_language?: string;
+  };
+  disclaimer: string;
+  disclaimer_en: string | null;
+  notes: string[];
+}
+
+/** One language's support status, from GET /api/languages. */
+export interface LanguageSupport {
+  language: string;
+  code: string;
+  display_name: string;
+  endonym: string;
+  selectable: boolean;
+  speech_locale: string | null;
+  interface: {
+    has_bundle: boolean;
+    translation_status: string | null;
+    is_reviewed: boolean;
+    translation_source: string | null;
+  };
+  terminology: {
+    variant_count: number;
+    concepts_covered: number;
+    matchable_concepts_total: number;
+    concept_coverage_ratio: number | null;
+    by_verification: Record<string, number>;
+    attributed_variant_count: number;
+  };
+  encoder_separation_margin: number | null;
+  assessments: {
+    detected_as: number;
+    rendered_in: number;
+  };
+}
+
+export interface LanguageSupportResponse {
+  languages: LanguageSupport[];
+  detection: {
+    method: string;
+    mixed_status_counts: Record<string, number>;
+    uncertain_below: number;
+  };
+  encoder: {
+    model: string;
+    revision: string | null;
+    note: string;
+  };
+  coverage_caveat: string;
 }
 
 /** One extracted mention. Offsets index into `AssessmentResponse.input_text`. */
@@ -282,6 +395,7 @@ export interface Assessment {
   explanation: ExplanationStep[];
   telemetry: Telemetry | null;
   provenance: Provenance | null;
+  localized_output: LocalizedOutput | null;
   disclaimer: Disclaimer;
 }
 
@@ -461,6 +575,8 @@ export interface Statistics {
   first_assessment_at: string | null;
   last_assessment_at: string | null;
   assessments_by_language: CountedItem[];
+  /** Language each result was rendered in, distinct from detected. */
+  assessments_by_output_language: CountedItem[];
   assessments_by_evidence_strength: CountedItem[];
   assessments_by_category: CountedItem[];
   assessments_by_recommendation: CountedItem[];

@@ -1,0 +1,65 @@
+# =============================================================================
+# Localisation bundle: Hindi (हिन्दी)
+# =============================================================================
+# Presentation strings only. Symptom and body-part names come from the canonical
+# terminology variants, not from this file - see en.yaml for the reasoning.
+#
+# Hindi is the primary research language of the project and was exercised
+# throughout development and evaluation, so these strings are marked
+# project_authored rather than merely machine-assisted. They have still not been
+# reviewed by an independent qualified translator; /api/languages reports that
+# status so the UI never implies more than is true.
+# =============================================================================
+locale: hi
+language_name: Hindi
+language_endonym: हिन्दी
+translation_status: project_authored
+translation_source: "Authored during project development; exercised by the labelled Hindi evaluation set"
+text_direction: ltr
+speech_locale: hi-IN
+
+strings:
+  detected_language: "पहचानी गई भाषा"
+  detected_language_mixed: "{language}"
+  language_uncertain: "इनपुट की भाषा निश्चित रूप से पहचानी नहीं जा सकी। आप इसे स्वयं चुन सकते हैं।"
+  language_confidence: "पहचान की निश्चितता"
+
+  symptoms_detected: "विश्लेषण में निम्न लक्षण पाए गए"
+  no_symptoms_detected: "दिए गए विवरण में कोई लक्षण नहीं पहचाना गया।"
+  symptoms_denied: "जिन लक्षणों से स्पष्ट रूप से इनकार किया गया"
+  body_locations: "शरीर के उल्लिखित हिस्से"
+  duration: "बताई गई अवधि"
+  severity: "बताई गई गंभीरता"
+  frequency: "बताई गई आवृत्ति"
+  temporal_pattern: "समय का पैटर्न"
+  risk_factors: "संबंधित जोखिम कारक"
+  medical_history: "संबंधित चिकित्सा इतिहास"
+  red_flags: "तुरंत ध्यान देने योग्य निष्कर्ष"
+  evidence: "सहायक नैदानिक प्रमाण"
+  assessment: "निर्णय-सहायता आकलन"
+  explanation: "यह परिणाम कैसे बना"
+  recommendation: "सुझाया गया अगला कदम"
+  disclaimer_heading: "महत्वपूर्ण"
+
+  duration_days: "{count} दिन"
+  duration_weeks: "{count} सप्ताह"
+  duration_months: "{count} महीने"
+  duration_years: "{count} साल"
+  score_summary: "{max_score} में से {score} स्क्रीनिंग संकेतक पाए गए"
+  not_stated: "उल्लेख नहीं"
+  untranslated_label_note: "अंग्रेज़ी में दिखाया गया"
+
+  category_insufficient_information: "संकेतक आकलन के लिए अपर्याप्त लक्षण जानकारी"
+  category_few_indicators: "न्यूरोपैथी के कुछ ही लक्षण संकेतक मिले"
+  category_several_indicators: "न्यूरोपैथी के कई लक्षण संकेतक मिले"
+  category_pattern_consistent_with_screening_positive: "लक्षण पैटर्न संशोधित स्क्रीनिंग सीमा के अनुरूप"
+  category_extensive_pattern: "स्क्रीनिंग आइटम्स में विस्तृत लक्षण पैटर्न"
+
+disclaimer: >-
+  यह नैदानिक निर्णय-सहायता और लक्षण-समझ के लिए एक शोध प्रोटोटाइप है। यह किसी
+  निश्चित चिकित्सा निदान का दावा नहीं करता। कृपया चिकित्सकीय मूल्यांकन के लिए
+  किसी योग्य स्वास्थ्य पेशेवर से परामर्श करें।
+disclaimer_en: >-
+  This is a research prototype for clinical decision support and symptom
+  understanding. It does not provide a definitive medical diagnosis. Please
+  consult a qualified healthcare professional for medical evaluation.

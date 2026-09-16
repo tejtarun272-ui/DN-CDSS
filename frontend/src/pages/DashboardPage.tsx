@@ -131,9 +131,15 @@ export function DashboardPage() {
 
           {/* ---------------------------------------------- distributions */}
           <div className="grid gap-4 lg:grid-cols-2">
+            {/*
+              Two language charts, deliberately. "Detected" shows what users
+              typed, including the code-mixing rate; "Output" shows which
+              language each result was actually read in. Collapsing them into one
+              chart would hide whichever fact was dropped.
+            */}
             <ChartCard
-              title="Input language"
-              subtitle="Detected language class per assessment"
+              title="Detected input language"
+              subtitle="Language class identified per assessment"
               items={data.assessments_by_language}
             >
               <ResponsiveContainer width="100%" height={240}>
@@ -150,6 +156,34 @@ export function DashboardPage() {
                     paddingAngle={2}
                   >
                     {data.assessments_by_language.map((item, index) => (
+                      <Cell key={item.key} fill={PIE_COLOURS[index % PIE_COLOURS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard
+              title="Output language"
+              subtitle="Language each result was rendered in"
+              items={data.assessments_by_output_language}
+            >
+              <ResponsiveContainer width="100%" height={240}>
+                <PieChart>
+                  <Pie
+                    data={data.assessments_by_output_language.map((item) => ({
+                      name: humaniseKey(item.key),
+                      value: item.count,
+                    }))}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={50}
+                    outerRadius={85}
+                    paddingAngle={2}
+                  >
+                    {data.assessments_by_output_language.map((item, index) => (
                       <Cell key={item.key} fill={PIE_COLOURS[index % PIE_COLOURS.length]} />
                     ))}
                   </Pie>

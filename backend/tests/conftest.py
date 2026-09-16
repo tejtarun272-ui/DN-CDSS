@@ -144,3 +144,26 @@ def client(seeded_database: None, settings) -> Iterator:
 def api(settings) -> str:
     """Configured API prefix, so tests never hardcode ``/api``."""
     return settings.api_prefix
+
+
+@pytest.fixture
+def linguistic_resources():
+    """Alias for :func:`resources`, named for readability in language tests."""
+    from app.nlp.resources import get_linguistic_resources
+
+    return get_linguistic_resources()
+
+
+@pytest.fixture
+def terminology_index(seeded_database: None, settings):
+    """The loaded terminology index, including its provenance fields.
+
+    Session-scoped seeding means this exercises the same rows the API serves,
+    which is what makes the provenance assertions meaningful rather than testing
+    a fixture built for the test.
+    """
+    from app.db.session import session_scope
+    from app.nlp.terminology import get_terminology_index
+
+    with session_scope() as session:
+        yield get_terminology_index(session, settings)

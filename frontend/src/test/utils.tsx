@@ -12,6 +12,7 @@ import { render, type RenderResult } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import { MetaProvider } from '@/components/MetaProvider';
+import { I18nProvider } from '@/lib/i18n';
 
 import type { Assessment, Meta } from '@/lib/types';
 
@@ -43,10 +44,16 @@ export function mockFetch(responses: MockResponse[]): ReturnType<typeof vi.fn> {
 }
 
 /**
- * Mirrors the real provider stack. `MetaProvider` matters: components read the
- * application name, disclaimer and input limits from it, and without it they
- * silently fall back to configured defaults - which would make a test asserting
- * on a configured limit pass or fail for the wrong reason.
+ * Mirrors the real provider stack.
+ *
+ * `MetaProvider` matters: components read the application name, disclaimer and
+ * input limits from it, and without it they silently fall back to configured
+ * defaults - which would make a test asserting on a configured limit pass or fail
+ * for the wrong reason.
+ *
+ * `I18nProvider` matters for a harder reason: `useI18n` throws when it is absent,
+ * so omitting it does not degrade a test, it breaks it. Any component rendering
+ * translated chrome needs it.
  */
 function TestProviders({ children, route }: { children: ReactNode; route: string }) {
   const client = new QueryClient({
@@ -58,7 +65,9 @@ function TestProviders({ children, route }: { children: ReactNode; route: string
   return (
     <QueryClientProvider client={client}>
       <MetaProvider>
-        <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+        <I18nProvider>
+          <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+        </I18nProvider>
       </MetaProvider>
     </QueryClientProvider>
   );
@@ -112,7 +121,13 @@ export function buildAssessment(overrides: Partial<Assessment> = {}): Assessment
     input_word_count: 5,
     language: {
       language: 'hindi',
+      display_name: 'Hindi',
+      primary_language: 'hindi',
       confidence: 1,
+      is_uncertain: false,
+      is_mixed: false,
+      components: [{ language: 'hindi', display_name: 'Hindi', share: 1 }],
+      requested_language: null,
       reason: '100% of letters are Devanagari.',
       script_profile: { devanagari_characters: 17, latin_characters: 0 },
       hinglish_marker_count: 0,
@@ -273,6 +288,49 @@ export function buildAssessment(overrides: Partial<Assessment> = {}): Assessment
       config_fingerprint: 'abc123def456',
       app_version: '0.0.1-test',
       model_version_id: 1,
+    },
+    // Mirrors the shape the API returns so components that read the localised
+    // view are exercised by the tests rather than silently skipped.
+    localized_output: {
+      language: 'hindi',
+      locale: 'hi',
+      language_display: 'Hindi',
+      translation_status: 'project_authored',
+      is_reviewed_translation: false,
+      text_direction: 'ltr',
+      headings: {
+        symptoms_detected: 'विश्लेषण में निम्न लक्षण पाए गए',
+        symptoms_denied: 'जिन लक्षणों से स्पष्ट रूप से इनकार किया गया',
+        body_locations: 'शरीर के उल्लिखित हिस्से',
+        duration: 'बताई गई अवधि',
+        risk_factors: 'संबंधित जोखिम कारक',
+        assessment: 'निर्णय-सहायता आकलन',
+        disclaimer_heading: 'महत्वपूर्ण',
+      },
+      sections: {
+        symptoms: [
+          {
+            concept_key: 'symptom.burning',
+            label: { text: 'जलन', label_language: 'hindi', is_fallback: false },
+            mention: 'जलन',
+            confidence: 1,
+            is_negated: false,
+            is_uncertain: false,
+            entity_type: 'SYMPTOM',
+          },
+        ],
+      },
+      summary: {
+        language_display: 'Hindi',
+        language_confidence: 1,
+        duration: '3 महीने',
+        symptom_count: 1,
+        category_label: 'न्यूरोपैथी के कई लक्षण संकेतक मिले',
+        score_summary: '13 में से 3 स्क्रीनिंग संकेतक पाए गए',
+      },
+      disclaimer: 'यह शोध प्रोटोटाइप है। यह निश्चित निदान नहीं देता।',
+      disclaimer_en: 'Research prototype. Does not provide a diagnosis.',
+      notes: [],
     },
     disclaimer: {
       en: 'Research prototype. Does not provide a diagnosis.',

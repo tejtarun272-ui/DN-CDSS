@@ -16,40 +16,54 @@ the frontend can highlight the exact original substring.
 Language identification design
 ------------------------------
 A transparent script-ratio plus function-word classifier is used rather than a
-black-box language ID model. Three classes must be separated - Devanagari Hindi,
-romanised Hindi (Hinglish) and English - and script ratio alone settles the
-first, while a small marker lexicon settles the second. The result is explainable
-in the UI ("62% Devanagari characters"), which a neural language ID score is not.
+black-box language ID model. The classifier answers only "what script and
+language is this?" - never "what does it mean medically?", which is the
+extraction layer's job. Keeping the two apart is why a mis-detected language
+degrades the *presentation* language but not the clinical result.
+
+Script alone settles the five Indic-script languages, because Devanagari,
+Telugu, Kannada, Malayalam and Tamil occupy disjoint Unicode blocks. Script
+cannot settle romanised input, so a marker lexicon separates romanised Hindi
+(Hinglish) from English. The result is explainable in the UI ("62% Devanagari
+characters"), which a neural language ID score is not.
+
+Adding a language is a data change: a Unicode block entry in ``_SCRIPT_BLOCKS``
+and a ``script_language`` mapping in ``normalization.yaml``. There is no
+per-language branch anywhere in this module.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
-from enum import StrEnum
+from dataclasses import dataclass, field
 
+
+from app.nlp.languages import (
+    ALL_VIRAMAS,
+    ALL_LETTER_CLASS,
+    INDIC_RE,
+    INDIC_SCRIPTS,
+    LATIN_RE,
+    OUTPUT_LANGUAGES,
+    SCRIPT_RES,
+    SELECTABLE_LANGUAGES,
+    Language,
+    Script,
+    is_indic,
+    script_of,
+)
 from app.nlp.resources import NormalizationResource
 
-# Devanagari block, including the extended vowel signs and Vedic marks.
-_DEVANAGARI_RE = re.compile(r"[\u0900-\u097F\uA8E0-\uA8FF]")
 #: Combining nukta. Unicode excludes base+nukta from composition, so these
 #: sequences always arrive as two codepoints and are folded in the main loop.
 NUKTA = "\u093c"
-_LATIN_RE = re.compile(r"[A-Za-z]")
-#: Word tokeniser: runs of Devanagari or Latin letters/digits, or single
-#: punctuation marks (punctuation is kept because negation scope terminates on it).
-_TOKEN_RE = re.compile(r"[\u0900-\u097F\uA8E0-\uA8FFA-Za-z0-9]+|[^\s\u0900-\u097FA-Za-z0-9]")
 
-
-class Language(StrEnum):
-    """Detected input language class."""
-
-    HINDI = "hindi"
-    HINGLISH = "hinglish"
-    ENGLISH = "english"
-    MIXED = "mixed"
-    UNKNOWN = "unknown"
+#: Word tokeniser: runs of letters/digits in any supported script, or single
+#: punctuation marks (punctuation is kept because negation scope terminates on
+#: it). Built from the shared script table, so a new script is covered without
+#: touching this pattern.
+_TOKEN_RE = re.compile(f"[{ALL_LETTER_CLASS}0-9]+|[^\\s{ALL_LETTER_CLASS}0-9]")
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,32 +126,107 @@ class Token:
 
 @dataclass(frozen=True, slots=True)
 class ScriptProfile:
-    """Character composition of the input, reported in the UI and stored."""
+    """Character composition of the input, reported in the UI and stored.
+
+    Counts are held in a mapping keyed by :class:`Script` so a new script needs
+    no new field here, in the API schema, or in the stored JSON.
+    """
 
     total_characters: int
     alphabetic_characters: int
-    devanagari_characters: int
-    latin_characters: int
     digit_characters: int
+    counts: dict[Script, int] = field(default_factory=dict)
+
+    def count(self, script: Script) -> int:
+        return self.counts.get(script, 0)
+
+    def ratio(self, script: Script) -> float:
+        """Share of *alphabetic* characters written in ``script``."""
+        if not self.alphabetic_characters:
+            return 0.0
+        return self.count(script) / self.alphabetic_characters
+
+    @property
+    def indic_characters(self) -> int:
+        return sum(self.count(script) for script in INDIC_SCRIPTS)
+
+    @property
+    def indic_ratio(self) -> float:
+        if not self.alphabetic_characters:
+            return 0.0
+        return self.indic_characters / self.alphabetic_characters
+
+    @property
+    def dominant_indic_script(self) -> Script | None:
+        """The Indic script with the most characters, or ``None`` if no Indic.
+
+        Used instead of "is it Devanagari?" throughout. Ties break on the block
+        table order, which is deterministic.
+        """
+        best: Script | None = None
+        best_count = 0
+        for script in INDIC_SCRIPTS:
+            count = self.count(script)
+            if count > best_count:
+                best, best_count = script, count
+        return best
+
+    # -- backwards-compatible accessors -------------------------------------
+    # The Hindi-era API used these names; keeping them means the stored
+    # ``script_profile`` JSON and the existing UI keep working unchanged.
+    @property
+    def devanagari_characters(self) -> int:
+        return self.count(Script.DEVANAGARI)
+
+    @property
+    def latin_characters(self) -> int:
+        return self.count(Script.LATIN)
 
     @property
     def devanagari_ratio(self) -> float:
-        return self.devanagari_characters / self.alphabetic_characters if self.alphabetic_characters else 0.0
+        return self.ratio(Script.DEVANAGARI)
 
     @property
     def latin_ratio(self) -> float:
-        return self.latin_characters / self.alphabetic_characters if self.alphabetic_characters else 0.0
+        return self.ratio(Script.LATIN)
 
-    def to_dict(self) -> dict[str, float | int]:
+    def to_dict(self) -> dict[str, float | int | dict[str, float | int]]:
+        dominant = self.dominant_indic_script
         return {
             "total_characters": self.total_characters,
             "alphabetic_characters": self.alphabetic_characters,
+            "digit_characters": self.digit_characters,
+            # Only scripts actually present, so the payload stays small and a
+            # reader can see at a glance which writing systems were used.
+            "script_counts": {
+                str(script): self.count(script)
+                for script in Script
+                if self.count(script)
+            },
+            "script_ratios": {
+                str(script): round(self.ratio(script), 4)
+                for script in Script
+                if self.count(script)
+            },
+            "dominant_indic_script": str(dominant) if dominant else None,
+            "indic_ratio": round(self.indic_ratio, 4),
+            # Retained for compatibility with the pre-multilingual payload.
             "devanagari_characters": self.devanagari_characters,
             "latin_characters": self.latin_characters,
-            "digit_characters": self.digit_characters,
             "devanagari_ratio": round(self.devanagari_ratio, 4),
             "latin_ratio": round(self.latin_ratio, 4),
         }
+
+
+@dataclass(frozen=True, slots=True)
+class LanguageComponent:
+    """One language detected inside the input, with the share it accounts for."""
+
+    language: Language
+    share: float
+
+    def to_dict(self) -> dict[str, float | str]:
+        return {"language": str(self.language), "share": round(self.share, 4)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +239,33 @@ class LanguageIdentification:
     hinglish_marker_count: int
     hinglish_marker_ratio: float
     reason: str
+    #: Languages present, most significant first. Length > 1 means code-mixed.
+    components: tuple[LanguageComponent, ...] = ()
+    #: The language whose localisation bundle should render the result. For
+    #: code-mixed input this is the dominant *non-English* language, because a
+    #: Hindi+English speaker is better served by Hindi output than by English.
+    primary_language: Language = Language.UNKNOWN
+    #: True when the detector is not confident enough to pick the output
+    #: language on its own; the UI offers a manual selector in that case.
+    is_uncertain: bool = False
+
+    @property
+    def is_mixed(self) -> bool:
+        return len(self.components) > 1
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "language": str(self.language),
+            "primary_language": str(self.primary_language),
+            "confidence": self.confidence,
+            "is_mixed": self.is_mixed,
+            "is_uncertain": self.is_uncertain,
+            "components": [component.to_dict() for component in self.components],
+            "script_profile": self.script_profile.to_dict(),
+            "hinglish_marker_count": self.hinglish_marker_count,
+            "hinglish_marker_ratio": self.hinglish_marker_ratio,
+            "reason": self.reason,
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -238,20 +354,105 @@ def fold_roman(text: str, resource: NormalizationResource) -> str:
     ("sunnapan"). The rules are lossy by design and are never used as model
     input or shown to the user.
 
-    For **Devanagari** text the rules are skipped and the string is returned
-    lower-cased only. This matters: the rule list ends with a
-    ``[^a-z0-9 ] -> ""`` clean-up, which would delete every Devanagari
-    character and silently zero the orthographic channel for all Hindi input.
-    Devanagari is already canonicalised by :func:`normalize_text` (nukta forms,
-    digits, invisible characters), so no further folding is needed.
+    For text in **any supported Indic script** the rules are skipped and the
+    string is returned lower-cased only. This matters: the rule list ends with a
+    ``[^a-z0-9 ] -> ""`` clean-up, which would delete every non-Latin character
+    and silently zero the orthographic channel for Hindi, Telugu, Kannada,
+    Malayalam and Tamil alike. Those scripts are already canonicalised by
+    :func:`normalize_text` (nukta forms, digits, invisible characters), so no
+    further folding is needed.
+
+    The check is ``any Indic script`` rather than ``Devanagari`` specifically -
+    that one-word generalisation is what extends the fix from Hindi to all four
+    Dravidian languages.
     """
     lowered = text.lower() if resource.folding_lowercase else text
-    if _DEVANAGARI_RE.search(lowered):
+    if INDIC_RE.search(lowered):
         return lowered.strip()
     folded = lowered
     for rule in resource.folding_rules:
         folded = rule.pattern.sub(rule.replace, folded)
     return folded.strip()
+
+
+def morphological_forms(
+    text: str, resource: NormalizationResource, language: str
+) -> tuple[str, ...]:
+    """The surface form plus successively de-suffixed stems, most specific first.
+
+    Telugu, Kannada, Malayalam and Tamil attach case and number markers directly
+    to the noun, so the form in the text differs from the terminology variant by
+    a suffix rather than by a separate word::
+
+        కాళ్లు  + లో   ->  కాళ్లలో      (Telugu locative)
+        ಕಾಲುಗಳು + ಅಲ್ಲಿ ->  ಕಾಲುಗಳಲ್ಲಿ   (Kannada locative)
+        கால்கள் + இல்  ->  கால்களில்    (Tamil locative)
+
+    Because agglutination *stacks* morphemes, stripping is applied iteratively
+    with atomic suffixes rather than by matching one long composite: ``ಕಾಲುಗಳಲ್ಲಿ``
+    loses the locative ``ಲ್ಲಿ`` to give ``ಕಾಲುಗಳ``, then the plural ``ಗಳ`` to give
+    ``ಕಾಲು``. Listing composite suffixes instead invites false boundaries -
+    ``ಗಳಿಂದ`` matches inside ``ತಿಂಗಳಿಂದ`` and would wrongly yield ``ತಿಂ``.
+
+    Crucially this **returns every form including the original** rather than
+    replacing it. The caller scores all of them and keeps the best match, so an
+    over-eager strip can only add a form that fails to match - it can never
+    corrupt a match that the surface form would have made. That property is what
+    makes approximate morphology safe to use in a clinical pipeline.
+
+    A stem is only produced when it stays at least ``morphology_min_stem_chars``
+    long and does not end in a dangling virama, unless the language allows
+    virama-final words (Tamil does: ``கால்`` is a complete word; Telugu, Kannada
+    and Malayalam do not).
+
+    Languages with no configured suffixes - Hindi, English and Hinglish, which
+    mark case with separate postpositions - yield just the surface form.
+    """
+    surface = text.strip()
+    suffixes = resource.suffixes_for(language)
+    if not suffixes or not surface:
+        return (surface,)
+
+    allow_virama = language in resource.morphology_allow_virama_final
+    virama = resource.virama_for(language)
+    forms: list[str] = [surface]
+    current = surface
+    # Bounded so a pathological suffix set cannot loop; three rounds covers
+    # case + number + adverbial stacking, which is the deepest form observed.
+    for _ in range(resource.morphology_max_rounds):
+        for suffix in suffixes:  # longest-first within each round
+            if len(current) <= len(suffix) or not current.endswith(suffix):
+                continue
+            stem = current[: -len(suffix)]
+            if len(stem) < resource.morphology_min_stem_chars:
+                continue
+            if not allow_virama and stem[-1] in ALL_VIRAMAS:
+                continue
+            if stem not in forms:
+                forms.append(stem)
+            # Attaching a vowel sign *displaces* the virama on the consonant it
+            # attaches to: Tamil கள் + ாக is written களாக, with the pulli gone.
+            # So when the stripped suffix begins with a dependent vowel sign,
+            # the base form is the stem with its virama restored - that is how
+            # மாதங்களாக reaches மாதங்கள் rather than the bare மாதங்கள.
+            if allow_virama and virama and unicodedata.category(suffix[0]) in ("Mn", "Mc"):
+                restored = stem + virama
+                if restored not in forms:
+                    forms.append(restored)
+            current = stem
+            break
+        else:
+            break
+    return tuple(forms)
+
+
+def strip_morphology(text: str, resource: NormalizationResource, language: str) -> str:
+    """The most reduced stem for ``text``; convenience wrapper for diagnostics.
+
+    Prefer :func:`morphological_forms` in matching code, so the surface form
+    stays available and an incorrect strip cannot lose a correct match.
+    """
+    return morphological_forms(text, resource, language)[-1]
 
 
 def content_tokens(text: str, stopwords: frozenset[str]) -> tuple[str, ...]:
@@ -294,35 +495,52 @@ def is_word_token(token: Token) -> bool:
 # Language identification
 # ---------------------------------------------------------------------------
 def build_script_profile(text: str) -> ScriptProfile:
-    """Count characters by script."""
-    devanagari = len(_DEVANAGARI_RE.findall(text))
-    latin = len(_LATIN_RE.findall(text))
+    """Count characters by script across every supported writing system."""
+    counts: dict[Script, int] = {}
+    for script, pattern in SCRIPT_RES.items():
+        count = len(pattern.findall(text))
+        if count:
+            counts[script] = count
     digits = sum(1 for char in text if char.isdigit())
     return ScriptProfile(
         total_characters=len(text),
-        alphabetic_characters=devanagari + latin,
-        devanagari_characters=devanagari,
-        latin_characters=latin,
+        alphabetic_characters=sum(counts.values()),
         digit_characters=digits,
+        counts=counts,
     )
+
+
+def _script_display(script: Script) -> str:
+    return str(script).capitalize()
 
 
 def identify_language(
     text: str, tokens: list[Token], resource: NormalizationResource
 ) -> LanguageIdentification:
-    """Classify the input as Hindi, Hinglish, English, mixed or unknown.
+    """Classify the input by script and marker lexicon.
 
-    Decision order:
+    Decision order, identical in shape to the Hindi-only version but driven by
+    the dominant Indic script rather than by Devanagari specifically:
 
     1. No alphabetic characters at all -> ``UNKNOWN``.
-    2. Devanagari share above ``devanagari_dominant_ratio`` -> ``HINDI``
-       (or ``MIXED`` when a substantial Latin share is also present).
-    3. Otherwise the text is Latin-script; the share of tokens matching the
-       Hinglish marker lexicon decides ``HINGLISH`` vs ``ENGLISH``.
+    2. A dominant Indic script whose share clears ``indic_dominant_ratio`` ->
+       the language that script implies (``MIXED`` status when a substantial
+       Latin share is also present, e.g. English medical terms inside a Tamil
+       sentence).
+    3. An Indic script present but below the dominant threshold -> ``MIXED``.
+    4. Otherwise the text is Latin-script; the share of tokens matching the
+       romanised-Hindi marker lexicon decides ``HINGLISH`` vs ``ENGLISH``.
 
-    Confidence is the margin by which the deciding ratio cleared its threshold,
-    mapped onto ``[0.5, 1.0]`` - a genuine, explainable quantity rather than a
-    fabricated probability.
+    Confidence has two factors, both real and both explainable:
+
+    * **margin** - how far the deciding ratio cleared its threshold, on [0, 1].
+    * **evidence** - how much text the decision rests on. One word matching the
+      marker lexicon yields ``marker_ratio == 1.0``, which must not become
+      confidence 1.0. Short inputs are therefore damped, which is why "jalan"
+      reports low confidence and sets :attr:`is_uncertain`.
+
+    The two are multiplied and mapped onto ``[0, 1]``. Nothing here is a
+    fabricated probability, and no branch depends on the *meaning* of the words.
     """
     profile = build_script_profile(text)
 
@@ -334,37 +552,62 @@ def identify_language(
             hinglish_marker_count=0,
             hinglish_marker_ratio=0.0,
             reason="No alphabetic characters were found in the input.",
+            components=(),
+            primary_language=Language.UNKNOWN,
+            is_uncertain=True,
         )
 
     word_tokens = [token for token in tokens if is_word_token(token)]
     marker_hits = sum(1 for token in word_tokens if token.lower in resource.hinglish_markers)
     marker_ratio = marker_hits / len(word_tokens) if word_tokens else 0.0
 
-    devanagari_ratio = profile.devanagari_ratio
     latin_ratio = profile.latin_ratio
+    dominant = profile.dominant_indic_script
+    dominant_ratio = profile.ratio(dominant) if dominant else 0.0
+    # Which language an Indic script implies is project policy, so it comes from
+    # the resource file rather than from a branch here.
+    script_language = resource.script_language(str(dominant)) if dominant else None
+    mixed_latin_floor = resource.indic_minimal_ratio * 4
 
-    if devanagari_ratio >= resource.devanagari_dominant_ratio:
-        if latin_ratio > resource.devanagari_minimal_ratio * 4:
+    components: tuple[LanguageComponent, ...]
+
+    if dominant and script_language and dominant_ratio >= resource.indic_dominant_ratio:
+        script_name = _script_display(dominant)
+        if latin_ratio > mixed_latin_floor:
             language = Language.MIXED
+            components = (
+                LanguageComponent(script_language, dominant_ratio),
+                LanguageComponent(Language.ENGLISH, latin_ratio),
+            )
             reason = (
-                f"{devanagari_ratio:.0%} of letters are Devanagari with a further "
+                f"{dominant_ratio:.0%} of letters are {script_name} with a further "
                 f"{latin_ratio:.0%} Latin, indicating code-mixed text."
             )
         else:
-            language = Language.HINDI
-            reason = f"{devanagari_ratio:.0%} of letters are Devanagari."
-        margin = (devanagari_ratio - resource.devanagari_dominant_ratio) / max(
-            1e-9, 1.0 - resource.devanagari_dominant_ratio
+            language = script_language
+            components = (LanguageComponent(script_language, dominant_ratio),)
+            reason = f"{dominant_ratio:.0%} of letters are {script_name}."
+        margin = (dominant_ratio - resource.indic_dominant_ratio) / max(
+            1e-9, 1.0 - resource.indic_dominant_ratio
         )
-    elif devanagari_ratio > resource.devanagari_minimal_ratio:
+        # Script identity is near-deterministic, but a single stray character
+        # must not decide a language, so require a few characters of evidence.
+        evidence = min(1.0, profile.indic_characters / max(1, resource.min_indic_characters))
+    elif dominant and script_language and dominant_ratio > resource.indic_minimal_ratio:
         language = Language.MIXED
-        reason = (
-            f"Devanagari and Latin scripts are both present "
-            f"({devanagari_ratio:.0%} Devanagari), indicating code-mixed text."
+        components = (
+            LanguageComponent(script_language, dominant_ratio),
+            LanguageComponent(Language.ENGLISH, latin_ratio),
         )
-        margin = devanagari_ratio
+        reason = (
+            f"{_script_display(dominant)} and Latin scripts are both present "
+            f"({dominant_ratio:.0%} {_script_display(dominant)}), indicating code-mixed text."
+        )
+        margin = dominant_ratio
+        evidence = min(1.0, profile.indic_characters / max(1, resource.min_indic_characters))
     elif marker_ratio >= resource.hinglish_marker_ratio:
         language = Language.HINGLISH
+        components = (LanguageComponent(Language.HINGLISH, 1.0),)
         reason = (
             f"{marker_hits} of {len(word_tokens)} words match the romanised Hindi "
             f"marker lexicon ({marker_ratio:.0%})."
@@ -372,15 +615,33 @@ def identify_language(
         margin = (marker_ratio - resource.hinglish_marker_ratio) / max(
             1e-9, 1.0 - resource.hinglish_marker_ratio
         )
+        # The lexicon channel needs words to be trustworthy.
+        evidence = min(1.0, len(word_tokens) / max(1, resource.min_tokens_for_confidence))
     else:
         language = Language.ENGLISH
+        components = (LanguageComponent(Language.ENGLISH, 1.0),)
         reason = (
             "Text is Latin-script with no romanised Hindi markers "
             f"({marker_hits} of {len(word_tokens)} words matched)."
         )
         margin = 1.0 - marker_ratio / max(1e-9, resource.hinglish_marker_ratio)
+        evidence = min(1.0, len(word_tokens) / max(1, resource.min_tokens_for_confidence))
 
-    confidence = round(min(1.0, 0.5 + 0.5 * max(0.0, min(1.0, margin))), 4)
+    margin = max(0.0, min(1.0, margin))
+    confidence = round(max(0.0, min(1.0, (0.5 + 0.5 * margin) * evidence)), 4)
+
+    # For code-mixed input, present the result in the dominant non-English
+    # language: a Hindi+English speaker is better served by Hindi than English.
+    primary = next(
+        (component.language for component in components if component.language is not Language.ENGLISH),
+        Language.ENGLISH,
+    )
+    uncertain = confidence < resource.language_uncertain_below
+    if uncertain:
+        reason = (
+            f"{reason} Confidence is low ({confidence:.2f}) because the input is short; "
+            "the language can be set manually."
+        )
     return LanguageIdentification(
         language=language,
         confidence=confidence,
@@ -388,13 +649,20 @@ def identify_language(
         hinglish_marker_count=marker_hits,
         hinglish_marker_ratio=round(marker_ratio, 4),
         reason=reason,
+        components=components,
+        primary_language=primary,
+        is_uncertain=uncertain,
     )
 
 
 __all__ = [
+    "INDIC_SCRIPTS",
+    "SELECTABLE_LANGUAGES",
     "Language",
+    "LanguageComponent",
     "LanguageIdentification",
     "NormalizedText",
+    "Script",
     "ScriptProfile",
     "Token",
     "build_script_profile",
@@ -403,5 +671,7 @@ __all__ = [
     "identify_language",
     "is_word_token",
     "normalize_text",
+    "script_of",
+    "strip_morphology",
     "tokenize",
 ]

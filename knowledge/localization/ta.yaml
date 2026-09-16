@@ -1,0 +1,66 @@
+# =============================================================================
+# Localisation bundle: Tamil (தமிழ்)
+# =============================================================================
+# Presentation strings only. Symptom and body-part names are derived from the
+# canonical Tamil terminology variants, which carry their own provenance.
+#
+# `symptoms_detected` is reproduced verbatim from the project brief and is
+# supervisor-provided. The remaining strings are project-authored and unreviewed;
+# `disclaimer_en` carries the authoritative English wording alongside because
+# that text is safety-critical.
+# =============================================================================
+locale: ta
+language_name: Tamil
+language_endonym: தமிழ்
+translation_status: project_authored_unreviewed
+translation_source: >-
+  strings.symptoms_detected supplied by the project supervisor; remaining strings
+  authored for this project and not reviewed by a qualified translator
+text_direction: ltr
+speech_locale: ta-IN
+
+strings:
+  detected_language: "கண்டறியப்பட்ட மொழி"
+  detected_language_mixed: "{language}"
+  language_uncertain: "உள்ளிட்ட உரையின் மொழியை உறுதியாகக் கண்டறிய முடியவில்லை. நீங்கள் அதை நேரடியாகத் தேர்ந்தெடுக்கலாம்."
+  language_confidence: "கண்டறிதலின் உறுதி"
+
+  symptoms_detected: "பகுப்பாய்வில் கண்டறியப்பட்ட அறிகுறிகள்"
+  no_symptoms_detected: "அளிக்கப்பட்ட விவரத்தில் எந்த அறிகுறியும் கண்டறியப்படவில்லை."
+  symptoms_denied: "இல்லை என்று தெளிவாகக் கூறப்பட்ட அறிகுறிகள்"
+  body_locations: "குறிப்பிடப்பட்ட உடல் பகுதிகள்"
+  duration: "கூறப்பட்ட காலம்"
+  severity: "கூறப்பட்ட தீவிரம்"
+  frequency: "கூறப்பட்ட அடிக்கடித்தன்மை"
+  temporal_pattern: "நேர வடிவம்"
+  risk_factors: "தொடர்புடைய ஆபத்துக் காரணிகள்"
+  medical_history: "தொடர்புடைய மருத்துவ வரலாறு"
+  red_flags: "உடனடி கவனம் தேவைப்படும் கண்டுபிடிப்புகள்"
+  evidence: "ஆதரவு மருத்துவச் சான்று"
+  assessment: "முடிவு உதவி மதிப்பீடு"
+  explanation: "இந்த முடிவு எவ்வாறு உருவானது"
+  recommendation: "பரிந்துரைக்கப்பட்ட அடுத்த படி"
+  disclaimer_heading: "முக்கியம்"
+
+  duration_days: "{count} நாட்கள்"
+  duration_weeks: "{count} வாரங்கள்"
+  duration_months: "{count} மாதங்கள்"
+  duration_years: "{count} ஆண்டுகள்"
+  score_summary: "{max_score} இல் {score} திரையிடல் குறிகாட்டிகள் கண்டறியப்பட்டன"
+  not_stated: "குறிப்பிடப்படவில்லை"
+  untranslated_label_note: "ஆங்கிலத்தில் காட்டப்பட்டுள்ளது"
+
+  category_insufficient_information: "குறிகாட்டிகளை மதிப்பிட போதுமான அறிகுறி விவரம் இல்லை"
+  category_few_indicators: "நரம்பு நோயின் சில அறிகுறி குறிகாட்டிகள் மட்டுமே கண்டறியப்பட்டன"
+  category_several_indicators: "நரம்பு நோயின் பல அறிகுறி குறிகாட்டிகள் கண்டறியப்பட்டன"
+  category_pattern_consistent_with_screening_positive: "அறிகுறி வடிவம் திருத்தப்பட்ட திரையிடல் வரம்பிற்கு ஒத்துப்போகிறது"
+  category_extensive_pattern: "திரையிடல் உருப்படிகளில் விரிவான அறிகுறி வடிவம்"
+
+disclaimer: >-
+  இது மருத்துவ முடிவு உதவிக்கும் அறிகுறிகளைப் புரிந்துகொள்வதற்கும் உருவாக்கப்பட்ட
+  ஒரு ஆய்வு முன்மாதிரி. இது உறுதியான மருத்துவ நோயறிதலை வழங்குவதில்லை. மருத்துவ
+  பரிசோதனைக்கு தகுதிபெற்ற சுகாதார நிபுணரை அணுகுங்கள்.
+disclaimer_en: >-
+  This is a research prototype for clinical decision support and symptom
+  understanding. It does not provide a definitive medical diagnosis. Please
+  consult a qualified healthcare professional for medical evaluation.

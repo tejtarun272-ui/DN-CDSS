@@ -32,7 +32,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.routes import assessment, health, insights, knowledge
+from app.api.routes import assessment, health, insights, knowledge, languages
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging, get_logger, request_id_var
@@ -268,6 +268,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(assessment.router, prefix=prefix)
     application.include_router(knowledge.router, prefix=prefix)
     application.include_router(insights.router, prefix=prefix)
+    application.include_router(languages.router, prefix=prefix)
 
     @application.get("/", include_in_schema=False)
     async def root() -> dict[str, Any]:

@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -52,9 +52,49 @@ from app.db.models import (
 )
 from app.nlp.encoder import ModelRole, get_model_registry
 from app.nlp.resources import content_sha, get_linguistic_resources, load_yaml
+from app.nlp.languages import script_of
 from app.nlp.normalizer import normalize_text
 
 logger = get_logger(__name__)
+
+#: Accepted provenance levels for a terminology variant, strongest first.
+#:
+#: ``supervisor_validated``  confirmed by a native speaker on the project team,
+#:                           citing the validated sentence it is attested in
+#: ``published_instrument``  taken from a published, validated questionnaire
+#: ``project_authored``      authored during development and exercised by the
+#:                           labelled evaluation set, but not independently
+#:                           validated by a native-speaker clinician
+#: ``unverified``            accuracy NOT established by any of the above
+#:
+#: The distinction is load-bearing for research integrity: regional-language
+#: clinical terms are only claimed as correct when something can be cited, and
+#: ``/api/languages`` reports the mix per language so coverage is never
+#: overstated.
+_VERIFICATION_LEVELS: tuple[str, ...] = (
+    "supervisor_validated",
+    "published_instrument",
+    "project_authored",
+    "unverified",
+)
+
+#: Levels that count as "the surface form has been checked by a human against a
+#: citable source". Used for the coverage figures reported by the API.
+_ATTRIBUTED_LEVELS: frozenset[str] = frozenset(
+    {"supervisor_validated", "published_instrument"}
+)
+
+
+def _infer_script(surface: str) -> str | None:
+    """The script actually used by a surface form, or ``None`` if undetectable.
+
+    Used to cross-check the ``script`` declared in the terminology file. Getting
+    this wrong is silent and expensive: per-script gating means a Tamil form
+    mislabelled ``telugu`` would simply never match any Tamil input.
+    """
+    script = script_of(surface)
+    return str(script) if script is not None else None
+
 
 #: Categories a knowledge document may declare. Keeps the corpus disciplined and
 #: gives the UI a fixed set of filter values.
@@ -341,8 +381,18 @@ def ingest_corpus(
                 .where(KnowledgeChunk.document_id == document.id)
                 .where(KnowledgeChunk.embedding_model.is_distinct_from(expected_model))
             ).scalars().first()
+            # A document with no chunks at all must always be re-chunked. Testing
+            # only for *stale* chunks misses the empty case: after a --reembed
+            # clears the table, the staleness query returns nothing and an
+            # unchanged content hash would skip the document forever, leaving
+            # retrieval silently empty.
+            chunk_count = session.scalar(
+                select(func.count())
+                .select_from(KnowledgeChunk)
+                .where(KnowledgeChunk.document_id == document.id)
+            )
 
-            if not needs_rechunk and stale_embeddings is None:
+            if not needs_rechunk and stale_embeddings is None and chunk_count:
                 continue
 
             session.execute(
@@ -418,6 +468,15 @@ def ingest_terminology(
     for path in files:
         data = load_yaml(path)
         terminology_version = str(data.get("terminology_version", terminology_version))
+        # Provenance can be declared once per file for the bulk of its variants
+        # and overridden per variant. This keeps the honesty guarantee explicit
+        # without repeating the same level on several hundred entries.
+        default_verification = str(data.get("default_verification", "unverified"))
+        if default_verification not in _VERIFICATION_LEVELS:
+            raise ConfigurationError(
+                f"Unknown default_verification {default_verification!r} in {path}.",
+                detail={"path": str(path), "allowed": list(_VERIFICATION_LEVELS)},
+            )
         for entry in data.get("concepts") or []:
             concept_key = str(entry.get("concept_key", "")).strip()
             if not concept_key:
@@ -489,12 +548,54 @@ def ingest_terminology(
                     continue
                 declared.add(surface)
                 normalized = normalize_text(surface, resources.normalization).text
+                declared_script = str(
+                    variant_entry.get("script") or _infer_script(surface) or "latin"
+                )
+                verification = str(
+                    variant_entry.get("verification", default_verification)
+                )
+                if verification not in _VERIFICATION_LEVELS:
+                    raise ConfigurationError(
+                        f"Unknown verification level {verification!r} for terminology "
+                        f"variant {surface!r}.",
+                        detail={
+                            "variant": surface,
+                            "allowed": list(_VERIFICATION_LEVELS),
+                        },
+                    )
+                # A variant claiming validation must say by what. Without this the
+                # honesty guarantee is unenforceable: anyone could mark a guessed
+                # Telugu term as validated and nothing would object.
+                source = variant_entry.get("verification_source")
+                if verification in _ATTRIBUTED_LEVELS and not source:
+                    raise ConfigurationError(
+                        f"Terminology variant {surface!r} is marked {verification!r} but "
+                        "has no verification_source. Validated terminology must cite "
+                        "its source.",
+                        detail={"variant": surface, "verification": verification},
+                    )
+                # The declared script must match the characters actually present,
+                # so a copy-paste error cannot land a Tamil form under script:
+                # telugu, where per-script gating would then never match it.
+                actual_script = _infer_script(surface)
+                if actual_script and actual_script != declared_script:
+                    raise ConfigurationError(
+                        f"Terminology variant {surface!r} declares script "
+                        f"{declared_script!r} but its characters are {actual_script!r}.",
+                        detail={
+                            "variant": surface,
+                            "declared": declared_script,
+                            "detected": actual_script,
+                        },
+                    )
                 variant_fields = {
                     "normalized_form": normalized,
                     "language": str(variant_entry.get("language", "hi")),
-                    "script": str(variant_entry.get("script", "devanagari")),
+                    "script": declared_script,
                     "variant_type": str(variant_entry.get("type", "synonym")),
                     "weight": float(variant_entry.get("weight", 1.0)),
+                    "verification": verification,
+                    "verification_source": str(source) if source else None,
                 }
                 variant = existing_variants.get(surface)
                 if variant is None:

@@ -267,3 +267,65 @@ python scripts/init_knowledge.py --check                # parses and validates, 
 python ml/scripts/build_dataset.py                      # checks expected_indicators exist
 cd backend && pytest tests/test_decision_engine.py -q   # 30+ engine assertions
 ```
+
+---
+
+# Update: language independence of the decision layer
+
+The decision engine is unchanged by the multilingual upgrade, and that is the
+intended result rather than an omission.
+
+## It never sees language
+
+`app/decision/engine.py` is a generic evaluator over the declarative ruleset in
+`knowledge/rules/decision_rules.yaml`. Its inputs are canonical concept keys, a
+negation boolean per concept, and numeric values from the temporal parser. It
+receives no language field, no script information and no locale.
+
+Verified two ways:
+
+1. **Empirically.** All eight acceptance inputs — six languages, Hinglish and
+   code-mixed — produce an identical indicator score of 2/13 with the same fired
+   indicators, from the same clinical meaning expressed differently.
+2. **Structurally.** `grep -rn "language" backend/app/decision/` returns nothing
+   relevant. The hardcoding audit in `docs/TESTING.md` covers this.
+
+## Language selection cannot change a finding
+
+`test_language_choice_changes_presentation_not_findings` submits English text, forces
+the output language to Tamil, and asserts the extracted concept set is identical to
+the un-forced run, while `localized_output.language` becomes `tamil` and
+`language.language` still reports `english`.
+
+This is why the language boundary is placed at the concept key rather than later: a
+language-detection error can only change the wording of the answer, never the
+clinical content of it.
+
+## What *is* localised, and what is not
+
+| Element | Localised? | Source |
+|---|---|---|
+| Indicator score, threshold, fired indicators | no | ruleset, numeric |
+| Category **key** (e.g. `several_indicators`) | no | ruleset |
+| Category **label** | yes | `category_<key>` in the locale bundle |
+| Evidence strength | no | ruleset |
+| Detailed recommendation text | **English and Hindi only** | ruleset |
+| Disclaimer | yes, all six | locale bundle |
+| Symptom and body-part names | yes, where a validated term exists | terminology |
+
+The recommendation text is a deliberate exception. It is authored clinical guidance,
+available in the ruleset in English and Hindi. Machine-translating it into four more
+languages unreviewed would put unverified clinical instructions in front of a user,
+so it is passed through with `recommendation_language` declared and the UI marks it.
+Short, safety-critical text — the disclaimer — is translated, and each unreviewed
+translation ships the English wording alongside.
+
+## MNSI provenance is unaffected
+
+The instrument, version, scored items, methodology and cut-point are unchanged; see
+the sections above and `knowledge/corpus/_sources.yaml`. The ruleset remains
+labelled a **research-derived decision-support ruleset** (`mnsi_derived_free_text`
+v1.0.0) rather than the MNSI questionnaire itself, because it infers items from free
+text instead of administering the validated instrument. Adding languages does not
+alter that distinction, and no scoring value was changed to make any multilingual
+example produce a desirable result.

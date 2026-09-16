@@ -203,3 +203,108 @@ Not only in this document:
 
 That redundancy is deliberate. A limitation recorded only in a document nobody reads is
 not a mitigation.
+
+---
+
+# Update: multilingual limitations
+
+Stated plainly, because the gap between "supports six languages" and what is
+actually verified is the most misreadable part of this project.
+
+## The binding constraint: terminology coverage
+
+| Language | Concepts with a validated term |
+|---|---|
+| English, Hindi | 54 / 54 |
+| Hinglish | 52 / 54 |
+| Telugu, Kannada, Malayalam, Tamil | **5 / 54** |
+
+Detection, localisation and decision support work for all six languages. **Clinical
+extraction in the four Dravidian languages covers five concepts**: burning, numbness,
+pain, leg and foot. A Telugu description of tingling, weakness, an ulcer or diabetes
+history will not ground, because no validated Telugu term exists in the terminology.
+
+This is a deliberate choice over the alternative. Validated Dravidian clinical
+terminology exists in the published literature, but the instrument wording is not
+freely reproducible, so the options were citing 5 concepts or inventing 49. Concepts
+without a validated term render an English label flagged `is_fallback: true`.
+
+**What this means for the claim**: the system demonstrates a genuinely multilingual
+*architecture* with verified cross-language concept agreement. It does not
+demonstrate clinically complete Dravidian symptom understanding.
+
+## No clinician-annotated corpus for four languages
+
+`ml/reports/ner_evaluation.json` shows per-language F1 for Hindi (0.9744, support 20),
+Hinglish (0.6154, support 8), English (0.6667, support 2) and mixed (1.0000, support
+7). Telugu, Kannada, Malayalam and Tamil show dashes because there are no labelled
+examples — not zeros, and not an inherited average.
+
+Consequence: **no per-language clinical accuracy claim can be made** for those four.
+The evidence that they work at all is architectural (cross-language concept
+agreement of 1.0000) and mechanical (encoder separation margins +0.2381 to +0.2705),
+not clinical.
+
+Note also that English F1 of 0.6667 rests on two gold entities. Read support columns
+before F1 columns throughout.
+
+## No professionally reviewed translation
+
+Including Hindi. Every non-English bundle is `project_authored` or
+`project_authored_unreviewed`. The UI states this and `/api/languages` reports it.
+Unreviewed disclaimers ship the English wording alongside, because that text is
+safety-critical.
+
+Detailed clinical recommendation text is **not** translated beyond English and
+Hindi. It is passed through with `recommendation_language` declared, rather than
+machine-translated unreviewed.
+
+## Romanised Dravidian is not supported
+
+`naa kaalulo mantha` is Latin script with no Hinglish markers, so it classifies as
+English and does not ground. Only Hindi has a romanised variant family (163 Hinglish
+forms). Supporting romanised Telugu would need marker lexicons and transliterated
+variants per language; the resource structure accommodates it, the data does not
+exist.
+
+Relatedly, share attribution for romanised code-mixing is unavailable — both halves
+are Latin, so `Mere feet mein burning` is reported as Hinglish rather than
+"Hindi + English".
+
+## Evaluation set size
+
+73 labelled examples across three splits, 15 in test. Differences of two or three
+entities are within noise. The threshold was selected on pooled train+dev precisely
+because dev alone (13 examples) gave a completely flat curve. Any single reported F1
+should be read with its support count.
+
+## Parallel sentences are not perfectly equivalent
+
+The validated Malayalam expression for burning is `കത്തുന്ന പോലെ വേദന` — "pain as if
+burning" — so the Malayalam sentence genuinely asserts pain where the English does
+not. Cross-language agreement is measured with that difference declared, not
+averaged away. Real semantic differences between languages exist and are not defects.
+
+## Morphological analysis is approximate
+
+Suffix stripping is a curated list of case, number and adverbial markers, not a
+morphological analyser. Over-stripping occurs (`ತಿಂಗಳಿಂದ` also yields the fragment
+`ತಿಂ`) and is harmless only because stripping *adds* candidate forms and never
+replaces the surface form. Stem-changing morphophonology (Tamil `மாதம்` → `மாதங்கள்`)
+is out of scope and handled by listing both forms in the resource instead.
+
+## Encoder limits
+
+LaBSE has a usable per-language separation margin in all five Indic languages, but
+it is anisotropic on very short romanised Latin tokens (pooled margin +0.0840 on the
+legacy Hindi/Hinglish short-term pair set). Grounding of isolated romanised words
+therefore leans more on the orthographic channel than on the embedding channel.
+
+The model is not fine-tuned. Grounding is zero-shot similarity against terminology
+variants.
+
+## Unchanged pre-existing limitations
+
+Everything in the sections above this update still applies: no real patient data,
+single annotator, no inter-annotator agreement, research-derived ruleset rather than
+the administered MNSI instrument, and no claim of diagnostic validity.

@@ -185,3 +185,32 @@ Worth answering directly, because it is a likely viva question.
 What the transformer deliberately does **not** do is decide the clinical outcome.
 That is the deterministic engine's job, by design: a language model must not be
 free to invent a risk level. See [`DECISION_SUPPORT.md`](DECISION_SUPPORT.md).
+
+---
+
+# Update: encoder change
+
+The grounding and retrieval encoder is now **`sentence-transformers/LaBSE`**, pinned
+to revision `836121a0533e5664b21c7aacc5d22951f2b8b25b`, Apache-2.0.
+
+It replaced `paraphrase-multilingual-MiniLM-L12-v2` because that model has
+**negative** per-language separation margins for Telugu, Kannada and Malayalam —
+unrelated terms scoring higher than synonyms, which no threshold can fix.
+
+The finding worth carrying forward: MiniLM tokenises all six scripts with **zero
+`<unk>` tokens**, so a tokeniser-coverage check passes while the embeddings are
+unaligned. Its distillation corpus included Hindi, Gujarati and Marathi and excluded
+the four Dravidian languages. **Tokeniser coverage does not imply semantic coverage** —
+the same class of error as the earlier MuRIL finding, where excellent Hindi
+tokenisation coexisted with anisotropic embeddings at ≈0.998 cosine.
+
+Practical consequences: 471M parameters instead of 118M, 768 dimensions instead of
+384 (full re-embed required), and `extraction_min_similarity` recalibrated from 0.62
+to 0.84 because LaBSE places cosines higher.
+
+MuRIL remains configured as `CLINICAL_MODEL_NAME` for the supervised
+token-classification path, where the model learns its own decision boundary and
+anisotropy is not disqualifying.
+
+Full measurements, candidate comparison, tokeniser fertility and the Hindi impact
+assessment: `docs/MODEL_STRATEGY.md`.

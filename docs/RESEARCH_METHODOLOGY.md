@@ -280,3 +280,86 @@ Ordered by value, not ease.
   2001;34(5):301-310.
 - Cormack GV, Clarke CLA, Buettcher S. *Reciprocal rank fusion outperforms Condorcet and
   individual rank learning methods.* SIGIR 2009.
+
+---
+
+# Update: multilingual extension
+
+## Additional research question
+
+**RQ-M.** Can a single transformer-based clinical NLP pipeline extract equivalent
+canonical clinical concepts from symptom descriptions in typologically different
+Indian languages — Indo-Aryan Hindi and four Dravidian languages — without
+per-language clinical logic?
+
+Operationalised as: for equivalent clinical meaning expressed in each language, does
+the pipeline converge on the same canonical concept set, the same retrieved evidence
+and the same decision outcome?
+
+**Answer, with evidence.** Yes, within the terminology coverage available.
+Cross-language agreement with expected concepts 1.0000, mean pairwise agreement
+0.9479, negation agreement 14/14, and all eight acceptance inputs produce an identical
+2/13 indicator score with the same six evidence items
+(`ml/reports/cross_language_evaluation.json`, `scripts/acceptance_multilingual.py`).
+
+## Method
+
+Comparative architecture evaluation rather than a per-language accuracy study, which
+the available data does not support. Three measurement layers:
+
+1. **Mechanism** — per-language encoder separation margin. Measures whether the model
+   can represent each language at all, independently of downstream data.
+2. **Architecture** — canonical concept agreement across parallel input. Measures
+   whether the shared pipeline is genuinely shared.
+3. **Integration** — end-to-end acceptance including round-trip identity and
+   language-override invariance.
+
+Layer 1 matters because it is decidable without a labelled corpus per language, which
+is exactly the constraint this project operates under.
+
+## Contributions specific to the multilingual work
+
+1. **An empirical negative result with practical consequence.** A widely used
+   multilingual sentence encoder,
+   `paraphrase-multilingual-MiniLM-L12-v2`, tokenises Telugu, Kannada, Malayalam and
+   Tamil with zero `<unk>` tokens while producing *negative* separation margins for
+   three of them. Tokeniser coverage is not semantic coverage, and the distinction is
+   invisible to the checks practitioners usually run.
+2. **A per-language selection criterion.** Pooled margins hide single-language
+   failure; `min(per_language_margin)` does not. Applied, the two criteria select
+   opposite models.
+3. **An enforced terminology provenance mechanism.** Per-variant verification levels
+   with loader-level rejection of unattributed claims, and API-level coverage
+   reporting, as a concrete answer to fabricated low-resource medical terminology.
+4. **Documented handling of Dravidian agglutination** in a clinical extraction
+   pipeline, including the safety property that makes approximate morphology
+   acceptable: stripping adds candidate forms and never replaces the surface form.
+5. **A per-cue negation scope model** validated across five verb-final languages,
+   where forward-only NegEx fails identically in all of them.
+
+## Threats to validity, added
+
+- **Construct validity.** The parallel dataset was authored by the project, not
+  sampled from clinical text. Cross-language agreement could partly reflect the
+  sentences being constructed from the same validated vocabulary. Mitigated by keeping
+  the encoder-margin evidence independent of that dataset.
+- **Coverage confound.** Dravidian terminology covers 5/54 concepts, so any
+  cross-language comparison is restricted to concepts that exist in all languages. A
+  low score for those languages would measure the terminology gap rather than the
+  model, so the two causes are reported separately.
+- **Single-annotator provenance.** Regional-language terms trace to one supervisor-
+  validated sentence set. No inter-rater agreement statistic exists for them.
+- **Sample size.** 15 test examples, 37 gold entities. Differences of two or three
+  entities are noise, evidenced by the 15-example and 60-example sets ranking
+  thresholds in opposite order.
+
+## Future work, prioritised
+
+1. **A clinician-annotated corpus per Dravidian language.** The single highest-value
+   item: it unblocks every per-language accuracy claim currently withheld.
+2. **Native-speaker validation of the remaining 49 concepts**, closing the coverage
+   gap by validation rather than generation.
+3. **Romanised Dravidian support** — marker lexicons and transliterated variants.
+4. **Professional review of the interface translations**, including Hindi.
+5. **Supervised token classification** fine-tuned on the multilingual corpus from (1),
+   comparing against the current zero-shot grounding.

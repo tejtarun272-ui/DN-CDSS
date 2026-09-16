@@ -1,0 +1,84 @@
+{
+  "_comment": [
+    "UI chrome only. Clinical content arrives already localised from the API's",
+    "localized_output field and is never duplicated here.",
+    "Translation status for this locale is reported by GET /api/languages."
+  ],
+  "locale": "hi",
+  "nav": {
+    "home": "होम",
+    "assessment": "लक्षण आकलन",
+    "history": "इतिहास",
+    "evidence": "ज्ञान आधार",
+    "dashboard": "शोध डैशबोर्ड",
+    "model": "मॉडल जानकारी",
+    "languages": "भाषा समर्थन",
+    "about": "परिचय"
+  },
+  "common": {
+    "loading": "लोड हो रहा है",
+    "error": "कुछ गड़बड़ हुई",
+    "retry": "फिर कोशिश करें",
+    "empty": "अभी दिखाने के लिए कुछ नहीं",
+    "cancel": "रद्द करें",
+    "close": "बंद करें",
+    "back": "वापस",
+    "viewDetails": "विवरण देखें",
+    "notEvaluated": "अभी मूल्यांकन नहीं हुआ।",
+    "noData": "अभी कोई आकलन डेटा उपलब्ध नहीं है।"
+  },
+  "assessment": {
+    "title": "लक्षण आकलन",
+    "intro": "अपने शब्दों में लक्षण बताइए, किसी भी समर्थित भाषा में।",
+    "inputLabel": "लक्षण विवरण",
+    "placeholder": "उदाहरण: मेरे पैरों में तीन महीने से जलन और सुन्नपन है",
+    "submit": "लक्षणों का विश्लेषण करें",
+    "analysing": "विश्लेषण हो रहा है",
+    "languageLabel": "भाषा",
+    "languageAuto": "स्वतः पहचानें",
+    "languageHelp": "जब तक पहचानी गई भाषा गलत न लगे, स्वतः पर छोड़ दें। इससे परिणाम की भाषा बदलती है, विश्लेषण नहीं।",
+    "charCount": "{count} अक्षर",
+    "voiceStart": "टाइप करने के बजाय बोलें",
+    "voiceStop": "रिकॉर्डिंग रोकें",
+    "voiceUnsupported": "इस ब्राउज़र में वाणी इनपुट उपलब्ध नहीं है। आप टाइप कर सकते हैं।",
+    "voiceLanguageUnsupported": "इस ब्राउज़र में {language} के लिए वाणी इनपुट उपलब्ध नहीं है। आप टाइप कर सकते हैं।"
+  },
+  "result": {
+    "title": "विश्लेषण परिणाम",
+    "detectedLanguage": "पहचानी गई भाषा",
+    "confidence": "पहचान की निश्चितता",
+    "uncertainLanguage": "भाषा निश्चित रूप से पहचानी नहीं जा सकी। आप इसे स्वयं चुनकर फिर विश्लेषण कर सकते हैं।",
+    "renderedIn": "परिणाम {language} में दिखाया गया",
+    "unreviewedTranslation": "इस भाषा का इंटरफ़ेस अनुवाद किसी योग्य अनुवादक द्वारा जाँचा नहीं गया है।",
+    "englishLabelNote": "कुछ नाम अंग्रेज़ी में दिखाए गए हैं क्योंकि उनके लिए अभी कोई प्रमाणित अनुवाद नहीं है।",
+    "howProduced": "यह कैसे बना",
+    "originalText": "आपके द्वारा दिया गया विवरण",
+    "noFindings": "दिए गए विवरण में कोई लक्षण नहीं पहचाना गया।"
+  },
+  "languages": {
+    "title": "भाषा समर्थन",
+    "intro": "प्रत्येक भाषा में वास्तव में क्या समर्थित है, दावे के बजाय मापा गया।",
+    "interface": "इंटरफ़ेस अनुवाद",
+    "terminology": "नैदानिक शब्दावली",
+    "conceptsCovered": "प्रमाणित शब्द वाले संकल्पना",
+    "variants": "सतही रूप",
+    "attributed": "उद्धरण योग्य स्रोत सहित",
+    "encoderMargin": "एनकोडर पृथक्करण अंतर",
+    "reviewed": "जाँचा गया",
+    "unreviewed": "जाँचा नहीं गया",
+    "selectable": "स्वयं चुना जा सकता है",
+    "detectedAs": "इस भाषा के रूप में पहचाने गए आकलन",
+    "renderedIn": "इस भाषा में दिखाए गए आकलन"
+  },
+  "dashboard": {
+    "title": "शोध डैशबोर्ड",
+    "byLanguage": "भाषा के अनुसार आकलन",
+    "detectedLanguage": "पहचानी गई भाषा",
+    "outputLanguage": "आउटपुट भाषा",
+    "entityStats": "एंटिटी निष्कर्षण",
+    "retrievalStats": "ज्ञान पुनर्प्राप्ति",
+    "decisionStats": "निर्णय-सहायता वितरण",
+    "modelVersion": "मॉडल संस्करण"
+  },
+  "disclaimerHeading": "महत्वपूर्ण"
+}

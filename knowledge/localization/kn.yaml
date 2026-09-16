@@ -1,0 +1,66 @@
+# =============================================================================
+# Localisation bundle: Kannada (ಕನ್ನಡ)
+# =============================================================================
+# Presentation strings only. Symptom and body-part names are derived from the
+# canonical Kannada terminology variants, which carry their own provenance.
+#
+# `symptoms_detected` is reproduced verbatim from the project brief and is
+# supervisor-provided. The remaining strings are project-authored and unreviewed;
+# `disclaimer_en` carries the authoritative English wording alongside the
+# translation because that text is safety-critical.
+# =============================================================================
+locale: kn
+language_name: Kannada
+language_endonym: ಕನ್ನಡ
+translation_status: project_authored_unreviewed
+translation_source: >-
+  strings.symptoms_detected supplied by the project supervisor; remaining strings
+  authored for this project and not reviewed by a qualified translator
+text_direction: ltr
+speech_locale: kn-IN
+
+strings:
+  detected_language: "ಗುರುತಿಸಿದ ಭಾಷೆ"
+  detected_language_mixed: "{language}"
+  language_uncertain: "ಒಳಸೇರಿಸಿದ ಪಠ್ಯದ ಭಾಷೆಯನ್ನು ನಿಶ್ಚಿತವಾಗಿ ಗುರುತಿಸಲಾಗಿಲ್ಲ. ನೀವು ಅದನ್ನು ನೀವೇ ಆಯ್ಕೆ ಮಾಡಬಹುದು."
+  language_confidence: "ಗುರುತಿಸುವಿಕೆಯ ನಿಶ್ಚಿತತೆ"
+
+  symptoms_detected: "ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಪತ್ತೆಯಾದ ಲಕ್ಷಣಗಳು"
+  no_symptoms_detected: "ನೀಡಿದ ವಿವರಣೆಯಲ್ಲಿ ಯಾವುದೇ ಲಕ್ಷಣ ಪತ್ತೆಯಾಗಿಲ್ಲ."
+  symptoms_denied: "ಸ್ಪಷ್ಟವಾಗಿ ಇಲ್ಲವೆಂದು ಹೇಳಿದ ಲಕ್ಷಣಗಳು"
+  body_locations: "ಉಲ್ಲೇಖಿಸಿದ ದೇಹದ ಭಾಗಗಳು"
+  duration: "ತಿಳಿಸಿದ ಅವಧಿ"
+  severity: "ತಿಳಿಸಿದ ತೀವ್ರತೆ"
+  frequency: "ತಿಳಿಸಿದ ಆವರ್ತನ"
+  temporal_pattern: "ಸಮಯದ ಮಾದರಿ"
+  risk_factors: "ಸಂಬಂಧಿತ ಅಪಾಯದ ಅಂಶಗಳು"
+  medical_history: "ಸಂಬಂಧಿತ ವೈದ್ಯಕೀಯ ಇತಿಹಾಸ"
+  red_flags: "ಕೂಡಲೇ ಗಮನ ಬೇಕಾದ ಅಂಶಗಳು"
+  evidence: "ಪೂರಕ ವೈದ್ಯಕೀಯ ಪುರಾವೆ"
+  assessment: "ನಿರ್ಧಾರ ಸಹಾಯ ಮೌಲ್ಯಮಾಪನ"
+  explanation: "ಈ ಫಲಿತಾಂಶ ಹೇಗೆ ಬಂತು"
+  recommendation: "ಸೂಚಿಸಿದ ಮುಂದಿನ ಹೆಜ್ಜೆ"
+  disclaimer_heading: "ಮುಖ್ಯವಾದದ್ದು"
+
+  duration_days: "{count} ದಿನಗಳು"
+  duration_weeks: "{count} ವಾರಗಳು"
+  duration_months: "{count} ತಿಂಗಳುಗಳು"
+  duration_years: "{count} ವರ್ಷಗಳು"
+  score_summary: "{max_score} ರಲ್ಲಿ {score} ಸ್ಕ್ರೀನಿಂಗ್ ಸೂಚಕಗಳು ಪತ್ತೆಯಾದವು"
+  not_stated: "ಉಲ್ಲೇಖಿಸಿಲ್ಲ"
+  untranslated_label_note: "ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ"
+
+  category_insufficient_information: "ಸೂಚಕಗಳನ್ನು ಮೌಲ್ಯಮಾಪನ ಮಾಡಲು ಸಾಕಷ್ಟು ಲಕ್ಷಣ ಮಾಹಿತಿ ಇಲ್ಲ"
+  category_few_indicators: "ನರರೋಗದ ಕೆಲವೇ ಲಕ್ಷಣ ಸೂಚಕಗಳು ಕಂಡುಬಂದವು"
+  category_several_indicators: "ನರರೋಗದ ಹಲವು ಲಕ್ಷಣ ಸೂಚಕಗಳು ಕಂಡುಬಂದವು"
+  category_pattern_consistent_with_screening_positive: "ಲಕ್ಷಣ ಮಾದರಿ ಪರಿಷ್ಕೃತ ಸ್ಕ್ರೀನಿಂಗ್ ಮಿತಿಗೆ ಹೊಂದಿಕೆಯಾಗಿದೆ"
+  category_extensive_pattern: "ಸ್ಕ್ರೀನಿಂಗ್ ಅಂಶಗಳಲ್ಲಿ ವ್ಯಾಪಕ ಲಕ್ಷಣ ಮಾದರಿ"
+
+disclaimer: >-
+  ಇದು ವೈದ್ಯಕೀಯ ನಿರ್ಧಾರ ಸಹಾಯ ಮತ್ತು ಲಕ್ಷಣಗಳ ಅರಿವಿಗಾಗಿ ಸಿದ್ಧಪಡಿಸಿದ ಸಂಶೋಧನಾ
+  ಮಾದರಿ. ಇದು ನಿಶ್ಚಿತ ವೈದ್ಯಕೀಯ ರೋಗನಿರ್ಣಯವನ್ನು ನೀಡುವುದಿಲ್ಲ. ವೈದ್ಯಕೀಯ
+  ಪರೀಕ್ಷೆಗಾಗಿ ಅರ್ಹ ಆರೋಗ್ಯ ವೃತ್ತಿಪರರನ್ನು ಸಂಪರ್ಕಿಸಿ.
+disclaimer_en: >-
+  This is a research prototype for clinical decision support and symptom
+  understanding. It does not provide a definitive medical diagnosis. Please
+  consult a qualified healthcare professional for medical evaluation.

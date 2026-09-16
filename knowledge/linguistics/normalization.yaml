@@ -124,6 +124,13 @@ romanization_folding:
 # A candidate n-gram is discarded when it consists only of these tokens, or
 # when it starts/ends with one. Content words are kept, so "पैरों में जलन"
 # still yields the span "जलन" and the span "पैरों".
+#
+# Only grammatical function words appear here - pronouns, copulas, conjunctions,
+# determiners. No clinical vocabulary is listed, because removing a medical word
+# would silently delete a symptom. One deliberate omission worth noting: the
+# Malayalam comparative "പോലെ" is NOT a stopword, because the validated
+# Malayalam expression for burning is the multi-word "കത്തുന്ന പോലെ" and
+# stopwording its second half would break that variant.
 stopwords:
   hi:
     - "है"
@@ -287,6 +294,159 @@ stopwords:
     - "however"
     - "although"
 
+  # Dravidian function words. Every entry below occurs in the supervisor-validated
+  # example sentences for its language and is a pronoun, determiner, conjunction
+  # or copula - never clinical vocabulary. The lists are deliberately short:
+  # an over-broad stopword list deletes symptoms, and a missing stopword only
+  # costs a redundant candidate span, so erring small is the safe direction.
+  te:
+    - "నా"        # my
+    - "నాకు"      # to me
+    - "గత"        # last, past
+    - "మరియు"     # and
+    - "ఉంది"      # is, exists
+    - "ఉన్నాయి"   # are
+    - "లేదు"      # is not  (negation; see negation.yaml for scope handling)
+    - "కూడా"      # also
+    - "చాలా"      # very
+    - "ఒక"        # one, a
+  kn:
+    - "ನನ್ನ"       # my
+    - "ನನಗೆ"      # to me
+    - "ಕಳೆದ"      # last, past
+    - "ಮತ್ತು"      # and
+    - "ಇದೆ"       # is
+    - "ಇವೆ"       # are
+    - "ಇಲ್ಲ"       # is not  (negation)
+    - "ಸಹ"        # also
+    - "ತುಂಬಾ"     # very
+    - "ಒಂದು"      # one, a
+  ml:
+    - "എന്റെ"      # my
+    - "എനിക്ക്"    # to me
+    - "കഴിഞ്ഞ"     # last, past
+    - "ഉം"        # and (clitic)
+    - "ഉണ്ട്"      # is, exists
+    - "ഇല്ല"       # is not  (negation)
+    - "വളരെ"      # very
+    - "ഒരു"       # one, a
+    # NOTE: "പോലെ" is intentionally absent - it is the second half of the
+    # validated burning expression "കത്തുന്ന പോലെ".
+  ta:
+    - "என்"       # my
+    - "எனக்கு"     # to me
+    - "கடந்த"      # last, past
+    - "மற்றும்"     # and
+    - "உள்ளது"     # is, exists
+    - "இருக்கு"     # is (colloquial)
+    - "இல்லை"      # is not  (negation)
+    - "மிகவும்"     # very
+    - "ஒரு"       # one, a
+
+# ---------------------------------------------------------------------------
+# Morphology: agglutinative suffix stripping
+# ---------------------------------------------------------------------------
+# The structural difference between Hindi and the four Dravidian languages.
+# Hindi marks case with a *separate* postposition:
+#
+#     पैरों में        ->  two whitespace tokens, "पैर" is directly matchable
+#
+# Telugu, Kannada, Malayalam and Tamil suffix the case marker onto the noun:
+#
+#     కాళ్లు + లో     ->  కాళ్లలో      (one token)
+#     ಕಾಲುಗಳು + ಅಲ್ಲಿ  ->  ಕಾಲುಗಳಲ್ಲಿ   (one token)
+#     കാലുകൾ + ഇൽ    ->  കാലുകളിൽ    (one token)
+#     கால்கள் + இல்   ->  கால்களில்    (one token)
+#
+# So a whitespace tokeniser plus exact variant matching finds "पैर" in Hindi but
+# misses "కాళ్లు" in Telugu. Stripping these suffixes gives the orthographic
+# similarity channel a base form to compare against.
+#
+# This is a SECONDARY channel. Measurement (ml/reports/encoder_comparison.json)
+# shows the selected encoder already bridges inflected to base form semantically
+# with a worst-case margin of +0.2360, so stripping is a fallback that improves
+# the string-similarity channel rather than the mechanism the system relies on.
+#
+# Entries are grammatical case, plural and adverbial markers only - standard
+# grammar, no clinical vocabulary. Longest-match-first is applied by the loader.
+morphology:
+  # A stem shorter than this is not produced: stripping "இல்" from a three-letter
+  # word would leave a fragment that matches almost anything.
+  min_stem_chars: 3
+  # Languages whose orthography allows a word to end in a virama (the sign that
+  # suppresses a consonant's inherent vowel).
+  #
+  # Tamil writes consonant-final words with the pulli, so கால் ("leg") is a
+  # complete word. Telugu, Kannada and Malayalam are vowel-final in practice, so
+  # a stem ending in a virama means the suffix match cut through a consonant
+  # cluster and produced a fragment - కాళ్లలో must reduce to కాళ్ల, not కాళ్.
+  #
+  # Without this distinction, longest-match stripping silently corrupts Telugu
+  # stems, which is why it is configured per language rather than assumed.
+  allow_virama_final:
+    - ta
+  # Maximum stripping rounds. Agglutination stacks morphemes, so stripping is
+  # iterative: ಕಾಲುಗಳಲ್ಲಿ -> (locative) ಕಾಲುಗಳ -> (plural) ಕಾಲು. Three rounds
+  # covers case + number + adverbial, the deepest stack in the validated
+  # examples, and bounds the loop.
+  max_rounds: 3
+  # ATOMIC morphemes only - one grammatical function each. Composite entries such
+  # as a combined plural+ablative "ಗಳಿಂದ" look convenient but match across real
+  # morpheme boundaries: it occurs inside ತಿಂಗಳಿಂದ ("for months"), where the true
+  # split is ತಿಂಗಳು + ಇಂದ, and stripping the composite yields the fragment ತಿಂ.
+  # Iterative atomic stripping gets both cases right.
+  #
+  # Two Indic-script details make some morphemes appear twice:
+  #
+  # 1. Independent vowel letters vs dependent vowel signs. Tamil "ஆக" begins with
+  #    the independent ஆ (U+0B86), but inside மாதங்களாக the same vowel is written
+  #    with the sign ா (U+0BBE), so the byte sequences differ and both are listed.
+  # 2. Word-final vs medial consonant forms. Malayalam plural ends in the chillu
+  #    ൾ when final, but appears as ള once a following case suffix is stripped,
+  #    so both "കൾ" and "കള" are needed to reach the base across two rounds.
+  suffixes:
+    te:
+      - "నుండి"    # ablative, from
+      - "నుంచి"    # ablative, from (variant)
+      - "లో"       # locative, in
+      - "కు"       # dative, to
+      - "తో"       # instrumental, with
+      - "ను"       # accusative
+      - "ని"       # accusative (variant)
+      - "గా"       # adverbial ("for", as in నెలలుగా)
+      - "లు"       # plural
+    kn:
+      - "ಅಲ್ಲಿ"     # locative, in
+      - "ಲ್ಲಿ"      # locative, in (post-vowel form)
+      - "ಇಂದ"      # ablative, from
+      - "ಿಂದ"      # ablative, from (post-vowel form)
+      - "ನ್ನು"      # accusative
+      - "ಗಳು"      # plural
+      - "ಗಳ"       # plural oblique
+      - "ಗೆ"       # dative, to
+    ml:
+      - "നിന്ന്"    # ablative, from
+      - "ആയി"      # adverbial ("for", as in മാസമായി)
+      - "ായി"      # adverbial, dependent-vowel form
+      - "മായി"     # adverbial, post-consonant form
+      - "ഇൽ"       # locative, in
+      - "ിൽ"       # locative, in (dependent-vowel form)
+      - "കളുടെ"    # plural genitive
+      - "കൾ"       # plural, word-final (chillu ൾ)
+      - "കള"       # plural, exposed after a case suffix is removed
+      - "ഓട്"      # instrumental, with
+    ta:
+      - "இருந்து"    # ablative, from
+      - "உடன்"      # instrumental, with
+      - "இல்"       # locative, in
+      - "ில்"       # locative, in (dependent-vowel form)
+      - "ஆக"       # adverbial ("for", as in மாதங்களாக)
+      - "ாக"       # adverbial, dependent-vowel form
+      - "கள்"       # plural, word-final (with pulli)
+      - "கள"       # plural, exposed after a case suffix is removed
+      - "ுக்கு"     # dative, to
+      - "ஐ"        # accusative
+
 # ---------------------------------------------------------------------------
 # Candidate span generation limits
 # ---------------------------------------------------------------------------
@@ -308,11 +468,43 @@ span_generation:
 # script ratio plus a small function-word lexicon, and the decision stays
 # explainable in the UI.
 language_identification:
-  # Fraction of alphabetic characters in Devanagari above which text is treated
-  # as Devanagari-script Hindi.
-  devanagari_dominant_ratio: 0.5
-  # Below this ratio, Devanagari presence is treated as incidental.
-  devanagari_minimal_ratio: 0.05
+  # ISO 639-1 code -> internal language name. Per-language lists in the resource
+  # files (stopwords, suffixes, negation cues) are keyed by the short code
+  # because that is compact and conventional, while the internal Language values
+  # are full names. Declaring the mapping once here keeps the two from drifting;
+  # without it, a "ta" key silently fails to find "tamil" configuration.
+  language_codes:
+    en: english
+    hi: hindi
+    te: telugu
+    kn: kannada
+    ml: malayalam
+    ta: tamil
+  # Which language each Indic script implies. This is project policy, not a
+  # Unicode fact: the Devanagari block also writes Marathi and Nepali, so the
+  # choice is configured here rather than hardcoded in the detector. Adding a
+  # language written in one of these scripts is a change to this map.
+  script_languages:
+    devanagari: hindi
+    telugu: telugu
+    kannada: kannada
+    malayalam: malayalam
+    tamil: tamil
+  # Fraction of alphabetic characters in a single Indic script above which the
+  # text is treated as that script's language.
+  indic_dominant_ratio: 0.5
+  # Below this ratio, Indic-script presence is treated as incidental.
+  indic_minimal_ratio: 0.05
+  # Evidence floors that keep reported confidence honest. Ratios alone are
+  # misleading on short input: one word matching the marker list gives a ratio
+  # of 1.0, which must not become confidence 1.0. Confidence is scaled by how
+  # much text the decision actually rests on.
+  min_indic_characters: 3
+  min_tokens_for_confidence: 4
+  # Below this confidence the detector declares itself uncertain, and the UI
+  # offers a manual language choice instead of silently guessing. Single-word
+  # inputs such as "jalan" or "pain" land here by design.
+  uncertain_below: 0.65
   # For Latin-script text: fraction of tokens matching the Hindi function-word
   # list above which the text is classified as Hinglish rather than English.
   hinglish_marker_ratio: 0.12

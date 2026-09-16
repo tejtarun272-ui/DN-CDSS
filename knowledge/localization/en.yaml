@@ -1,0 +1,83 @@
+# =============================================================================
+# Localisation bundle: English (reference bundle)
+# =============================================================================
+# This file holds only *presentation* strings: headings, connective phrasing and
+# the disclaimer. It contains no clinical findings, no scores and no medical
+# vocabulary for symptoms.
+#
+# Why no symptom names here
+# -------------------------
+# Symptom and body-part names are NOT duplicated into these bundles. They are
+# derived at render time from the canonical terminology variant for the target
+# language in knowledge/terminology/*.yaml, which already carries a provenance
+# record per surface form. Copying them here would create a second, unversioned
+# copy of the medical vocabulary that could drift out of step with the one the
+# extractor actually matches against - and would lose the provenance.
+#
+# Placeholders
+# ------------
+# {count}, {language}, {duration}, {score}, {max_score} are substituted from
+# structured pipeline output. Localised text is assembled from that structure, so
+# no sentence is ever machine-translated from another language's rendered output.
+# =============================================================================
+locale: en
+language_name: English
+# Endonym, shown in the language selector so a speaker recognises their own
+# language without needing to read English.
+language_endonym: English
+translation_status: reference
+translation_source: "Project reference bundle (source language)"
+text_direction: ltr
+# BCP-47 tag for the Web Speech API and for HTML lang attributes.
+speech_locale: en-IN
+
+strings:
+  # -- language reporting --------------------------------------------------
+  detected_language: "Detected language"
+  detected_language_mixed: "{language}"
+  language_uncertain: "The input language could not be determined confidently. You can set it manually."
+  language_confidence: "Detection confidence"
+
+  # -- result sections ----------------------------------------------------
+  symptoms_detected: "Symptoms detected"
+  no_symptoms_detected: "No symptoms were identified in the text provided."
+  symptoms_denied: "Symptoms explicitly denied"
+  body_locations: "Body locations mentioned"
+  duration: "Reported duration"
+  severity: "Reported severity"
+  frequency: "Reported frequency"
+  temporal_pattern: "Timing pattern"
+  risk_factors: "Relevant risk factors"
+  medical_history: "Relevant history"
+  red_flags: "Findings needing prompt attention"
+  evidence: "Supporting clinical evidence"
+  assessment: "Decision support assessment"
+  explanation: "How this result was produced"
+  recommendation: "Suggested next step"
+  disclaimer_heading: "Important"
+
+  # -- phrasing built from structured values ------------------------------
+  duration_days: "{count} days"
+  duration_weeks: "{count} weeks"
+  duration_months: "{count} months"
+  duration_years: "{count} years"
+  score_summary: "{score} of {max_score} screening indicators were identified"
+  not_stated: "Not stated"
+  # Shown beside a finding whose display name has no validated translation in
+  # the output language, so the user is never misled about what was translated.
+  untranslated_label_note: "shown in English"
+
+  # -- decision support ---------------------------------------------------
+  # These are labels for the tiers defined in knowledge/rules/decision_rules.yaml.
+  # The tier itself is decided by the language-independent engine; only its name
+  # and phrasing are localised here.
+  category_insufficient_information: "Not enough symptom detail to assess the screening indicators"
+  category_few_indicators: "Few neuropathy symptom indicators were identified"
+  category_several_indicators: "Several neuropathy symptom indicators were identified"
+  category_pattern_consistent_with_screening_positive: "Symptom pattern is consistent with the revised screening cut-point"
+  category_extensive_pattern: "An extensive symptom pattern across the screening items"
+
+disclaimer: >-
+  This is a research prototype for clinical decision support and symptom
+  understanding. It does not provide a definitive medical diagnosis. Please
+  consult a qualified healthcare professional for medical evaluation.

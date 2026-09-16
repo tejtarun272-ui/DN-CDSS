@@ -26,8 +26,25 @@ class AssessmentRequest(ApiModel):
     text: str = Field(
         min_length=1,
         max_length=20_000,
-        description="Symptom description in Hindi, Hinglish or English.",
+        description=(
+            "Symptom description in any supported language: English, Hindi, "
+            "Telugu, Kannada, Malayalam, Tamil, Hinglish or code-mixed."
+        ),
         examples=["मेरे पैरों में तीन महीने से जलन और सुन्नपन है, रात में ज्यादा होता है"],
+    )
+    #: Optional override for the OUTPUT language. Detection still runs and is
+    #: still reported, so a manual choice never hides what the detector saw. This
+    #: exists because detection is genuinely uncertain on short input, not because
+    #: the user should have to classify their own language.
+    language: str | None = Field(
+        default=None,
+        max_length=24,
+        description=(
+            "Preferred output language (english, hindi, telugu, kannada, "
+            "malayalam, tamil). Omit for automatic detection. This affects "
+            "presentation only - the clinical analysis is language-independent."
+        ),
+        examples=[None, "telugu"],
     )
     #: Optional client-supplied correlation id, echoed in logs. Never used for
     #: identification and never stored as personal data.
@@ -49,11 +66,37 @@ class AssessmentRequest(ApiModel):
 # ===========================================================================
 # Response fragments
 # ===========================================================================
-class LanguageInfo(ApiModel):
-    """Language identification outcome and the evidence behind it."""
+class LanguageComponentOut(ApiModel):
+    """One language present in the input, with the share it accounts for."""
 
     language: str
+    display_name: str
+    share: float = Field(ge=0.0, le=1.0)
+
+
+class LanguageInfo(ApiModel):
+    """Language identification outcome and the evidence behind it.
+
+    ``language`` may be ``mixed``, which is a composition status rather than a
+    language. When it is, ``components`` lists what was actually found so the UI
+    can show "Hindi + English" instead of an unhelpful "mixed", and
+    ``primary_language`` says which localisation bundle rendered the result.
+    """
+
+    language: str
+    #: Human-readable, never a bare code. This is what the UI displays.
+    display_name: str
+    #: Language whose bundle rendered the output. For code-mixed input this is the
+    #: dominant non-English component.
+    primary_language: str
     confidence: float = Field(ge=0.0, le=1.0)
+    #: True when confidence is too low to rely on, e.g. a single Latin-script
+    #: word. The UI offers a manual language choice rather than silently guessing.
+    is_uncertain: bool = False
+    is_mixed: bool = False
+    components: list[LanguageComponentOut] = Field(default_factory=list)
+    #: Set when the caller overrode the output language.
+    requested_language: str | None = None
     reason: str
     script_profile: dict[str, Any]
     hinglish_marker_count: int
@@ -269,6 +312,56 @@ class DisclaimerOut(ApiModel):
     hi: str | None = None
 
 
+class LocalizedLabelOut(ApiModel):
+    """A display name and the language it is actually written in."""
+
+    text: str
+    label_language: str
+    #: True when no validated label exists in the output language, so the English
+    #: form is shown. Surfaced rather than hidden, so the reader is never misled
+    #: about what has been translated.
+    is_fallback: bool = False
+
+
+class LocalizedItemOut(ApiModel):
+    """One finding, ready to render."""
+
+    concept_key: str
+    label: LocalizedLabelOut
+    mention: str | None = None
+    confidence: float
+    is_negated: bool = False
+    is_uncertain: bool = False
+    entity_type: str
+
+
+class LocalizedOutputOut(ApiModel):
+    """Presentation of the assessment in the user's language.
+
+    Assembled from canonical concepts and numeric values, never by translating
+    another language's rendered text. Clinical labels come from the terminology
+    resource for the target language; where none exists, the English label is used
+    and flagged via ``label.is_fallback``.
+    """
+
+    language: str
+    locale: str
+    language_display: str
+    translation_status: str
+    #: False for bundles not reviewed by a qualified translator. The UI states
+    #: this rather than implying professional localisation.
+    is_reviewed_translation: bool
+    text_direction: str
+    headings: dict[str, str] = Field(default_factory=dict)
+    sections: dict[str, list[LocalizedItemOut]] = Field(default_factory=dict)
+    summary: dict[str, Any] = Field(default_factory=dict)
+    disclaimer: str
+    #: Authoritative English disclaimer, carried alongside unreviewed
+    #: translations of this safety-critical text.
+    disclaimer_en: str | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
 class AssessmentResponse(ApiModel):
     """Full assessment payload returned by POST and GET."""
 
@@ -289,6 +382,10 @@ class AssessmentResponse(ApiModel):
     explanation: list[ExplanationStepOut] = Field(default_factory=list)
     telemetry: PipelineTelemetryOut | None = None
     provenance: ProvenanceOut | None = None
+    #: The same result rendered in the user's language. Structured data above,
+    #: presentation here, so a client may ignore this entirely and localise
+    #: itself from the canonical concepts.
+    localized_output: LocalizedOutputOut | None = None
     disclaimer: DisclaimerOut
 
 
@@ -323,7 +420,11 @@ __all__ = [
     "EvidenceSourceOut",
     "ExplanationStepOut",
     "IndicatorOut",
+    "LanguageComponentOut",
     "LanguageInfo",
+    "LocalizedItemOut",
+    "LocalizedLabelOut",
+    "LocalizedOutputOut",
     "ModifierOut",
     "PipelineTelemetryOut",
     "ProvenanceOut",

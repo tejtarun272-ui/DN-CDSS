@@ -129,7 +129,7 @@ describe('AssessmentPage', () => {
     });
 
     await screen.findByRole('button', { name: /analyse symptoms/i });
-    expect(screen.queryByRole('button', { name: /speak in hindi/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /speak instead of typing/i })).not.toBeInTheDocument();
     // Text input remains fully usable - voice is never a dependency.
     expect(screen.getByLabelText(/symptom description/i)).toBeEnabled();
   });

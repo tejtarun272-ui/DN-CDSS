@@ -52,6 +52,7 @@ import numpy as np
 from app.core.config import ExtractionBackend, Settings, get_settings
 from app.core.logging import get_logger
 from app.nlp.encoder import ModelRole, TextEncoder, get_model_registry
+from app.nlp.languages import Script, script_of
 from app.nlp.negation import NegationAnalysis, analyse_negation
 from app.nlp.normalizer import (
     NormalizedText,
@@ -70,7 +71,29 @@ logger = get_logger(__name__)
 import re
 
 #: Reused for the same-script orthographic floor in :func:`ground_candidates`.
-_DEVANAGARI_PATTERN = re.compile(r"[\u0900-\u097F]")
+#: Stable integer id per script, so script identity can be compared with a
+#: vectorised NumPy equality rather than a Python loop over the score matrix.
+#: ``-1`` means "no script detected" (digits or punctuation only) and never
+#: equals any real script id, so such spans do not match variants on script.
+_SCRIPT_IDS: dict[Script, int] = {script: index for index, script in enumerate(Script)}
+_NO_SCRIPT = -1
+
+
+def _script_id(script: Script | None) -> int:
+    return _SCRIPT_IDS.get(script, _NO_SCRIPT) if script is not None else _NO_SCRIPT
+
+
+def _script_id_from_name(name: str) -> int:
+    """Map a terminology variant's stored script name onto its id.
+
+    An unrecognised script name yields a distinct negative id rather than
+    silently colliding with ``latin``, so a typo in a terminology file shows up
+    as "this variant never matches" instead of "this variant matches everything".
+    """
+    try:
+        return _SCRIPT_IDS[Script(name)]
+    except ValueError:
+        return _NO_SCRIPT - 1
 
 #: Entity types produced by the pattern-based extractors rather than by grounding.
 DURATION_ENTITY_TYPE = "DURATION"
@@ -345,13 +368,16 @@ def ground_candidates(
     # pairs are exempt because genuine synonyms across scripts share no characters
     # ("numbness" / "सुन्नपन"), which is exactly what the encoder is for.
     floor = settings.extraction_min_same_script_orthographic
-    span_is_devanagari = np.array(
-        [bool(_DEVANAGARI_PATTERN.search(text)) for text in unique_texts]
+    # Script identity is compared per script, not as "Devanagari or not". With
+    # six scripts in play that distinction is load-bearing: a Tamil span and a
+    # Telugu variant are both non-Devanagari, so a boolean test would call them
+    # same-script and let எரிச்சல் match against మంట on cosine alone. Comparing
+    # actual script identity keeps each language's variants separated.
+    span_script_ids = np.array([_script_id(script_of(text)) for text in unique_texts])
+    variant_script_ids = np.array(
+        [_script_id_from_name(variant.script) for variant in index.variants]
     )
-    variant_is_devanagari = np.array(
-        [variant.script == "devanagari" for variant in index.variants]
-    )
-    same_script = span_is_devanagari[:, None] == variant_is_devanagari[None, :]
+    same_script = span_script_ids[:, None] == variant_script_ids[None, :]
     if floor > 0.0:
         fused = np.where(same_script & (orthographic < floor), 0.0, fused)
 

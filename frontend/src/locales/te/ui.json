@@ -1,0 +1,84 @@
+{
+  "_comment": [
+    "UI chrome only. Clinical content arrives already localised from the API's",
+    "localized_output field and is never duplicated here.",
+    "Translation status for this locale is reported by GET /api/languages."
+  ],
+  "locale": "te",
+  "nav": {
+    "home": "హోమ్",
+    "assessment": "లక్షణ మదింపు",
+    "history": "చరిత్ర",
+    "evidence": "జ్ఞాన ఆధారం",
+    "dashboard": "పరిశోధన డాష్‌బోర్డ్",
+    "model": "మోడల్ సమాచారం",
+    "languages": "భాషా మద్దతు",
+    "about": "పరిచయం"
+  },
+  "common": {
+    "loading": "లోడ్ అవుతోంది",
+    "error": "ఏదో పొరపాటు జరిగింది",
+    "retry": "మళ్లీ ప్రయత్నించండి",
+    "empty": "ఇప్పుడు చూపించడానికి ఏమీ లేదు",
+    "cancel": "రద్దు చేయండి",
+    "close": "మూసివేయండి",
+    "back": "వెనుకకు",
+    "viewDetails": "వివరాలు చూడండి",
+    "notEvaluated": "ఇంకా మదింపు జరగలేదు.",
+    "noData": "ఇంకా ఎటువంటి మదింపు డేటా లేదు."
+  },
+  "assessment": {
+    "title": "లక్షణ మదింపు",
+    "intro": "మీ సొంత మాటల్లో లక్షణాలను తెలియజేయండి, మద్దతు ఉన్న ఏ భాషలోనైనా.",
+    "inputLabel": "లక్షణ వివరణ",
+    "placeholder": "ఉదాహరణ: గత మూడు నెలలుగా నా కాళ్లలో మంట మరియు తిమ్మిరి ఉంది",
+    "submit": "లక్షణాలను విశ్లేషించండి",
+    "analysing": "విశ్లేషణ జరుగుతోంది",
+    "languageLabel": "భాష",
+    "languageAuto": "స్వయంచాలకంగా గుర్తించు",
+    "languageHelp": "గుర్తించిన భాష తప్పుగా అనిపించకపోతే స్వయంచాలకంగానే ఉంచండి. ఇది ఫలితం భాషను మారుస్తుంది, విశ్లేషణను కాదు.",
+    "charCount": "{count} అక్షరాలు",
+    "voiceStart": "టైప్ చేయడానికి బదులు మాట్లాడండి",
+    "voiceStop": "రికార్డింగ్ ఆపండి",
+    "voiceUnsupported": "ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. మీరు టైప్ చేయవచ్చు.",
+    "voiceLanguageUnsupported": "ఈ బ్రౌజర్‌లో {language} కోసం వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. మీరు టైప్ చేయవచ్చు."
+  },
+  "result": {
+    "title": "విశ్లేషణ ఫలితం",
+    "detectedLanguage": "గుర్తించిన భాష",
+    "confidence": "గుర్తింపు నిశ్చయత",
+    "uncertainLanguage": "భాషను కచ్చితంగా గుర్తించలేకపోయాము. మీరు స్వయంగా ఎంచుకుని మళ్లీ విశ్లేషించవచ్చు.",
+    "renderedIn": "ఫలితం {language} లో చూపబడింది",
+    "unreviewedTranslation": "ఈ భాష ఇంటర్‌ఫేస్ అనువాదాన్ని అర్హత కలిగిన అనువాదకుడు తనిఖీ చేయలేదు.",
+    "englishLabelNote": "కొన్ని పేర్లు ఆంగ్లంలో చూపబడ్డాయి, ఎందుకంటే వాటికి ఇంకా ధ్రువీకరించిన అనువాదం లేదు.",
+    "howProduced": "ఇది ఎలా తయారైంది",
+    "originalText": "మీరు ఇచ్చిన వివరణ",
+    "noFindings": "ఇచ్చిన వివరణలో ఎటువంటి లక్షణాలు గుర్తించబడలేదు."
+  },
+  "languages": {
+    "title": "భాషా మద్దతు",
+    "intro": "ప్రతి భాషలో నిజంగా ఏమి మద్దతు ఉంది, వాదన కాదు కొలత.",
+    "interface": "ఇంటర్‌ఫేస్ అనువాదం",
+    "terminology": "వైద్య పరిభాష",
+    "conceptsCovered": "ధ్రువీకరించిన పదం ఉన్న భావనలు",
+    "variants": "ఉపరితల రూపాలు",
+    "attributed": "ఉదహరించదగిన మూలం ఉన్నవి",
+    "encoderMargin": "ఎన్‌కోడర్ వేర్పాటు అంతరం",
+    "reviewed": "తనిఖీ చేయబడింది",
+    "unreviewed": "తనిఖీ చేయబడలేదు",
+    "selectable": "స్వయంగా ఎంచుకోవచ్చు",
+    "detectedAs": "ఈ భాషగా గుర్తించిన మదింపులు",
+    "renderedIn": "ఈ భాషలో చూపిన మదింపులు"
+  },
+  "dashboard": {
+    "title": "పరిశోధన డాష్‌బోర్డ్",
+    "byLanguage": "భాష ప్రకారం మదింపులు",
+    "detectedLanguage": "గుర్తించిన భాష",
+    "outputLanguage": "అవుట్‌పుట్ భాష",
+    "entityStats": "ఎంటిటీ వెలికితీత",
+    "retrievalStats": "జ్ఞాన పునరుద్ధరణ",
+    "decisionStats": "నిర్ణయ సహాయ పంపిణీ",
+    "modelVersion": "మోడల్ వెర్షన్"
+  },
+  "disclaimerHeading": "ముఖ్యమైనది"
+}

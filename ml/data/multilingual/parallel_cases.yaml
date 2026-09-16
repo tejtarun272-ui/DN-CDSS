@@ -1,0 +1,176 @@
+# =============================================================================
+# Parallel multilingual evaluation set
+# =============================================================================
+# Each case states one clinical meaning and gives an equivalent sentence in every
+# supported language. The expected concepts are written ONCE per case, in
+# canonical language-independent form, which is exactly the property under test:
+# if the architecture is genuinely multilingual, the same canonical concept set
+# must come out regardless of the input language.
+#
+# PROVENANCE
+# ----------
+# The Telugu, Kannada, Malayalam and Tamil sentences in `acceptance_burning_numb`
+# are the supervisor-validated sentences supplied with the project brief and are
+# reproduced verbatim. Sentences in the other cases are constructed from the same
+# validated vocabulary plus the grammatical particles declared in
+# knowledge/linguistics/negation.yaml. No clinical term appears here that is not
+# already carried in knowledge/terminology with a provenance record.
+#
+# WHAT THIS SET IS NOT
+# --------------------
+# It is not real patient data, and it is far too small to support a claim about
+# clinical accuracy. It tests architectural equivalence across languages: that
+# the shared pipeline reaches the same canonical concepts. Per-language accuracy
+# claims would need a properly sampled, clinician-annotated corpus per language.
+# See docs/MULTILINGUAL_EVALUATION.md.
+# =============================================================================
+dataset_version: "2026.09.1"
+note: >-
+  Constructed parallel examples authored for this project. Not real clinical
+  data. Used to measure cross-language canonical-concept agreement, not
+  diagnostic accuracy.
+
+cases:
+  # ---------------------------------------------------------------------------
+  - case_id: acceptance_burning_numb
+    clinical_meaning: >-
+      Burning and numbness in both feet for three months.
+    # Concepts the pipeline should reach from EVERY language below. Duration is
+    # checked separately because it is produced by the temporal parser, not by
+    # terminology grounding.
+    expect_concepts:
+      - symptom.burning
+      - symptom.numbness
+    expect_body_location_any:
+      - body_location.foot
+      - body_location.leg
+    expect_duration_days_approx: 91
+    expect_negated: []
+    # A genuine cross-lingual difference, not a pipeline error. The validated
+    # Malayalam expression for burning is "കത്തുന്ന പോലെ വേദന" - literally "pain as
+    # if burning" - so the Malayalam sentence necessarily asserts pain as well,
+    # while the English "burning and numb" does not. Forcing the concept sets to
+    # match would hide a real property of the language, so the extra concept is
+    # declared instead. See docs/REGIONAL_LANGUAGE_NLP.md.
+    per_language_also_expect:
+      ml: [symptom.pain]
+    sentences:
+      en: "My feet have been burning and numb for three months."
+      hi: "मेरे पैरों में पिछले तीन महीनों से जलन और सुन्नपन है।"
+      te: "గత మూడు నెలలుగా నా కాళ్లలో మంట మరియు తిమ్మిరి ఉంది."
+      kn: "ಕಳೆದ ಮೂರು ತಿಂಗಳಿಂದ ನನ್ನ ಕಾಲುಗಳಲ್ಲಿ ಉರಿ ಮತ್ತು ಮರಗಟ್ಟುವಿಕೆ ಇದೆ."
+      ml: "കഴിഞ്ഞ മൂന്ന് മാസമായി എന്റെ കാലുകളിൽ കത്തുന്ന പോലെ വേദനയും മരവിപ്പും അനുഭവപ്പെടുന്നു."
+      ta: "கடந்த மூன்று மாதங்களாக என் கால்களில் எரிச்சலும் உணர்வின்மையும் உள்ளது."
+      hinglish: "Mere pairon mein 3 months se jalan aur sunnpan hai."
+
+  # ---------------------------------------------------------------------------
+  # Negation. The clinically dangerous failure is reading "no numbness" as
+  # numbness present, so every language is checked. Note the word order: in all
+  # six Indic languages the negative particle FOLLOWS the symptom, which is why
+  # negation scope is configured per cue rather than assumed to run forwards.
+  - case_id: negation_no_numbness
+    clinical_meaning: >-
+      Burning is present but numbness is explicitly denied.
+    expect_concepts:
+      - symptom.burning
+    expect_negated:
+      - symptom.numbness
+    per_language_also_expect:
+      ml: [symptom.pain]   # "കത്തുന്ന പോലെ വേദന" also asserts pain
+    sentences:
+      en: "I have burning in my feet but I do not have numbness."
+      hi: "मेरे पैरों में जलन है लेकिन सुन्नपन नहीं है।"
+      te: "నా కాళ్లలో మంట ఉంది కానీ తిమ్మిరి లేదు."
+      kn: "ನನ್ನ ಕಾಲುಗಳಲ್ಲಿ ಉರಿ ಇದೆ ಆದರೆ ಮರಗಟ್ಟುವಿಕೆ ಇಲ್ಲ."
+      ml: "എന്റെ കാലുകളിൽ കത്തുന്ന പോലെ വേദന ഉണ്ട് പക്ഷെ മരവിപ്പ് ഇല്ല."
+      ta: "என் கால்களில் எரிச்சல் உள்ளது ஆனால் உணர்வின்மை இல்லை."
+      hinglish: "Mere pairon mein jalan hai lekin sunnpan nahi hai."
+
+  # ---------------------------------------------------------------------------
+  - case_id: negation_all_denied
+    clinical_meaning: >-
+      Both burning and numbness are explicitly denied.
+    expect_concepts: []
+    expect_negated:
+      - symptom.burning
+      - symptom.numbness
+    per_language_also_negate:
+      ml: [symptom.pain]   # the negated Malayalam phrase denies the pain too
+    sentences:
+      en: "I do not have burning or numbness in my feet."
+      hi: "मेरे पैरों में जलन नहीं है और सुन्नपन नहीं है।"
+      te: "నా కాళ్లలో మంట లేదు మరియు తిమ్మిరి లేదు."
+      kn: "ನನ್ನ ಕಾಲುಗಳಲ್ಲಿ ಉರಿ ಇಲ್ಲ ಮತ್ತು ಮರಗಟ್ಟುವಿಕೆ ಇಲ್ಲ."
+      ml: "എന്റെ കാലുകളിൽ കത്തുന്ന പോലെ വേദന ഇല്ല മരവിപ്പ് ഇല്ല."
+      ta: "என் கால்களில் எரிச்சல் இல்லை உணர்வின்மை இல்லை."
+      hinglish: "Mere pairon mein jalan nahi hai aur sunnpan nahi hai."
+
+  # ---------------------------------------------------------------------------
+  # Code-mixing: English medical vocabulary inside an Indic-script sentence, the
+  # dominant register in Indian clinical settings. The point is that the English
+  # terms must still ground, and the sentence must not be misread as English.
+  - case_id: code_mixed_english_terms
+    clinical_meaning: >-
+      Burning and numbness in the feet, expressed with English clinical terms
+      inside a regional-language sentence.
+    expect_concepts:
+      - symptom.burning
+      - symptom.numbness
+    expect_body_location_any:
+      - body_location.foot
+      - body_location.leg
+    expect_negated: []
+    sentences:
+      hi: "मेरे feet में burning और numbness है।"
+      te: "నా feet లో burning మరియు numbness ఉంది"
+      kn: "ನನ್ನ ಕಾಲುಗಳಲ್ಲಿ burning ಮತ್ತು numbness ಇದೆ"
+      ml: "എന്റെ കാലുകളിൽ burning sensation ഉം മരവിപ്പും ഉണ്ട്"
+      ta: "என் கால்களில் burning மற்றும் numbness இருக்கு"
+      hinglish: "Mere feet mein burning aur numbness hai, raat ko zyada hota hai."
+
+  # ---------------------------------------------------------------------------
+  # Ambiguous input. The correct behaviour is NOT to guess a symptom. An empty
+  # concept set here is a pass; inventing "burning" from "strange feeling" is the
+  # failure mode this case exists to catch.
+  - case_id: ambiguous_vague_sensation
+    clinical_meaning: >-
+      A vague, unspecified sensation with no identifiable clinical concept.
+    expect_concepts: []
+    expect_negated: []
+    allow_body_location: true
+    sentences:
+      en: "There is a strange feeling in my leg."
+      hi: "पैर में अजीब सा महसूस होता है।"
+      hinglish: "pair mein ajeeb feeling hai"
+
+  # ---------------------------------------------------------------------------
+  # Short, low-information input. Language detection must report LOW confidence
+  # and flag itself uncertain rather than asserting a language from one word.
+  - case_id: short_single_word
+    clinical_meaning: >-
+      A single symptom word with no sentence context.
+    expect_concepts:
+      - symptom.burning
+    expect_negated: []
+    # Uncertainty is expected only for LATIN-script single words. This is a real
+    # asymmetry in how the detector gets its evidence, not an inconsistency:
+    #
+    #   Latin  "burning" / "jalan"  -> script says nothing about language, and one
+    #                                  token is far too little lexical evidence, so
+    #                                  confidence is low and the UI offers a manual
+    #                                  choice.
+    #   Indic  "మంట" / "எரிச்சல்"    -> the script itself identifies the language
+    #                                  almost deterministically, so confidence is
+    #                                  legitimately high even from one word.
+    #
+    # Reporting low confidence for a single Telugu word would be false modesty.
+    expect_language_uncertain_for:
+      - en
+      - hinglish
+    sentences:
+      en: "burning"
+      hi: "जलन"
+      te: "మంట"
+      kn: "ಉರಿ"
+      ta: "எரிச்சல்"
+      hinglish: "jalan"
