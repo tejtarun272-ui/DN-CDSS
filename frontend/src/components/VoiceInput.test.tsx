@@ -105,12 +105,21 @@ describe('VoiceInput', () => {
     delete (window as unknown as Record<string, unknown>).SpeechRecognition;
   });
 
-  it('offers Hindi first, because it is the primary research language', () => {
+  it('offers auto-detect first, because the patient should not have to choose', () => {
+    // Requirement: the normal flow is speak -> detect, not select -> speak. The
+    // explicit languages remain available as an override, after Auto.
     renderVoice();
     const options = screen.getAllByRole('option').map((node) => node.textContent);
-    expect(options[0]).toBe('हिन्दी');
-    // Auto is last: it is a fallback, not the recommended default.
-    expect(options.at(-1)).toMatch(/Auto/i);
+    expect(options[0]).toMatch(/auto/i);
+    expect(options).toContain('हिन्दी');
+  });
+
+  it('does not label auto-detect as using Hindi', () => {
+    // The wording "Auto (uses Hindi)" told the patient their language would be
+    // ignored. Auto must not present itself as a Hindi shortcut.
+    renderVoice({ language: 'auto' });
+    const auto = screen.getAllByRole('option').find((node) => /auto/i.test(node.textContent ?? ''));
+    expect(auto?.textContent).not.toMatch(/hindi/i);
   });
 
   it('sets the engine language from the selected language, not the interface locale', async () => {
@@ -244,7 +253,7 @@ describe('VoiceInput', () => {
     );
   });
 
-  it('states that Auto uses Hindi rather than implying detection', async () => {
+  it('explains the browser limitation instead of implying engine-level detection', async () => {
     const user = userEvent.setup();
     const { onLanguageChange } = renderVoice();
     await user.selectOptions(screen.getByRole('combobox'), 'auto');
@@ -256,7 +265,10 @@ describe('VoiceInput', () => {
         <VoiceInput language="auto" onLanguageChange={vi.fn()} onTranscript={vi.fn()} />
       </I18nProvider>,
     );
-    expect(screen.getAllByText(/cannot auto-detect/i).length).toBeGreaterThan(0);
+    // The Web Speech API takes one language per session and has no detect mode.
+    // Auto is still the default, but the notice must say what it actually does
+    // rather than claiming a capability the browser does not have.
+    expect(screen.getAllByText(/cannot detect it from audio/i).length).toBeGreaterThan(0);
   });
 
   it('locks the language selector while listening', async () => {

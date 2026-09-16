@@ -331,6 +331,8 @@ export function buildAssessment(overrides: Partial<Assessment> = {}): Assessment
       disclaimer: 'यह शोध प्रोटोटाइप है। यह निश्चित निदान नहीं देता।',
       disclaimer_en: 'Research prototype. Does not provide a diagnosis.',
       notes: [],
+      // The fixture describes a clear submission, so no question is asked.
+      clarification: null,
     },
     // Provenance defaults matching a typed submission.
     input_method: 'text',

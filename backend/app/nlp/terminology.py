@@ -27,6 +27,7 @@ two failure modes each channel has on its own.
 
 from __future__ import annotations
 
+import re
 import threading
 from dataclasses import dataclass, field
 from typing import Any
@@ -48,6 +49,55 @@ logger = get_logger(__name__)
 #: choice for short-string similarity: bigrams are too permissive, 4-grams too
 #: brittle for 4-8 character Hindi words.
 TRIGRAM_N = 3
+
+#: Vowels removed to build a consonant skeleton. Latin-script only - see
+#: :func:`skeleton_form`.
+_VOWEL_RE = re.compile(r"[aeiou]")
+
+
+def skeleton_form(folded: str, min_length: int = 3) -> str:
+    """Consonant skeleton of an already-folded Latin-script string.
+
+    Why a third representation exists
+    ---------------------------------
+    Romanised Indic spelling varies almost entirely in its *vowels*, because
+    Devanagari's inherent vowel has no fixed romanisation and speakers delete or
+    double it freely::
+
+        जलन      -> "jalan", "jaln", "jlan", "jalna"
+        सुन्नपन   -> "sunnapan", "sunnpan", "sunnpn", "sunpan"
+
+    Consonants, by contrast, are stable. The existing folding rules collapse
+    *doubled* vowels ("aa" -> "a") and aspirates ("bh" -> "b"), but they cannot
+    repair a *dropped* vowel: "jalan" folds to "jalan" while "jaln" folds to
+    "jaln", and their trigram overlap is only 0.62 - not enough to ground a
+    concept. Comparing consonant skeletons instead makes all four spellings above
+    identical, which is what lets an unseen misspelling reach the right concept
+    without listing spellings anywhere.
+
+    Guards, because this representation is deliberately lossy
+    --------------------------------------------------------
+    A skeleton discards information, so two unrelated short words can collapse
+    together ("dard"/pain and "durd" would both give "drd"). Two guards contain
+    that:
+
+    * Per-word skeletons shorter than ``min_length`` are dropped, since a
+      one- or two-consonant skeleton discriminates almost nothing.
+    * The caller weights the skeleton channel *below* true orthographic
+      agreement (see ``EXTRACTION_SKELETON_WEIGHT``), so a skeleton match lifts a
+      genuine misspelling over the threshold but never counts as an exact match.
+
+    Returns an empty string when nothing survives the guards, which the caller
+    reads as "this channel has no opinion".
+    """
+    if not folded:
+        return ""
+    kept = []
+    for word in folded.split():
+        stripped = _VOWEL_RE.sub("", word)
+        if len(stripped) >= min_length:
+            kept.append(stripped)
+    return " ".join(kept)
 
 
 def character_ngrams(text: str, n: int = TRIGRAM_N) -> frozenset[str]:
@@ -76,6 +126,36 @@ def dice_similarity(left: frozenset[str], right: frozenset[str]) -> float:
     if overlap == 0:
         return 0.0
     return (2.0 * overlap) / (len(left) + len(right))
+
+
+def orthographic_similarity(
+    left_grams: frozenset[str],
+    right_grams: frozenset[str],
+    left_skeleton_grams: frozenset[str],
+    right_skeleton_grams: frozenset[str],
+    skeleton_weight: float,
+) -> float:
+    """Fused character similarity: literal agreement, or vowel-blind agreement.
+
+    Takes the better of two views of the same pair:
+
+    * trigram Dice on the folded forms - literal orthographic agreement;
+    * trigram Dice on the consonant skeletons, scaled by ``skeleton_weight`` -
+      agreement once unreliable vowels are discounted.
+
+    ``max`` rather than a sum, because the two views are alternative *routes* to
+    the same conclusion, not independent evidence to be added up. Scaling the
+    skeleton route keeps a vowel-blind match ranked below a literal one, so exact
+    spellings still win when both are available.
+
+    This single function is the only place the skeleton channel is applied, so
+    whole-string scoring and per-token alignment cannot drift apart.
+    """
+    literal = dice_similarity(left_grams, right_grams)
+    if skeleton_weight <= 0.0 or not left_skeleton_grams or not right_skeleton_grams:
+        return literal
+    vowel_blind = skeleton_weight * dice_similarity(left_skeleton_grams, right_skeleton_grams)
+    return max(literal, vowel_blind)
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +197,10 @@ class VariantRecord:
     variant_type: str
     weight: float
     trigrams: frozenset[str]
+    #: Trigrams of the consonant skeleton (see :func:`skeleton_form`). Empty for
+    #: Indic-script variants, whose vowels are written unambiguously and so need
+    #: no vowel-blind channel, and for forms too short to skeletonise safely.
+    skeleton_trigrams: frozenset[str]
     #: Number of content (non-stopword) tokens. Used for length compatibility:
     #: "pair" (1) must not match "nange pair chalna" (3) at full strength.
     content_length: int
@@ -270,6 +354,18 @@ def build_terminology_index(
                     variant_type=variant.variant_type,
                     weight=float(variant.weight),
                     trigrams=character_ngrams(folded or variant.normalized_form.lower()),
+                    # Only Latin-script forms get a skeleton. The Indic scripts
+                    # write every vowel explicitly, so their spelling does not
+                    # carry the ambiguity the skeleton channel exists to absorb,
+                    # and stripping Latin vowels from them is a no-op that would
+                    # merely duplicate the literal channel.
+                    skeleton_trigrams=(
+                        character_ngrams(
+                            skeleton_form(folded, settings.extraction_skeleton_min_chars)
+                        )
+                        if variant.script == "latin"
+                        else frozenset()
+                    ),
                     content_length=max(1, len(tokens)),
                     verification=variant.verification,
                     verification_source=variant.verification_source,
@@ -368,4 +464,6 @@ __all__ = [
     "dice_similarity",
     "get_terminology_index",
     "invalidate_terminology_cache",
+    "orthographic_similarity",
+    "skeleton_form",
 ]

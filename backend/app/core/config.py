@@ -197,6 +197,17 @@ class Settings(BaseSettings):
     #: orthographic overlap means the embedding channel is matching on nothing
     #: lexical, which is where short romanised tokens produce false positives.
     extraction_min_same_script_orthographic: float = Field(default=0.15, ge=0.0, le=1.0)
+    #: Weight of the vowel-blind (consonant-skeleton) route through the
+    #: orthographic channel - see ``app.nlp.terminology.skeleton_form``.
+    #: Romanised Indic spelling varies in its vowels, so "jaln" and "jlan" must
+    #: still reach "jalan"; their literal trigram overlap is only 0.62, which the
+    #: 0.84 threshold rejects. Set below 1.0 so a vowel-blind match ranks under a
+    #: literal one and cannot fully substitute for character agreement; 0 disables
+    #: the route. Calibrated with ml/scripts/calibrate_threshold.py on train+dev.
+    extraction_skeleton_weight: float = Field(default=0.9, ge=0.0, le=1.0)
+    #: Per-word skeletons shorter than this are discarded as non-discriminative:
+    #: a two-consonant skeleton such as "pn" collapses "pain" and "panja" (foot).
+    extraction_skeleton_min_chars: int = Field(default=3, ge=1, le=8)
     #: Whether a span may be grounded to a variant written in a *different*
     #: script. Disabled by default on empirical grounds: for short spans the
     #: encoder's cross-script cosine is not discriminative. Measured during

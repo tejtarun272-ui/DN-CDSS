@@ -255,6 +255,26 @@ function LocalizedResult({ assessment }: { assessment: Assessment }) {
           </p>
         )}
 
+        {/*
+          Asked instead of guessing. When someone writes "there is a problem in my
+          foot", assuming burning or numbness would fabricate a finding, so the
+          server returns a question and the options come back as canonical
+          concepts. Rendered as plain text rather than buttons because submitting
+          an answer would be a new assessment, which is outside this view.
+        */}
+        {localized.clarification ? (
+          <div className="rounded-md border border-brand-200 bg-brand-50 p-3">
+            <p className="text-sm font-medium text-brand-900">
+              {localized.clarification.question}
+            </p>
+            <p className="mt-1 text-xs text-brand-800">
+              {localized.clarification.options.some((option) => option.label.is_fallback)
+                ? 'Some option names are shown in English where no validated term exists in this language yet.'
+                : null}
+            </p>
+          </div>
+        ) : null}
+
         {denied.length > 0 ? (
           <div>
             <h3 className="text-sm font-semibold text-slate-700">

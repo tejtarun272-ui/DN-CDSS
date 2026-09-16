@@ -303,6 +303,33 @@ therefore leans more on the orthographic channel than on the embedding channel.
 The model is not fine-tuned. Grounding is zero-shot similarity against terminology
 variants.
 
+## Hindi verb inflection is not analysed, so the progressive aspect is missed
+
+Measured gap, not a suspected one. `mere pair jal raha hai` and `मेरे पैर जल रहा है`
+("my foot is burning" — the natural way to report a symptom happening now) do **not**
+ground a burning symptom. Both return no symptom and the system asks the patient what
+they feel instead.
+
+The cause is structural rather than a missing terminology entry. The auxiliary
+`रहा`/`रहे`/`raha`/`rahe` is a stopword, and a candidate span may neither contain nor
+end with a stopword, so the only span that reaches grounding is the bare verb stem
+`जल`/`jal`. Adding that stem as a terminology variant was tried and reverted: it
+grounded burning from `mujhe jal peena hai` ("I want to drink water"), because `जल` is
+also the Hindi noun for water. Inventing a symptom from a request for water is worse
+than missing one.
+
+A correct fix belongs in morphology. `morphological_forms()` exists and handles Telugu,
+Kannada, Malayalam and Tamil agglutination, but **it is not wired into the extraction
+path at all** — it is currently reached only by tests — and no Hindi suffixes are
+configured, because Hindi marks case with separate postpositions. Hindi *verb*
+inflection is a different problem from case marking and would need its own suffix set
+plus stem-aware candidate generation. That is a larger change than this work
+justified, and it is recorded here rather than papered over.
+
+The `jal raha` / `जल रहा` forms remain listed in the terminology and are inert for this
+reason. `frag_3` in `messy_cases.yaml` is kept as a declared failing case so the gap
+stays visible in the evaluation output.
+
 ## Unchanged pre-existing limitations
 
 Everything in the sections above this update still applies: no real patient data,

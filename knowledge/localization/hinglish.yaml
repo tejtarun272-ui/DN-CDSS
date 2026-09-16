@@ -28,6 +28,7 @@ strings:
 
   symptoms_detected: "Vishleshan mein ye lakshan mile"
   no_symptoms_detected: "Diye gaye vivran mein koi lakshan nahi mila."
+  clarification_symptom_question: "Inmein se aapko kya mehsoos hota hai? {options}"
   symptoms_denied: "Jin lakshanon se saaf mana kiya gaya"
   body_locations: "Sharir ke bataye gaye hisse"
   duration: "Batayi gayi avadhi"

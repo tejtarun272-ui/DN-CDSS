@@ -90,6 +90,10 @@ class LocalizedOutput:
     disclaimer: str = ""
     disclaimer_en: str | None = None
     notes: list[str] = field(default_factory=list)
+    #: A question to put back to the patient when their input was too vague to
+    #: resolve a symptom. ``None`` whenever the input was clear enough, so the UI
+    #: never asks an unnecessary question.
+    clarification: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -105,6 +109,7 @@ class LocalizedOutput:
             "disclaimer": self.disclaimer,
             "disclaimer_en": self.disclaimer_en,
             "notes": self.notes,
+            "clarification": self.clarification,
         }
 
 
@@ -291,6 +296,82 @@ def format_duration(
     return bundle.get("duration_days", count=str(int(round(days))))
 
 
+#: Sections whose presence means the patient did describe something clinical,
+#: even though no symptom was resolved from it. Used to tell "pair mein problem
+#: hai" (a real complaint, too vague to interpret) apart from an empty or
+#: off-topic submission, which needs no question asked of it.
+_COMPLAINT_SECTIONS: tuple[str, ...] = (
+    "body_locations",
+    "severity",
+    "frequency",
+    "temporal_pattern",
+    "duration",
+    "aggravating_factors",
+    "relieving_factors",
+)
+
+
+def build_clarification(
+    *,
+    sections: dict[str, list[dict[str, Any]]],
+    bundle: LocaleBundle,
+    target: Language,
+    terminology: TerminologyIndex,
+) -> dict[str, Any] | None:
+    """A short question to ask when the input is a complaint but not a symptom.
+
+    Requirement: "pair mein problem hai" must not be read as burning, numbness or
+    pain. The safe response is to ask which of them it is, so this returns a
+    question rather than letting the pipeline guess - and returns ``None`` the
+    moment the input was clear enough, so a patient who already said "jalan" is
+    never interrogated.
+
+    Asked only when all three hold:
+
+    1. No symptom was resolved. Nothing to clarify otherwise.
+    2. No symptom was *denied* either. "mujhe sunnpan nahi hai" is clear
+       information, not vagueness, and asking there would look like the denial was
+       not understood.
+    3. The patient did mention something clinical - a body part, a severity, a
+       duration. Without this, empty or off-topic text would trigger a question
+       about symptoms the person never raised.
+
+    The candidate symptoms come from concepts marked ``clarification_option`` in
+    the terminology and are rendered with :func:`concept_label`, so no symptom
+    name is written in Python and the option list stays reviewable clinical data.
+    """
+    if sections.get("symptoms") or sections.get("symptoms_denied"):
+        return None
+    if not any(sections.get(name) for name in _COMPLAINT_SECTIONS):
+        return None
+
+    ranked = sorted(
+        (
+            (order, concept.concept_key)
+            for concept in terminology.concepts.values()
+            if concept.is_matchable
+            and isinstance(order := concept.extra.get("clarification_option"), int)
+        ),
+        key=lambda item: (item[0], item[1]),
+    )
+    if not ranked:
+        return None
+
+    options = [concept_label(key, target, terminology) for _, key in ranked]
+    question = bundle.get(
+        "clarification_symptom_question",
+        options=", ".join(option.text for option in options),
+    )
+    return {
+        "question": question,
+        "reason": "no_symptom_resolved",
+        "options": [
+            {"concept_key": key, "label": option.to_dict()}
+            for (_, key), option in zip(ranked, options)
+        ],
+    }
+
+
 def build_localized_output(
     *,
     identification: LanguageIdentification,
@@ -407,6 +488,10 @@ def build_localized_output(
     if not sections.get("symptoms"):
         summary["no_symptoms_message"] = bundle.get("no_symptoms_detected")
 
+    clarification = build_clarification(
+        sections=sections, bundle=bundle, target=target, terminology=terminology
+    )
+
     # Decision tier: the engine picks the tier from canonical concepts; only the
     # label is localised here. An unmapped tier key keeps the engine's own label
     # rather than being silently blanked.
@@ -463,7 +548,8 @@ def build_localized_output(
         disclaimer=bundle.disclaimer,
         disclaimer_en=bundle.disclaimer_en,
         notes=notes,
+        clarification=clarification,
     )
 
 
-__all__ = [*__all__, "build_localized_output", "format_duration"]
+__all__ = [*__all__, "build_clarification", "build_localized_output", "format_duration"]

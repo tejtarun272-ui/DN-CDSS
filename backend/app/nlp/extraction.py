@@ -64,7 +64,12 @@ from app.nlp.normalizer import (
 )
 from app.nlp.resources import LinguisticResources
 from app.nlp.temporal import extract_durations, extract_onsets
-from app.nlp.terminology import TerminologyIndex, character_ngrams, dice_similarity
+from app.nlp.terminology import (
+    TerminologyIndex,
+    character_ngrams,
+    orthographic_similarity,
+    skeleton_form,
+)
 
 logger = get_logger(__name__)
 
@@ -253,17 +258,40 @@ def generate_candidates(
 # 2 + 3. Transformer grounding
 # ---------------------------------------------------------------------------
 def _orthographic_scores(
-    candidate_folded: str, index: TerminologyIndex
+    candidate_folded: str,
+    index: TerminologyIndex,
+    skeleton_weight: float,
+    skeleton_min_chars: int,
 ) -> np.ndarray:
-    """Dice similarity of one candidate against every variant."""
+    """Fused character similarity of one candidate against every variant.
+
+    Combines literal trigram agreement with the vowel-blind skeleton route, so a
+    dropped-vowel misspelling ("jaln" for "jalan") still scores as orthographic
+    evidence. See :func:`app.nlp.terminology.orthographic_similarity`.
+    """
     grams = character_ngrams(candidate_folded)
+    skeleton_grams = character_ngrams(skeleton_form(candidate_folded, skeleton_min_chars))
     return np.array(
-        [dice_similarity(grams, variant.trigrams) for variant in index.variants],
+        [
+            orthographic_similarity(
+                grams,
+                variant.trigrams,
+                skeleton_grams,
+                variant.skeleton_trigrams,
+                skeleton_weight,
+            )
+            for variant in index.variants
+        ],
         dtype="float32",
     )
 
 
-def token_alignment(span_tokens: tuple[str, ...], variant_tokens: tuple[str, ...]) -> float:
+def token_alignment(
+    span_tokens: tuple[str, ...],
+    variant_tokens: tuple[str, ...],
+    skeleton_weight: float = 0.0,
+    skeleton_min_chars: int = 3,
+) -> float:
     """Symmetric best-match token alignment between a span and a variant.
 
     For every content token on one side, find its best character-trigram match on
@@ -280,18 +308,45 @@ def token_alignment(span_tokens: tuple[str, ...], variant_tokens: tuple[str, ...
 
     Returns 1.0 when either side has no content tokens, so the caller's other
     signals decide.
+
+    Token comparison uses the same fused similarity as the whole-string channel,
+    including the vowel-blind skeleton route. Without that, alignment silently
+    re-imposes the spelling strictness the skeleton exists to remove: "jaln"
+    against the variant "jalna" scores 0.94 fused yet aligns at only 0.62, and the
+    product falls back below the threshold. ``skeleton_weight`` defaults to 0 so
+    the function stays a pure literal comparison for callers that want one.
     """
     if not span_tokens or not variant_tokens:
         return 1.0
     span_grams = [character_ngrams(token) for token in span_tokens]
     variant_grams = [character_ngrams(token) for token in variant_tokens]
+    span_skeletons = [
+        character_ngrams(skeleton_form(token, skeleton_min_chars)) for token in span_tokens
+    ]
+    variant_skeletons = [
+        character_ngrams(skeleton_form(token, skeleton_min_chars)) for token in variant_tokens
+    ]
 
-    def best_mean(sources: list[frozenset[str]], targets: list[frozenset[str]]) -> float:
+    def best_mean(
+        sources: list[frozenset[str]],
+        source_skeletons: list[frozenset[str]],
+        targets: list[frozenset[str]],
+        target_skeletons: list[frozenset[str]],
+    ) -> float:
         return sum(
-            max(dice_similarity(source, target) for target in targets) for source in sources
+            max(
+                orthographic_similarity(
+                    source, target, source_skeleton, target_skeleton, skeleton_weight
+                )
+                for target, target_skeleton in zip(targets, target_skeletons)
+            )
+            for source, source_skeleton in zip(sources, source_skeletons)
         ) / len(sources)
 
-    return min(best_mean(span_grams, variant_grams), best_mean(variant_grams, span_grams))
+    return min(
+        best_mean(span_grams, span_skeletons, variant_grams, variant_skeletons),
+        best_mean(variant_grams, variant_skeletons, span_grams, span_skeletons),
+    )
 
 
 def ground_candidates(
@@ -329,8 +384,24 @@ def ground_candidates(
     folded_cache = {
         text: fold_roman(text, resources.normalization) for text in unique_texts
     }
+    skeleton_weight = settings.extraction_skeleton_weight
+    skeleton_min_chars = settings.extraction_skeleton_min_chars
+    # The skeleton discount belongs to the whole-string channel, which prices the
+    # *quality* of the character match. Token alignment asks a different,
+    # structural question - does every token have a counterpart on the other side?
+    # A misspelled counterpart is still a counterpart, so it counts in full here.
+    # Applying the discount in both places multiplies it (0.9 x 0.9 = 0.81) and
+    # re-imposes exactly the spelling strictness the skeleton route exists to
+    # remove: measured, "jaln" reached 0.919 fused but fell to 0.827 after a second
+    # 0.9, just under the 0.84 threshold.
+    alignment_skeleton_weight = 1.0 if skeleton_weight > 0.0 else 0.0
     orthographic = np.vstack(
-        [_orthographic_scores(folded_cache[text], index) for text in unique_texts]
+        [
+            _orthographic_scores(
+                folded_cache[text], index, skeleton_weight, skeleton_min_chars
+            )
+            for text in unique_texts
+        ]
     )
 
     # ---- length compatibility -------------------------------------------
@@ -354,11 +425,26 @@ def ground_candidates(
 
     w_emb = settings.extraction_weight_embedding
     w_orth = settings.extraction_weight_orthographic
-    fused = (
-        (w_emb * cosine + w_orth * orthographic)
-        * index.variant_weights[None, :]
-        * length_factor
-    )
+    # ---- match quality vs evidence weight -------------------------------
+    # These are two different questions and only the first one is a matching
+    # decision:
+    #
+    #   match quality  - does this span say this surface form?  (lexical/semantic)
+    #   variant weight - how strongly does that surface form imply the concept?
+    #                    (clinical judgement, set in the terminology YAML)
+    #
+    # Folding the weight into the score *before* the threshold conflates them, and
+    # silently makes low-weight variants unmatchable: a variant weighted 0.8 caps
+    # its own score at 0.8, which can never clear a 0.84 threshold. Measured, the
+    # colloquial "आग लगी" scored a perfect match against itself - cosine 1.000,
+    # orthographic 1.000, alignment 1.000 - and still failed at 0.800. 31 of 542
+    # variants (5.7%) were unreachable this way, 24 of them colloquial, which is
+    # exactly the register real patients use.
+    #
+    # So the threshold is applied to match quality, and the weight scales the
+    # reported confidence and the ranking between competing concepts. A hedged
+    # colloquialism can now ground, but still loses to a canonical term.
+    match_quality = (w_emb * cosine + w_orth * orthographic) * length_factor
 
     # ---- same-script orthographic floor ---------------------------------
     # Within a single script, a match with no character overlap at all means the
@@ -379,7 +465,7 @@ def ground_candidates(
     )
     same_script = span_script_ids[:, None] == variant_script_ids[None, :]
     if floor > 0.0:
-        fused = np.where(same_script & (orthographic < floor), 0.0, fused)
+        match_quality = np.where(same_script & (orthographic < floor), 0.0, match_quality)
 
     # ---- cross-script policy --------------------------------------------
     # Across scripts the orthographic channel is structurally zero, so a match
@@ -389,11 +475,11 @@ def ground_candidates(
     # The terminology holds Devanagari, romanised and English variants for every
     # concept, so refusing cross-script matches costs no coverage in practice.
     if not settings.extraction_allow_cross_script_match:
-        fused = np.where(same_script, fused, 0.0)
+        match_quality = np.where(same_script, match_quality, 0.0)
     else:
-        fused = np.where(
+        match_quality = np.where(
             same_script | (cosine >= settings.extraction_min_cross_script_similarity),
-            fused,
+            match_quality,
             0.0,
         )
 
@@ -401,22 +487,39 @@ def ground_candidates(
     # Applied only to pairs that would otherwise pass, so the cost is negligible.
     # Same-script only, for the same reason as the floor above: across scripts
     # there are no shared characters to align.
-    alignment_matrix = np.ones_like(fused)
+    alignment_matrix = np.ones_like(match_quality)
     # Both sides must be tokenised from the *same* representation. Comparing
     # folded variant tokens against unfolded span tokens silently misaligns
     # ("raat" vs the folded "rat") and destroys recall.
     span_token_lists = [
         content_tokens(folded_cache[text] or text, stopwords) for text in unique_texts
     ]
-    passing = np.argwhere(fused >= settings.extraction_min_similarity)
+    passing = np.argwhere(match_quality >= settings.extraction_min_similarity)
     for span_row, variant_row in passing:
         if not same_script[span_row, variant_row]:
             continue
         variant = index.variants[variant_row]
         variant_tokens = content_tokens(variant.folded_form or variant.normalized_form, stopwords)
-        alignment = token_alignment(span_token_lists[span_row], variant_tokens)
+        # Alignment exists to catch tokens with no counterpart on the other side.
+        # That cannot happen when both sides are a single content token, where the
+        # measure degenerates to the whole-string Dice already inside `fused` and
+        # simply squares it - penalising one imperfect spelling twice. Measured,
+        # "tinglin" against "tingling" scored 0.843 fused and was then multiplied
+        # by its own 0.778 overlap down to 0.656. Skipping the redundant case is
+        # what lets a single misspelled word ground at all.
+        if len(variant_tokens) <= 1 and len(span_token_lists[span_row]) <= 1:
+            continue
+        alignment = token_alignment(
+            span_token_lists[span_row],
+            variant_tokens,
+            alignment_skeleton_weight,
+            skeleton_min_chars,
+        )
         alignment_matrix[span_row, variant_row] = alignment
-    fused = fused * alignment_matrix
+    match_quality = match_quality * alignment_matrix
+    # Evidence weight applied *after* the gate: it ranks and scales confidence,
+    # it does not decide whether the span matched. See the note above.
+    fused = match_quality * index.variant_weights[None, :]
 
     threshold = settings.extraction_min_similarity
     top_per_span = settings.extraction_top_concepts_per_span
@@ -431,9 +534,10 @@ def ground_candidates(
         if row_scores.size == 0:
             continue
         # Collapse variants to concepts: a concept's score is its best variant.
+        # Gate on match quality, rank on the weighted score.
         best_by_concept: dict[str, tuple[float, int]] = {}
         for variant_row, score in enumerate(row_scores):
-            if score < threshold:
+            if match_quality[row, variant_row] < threshold:
                 continue
             concept_key = index.variants[variant_row].concept_key
             current = best_by_concept.get(concept_key)
@@ -461,6 +565,10 @@ def ground_candidates(
             variant = index.variants[variant_row]
             components = {
                 "fused_score": round(score, 4),
+                # What the threshold was actually applied to, kept separate from
+                # the weighted score so a reviewer can see which of the two
+                # decided the outcome.
+                "match_quality": round(float(match_quality[row, variant_row]), 4),
                 "embedding_cosine": round(float(cosine[row, variant_row]), 4),
                 "orthographic_dice": round(float(orthographic[row, variant_row]), 4),
                 "length_factor": round(float(length_factor[row, variant_row]), 4),

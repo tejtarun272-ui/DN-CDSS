@@ -149,6 +149,25 @@ export interface LocalizedOutput {
   disclaimer: string;
   disclaimer_en: string | null;
   notes: string[];
+  /**
+   * A question to put back to the patient when the input described a complaint
+   * but no symptom could be resolved from it. Null when the input was clear, so
+   * the UI asks nothing unnecessary.
+   */
+  clarification: Clarification | null;
+}
+
+/** One symptom offered as an answer to a clarifying question. */
+export interface ClarificationOption {
+  concept_key: string;
+  label: LocalizedLabel;
+}
+
+export interface Clarification {
+  question: string;
+  /** Why the question is being asked. Currently always "no_symptom_resolved". */
+  reason: string;
+  options: ClarificationOption[];
 }
 
 /** One language's support status, from GET /api/languages. */

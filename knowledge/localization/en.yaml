@@ -41,6 +41,11 @@ strings:
   # -- result sections ----------------------------------------------------
   symptoms_detected: "Symptoms detected"
   no_symptoms_detected: "No symptoms were identified in the text provided."
+  # Asked when the patient clearly reported a complaint but no symptom could be
+  # resolved from it. {options} is filled with symptom names taken from the
+  # terminology for this language - never written here, because clinical
+  # vocabulary belongs in the terminology resource.
+  clarification_symptom_question: "Which of these do you feel? {options}"
   symptoms_denied: "Symptoms explicitly denied"
   body_locations: "Body locations mentioned"
   duration: "Reported duration"

@@ -27,6 +27,7 @@ strings:
 
   symptoms_detected: "ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಪತ್ತೆಯಾದ ಲಕ್ಷಣಗಳು"
   no_symptoms_detected: "ನೀಡಿದ ವಿವರಣೆಯಲ್ಲಿ ಯಾವುದೇ ಲಕ್ಷಣ ಪತ್ತೆಯಾಗಿಲ್ಲ."
+  clarification_symptom_question: "ಇವುಗಳಲ್ಲಿ ನಿಮಗೆ ಏನು ಅನಿಸುತ್ತದೆ? {options}"
   symptoms_denied: "ಸ್ಪಷ್ಟವಾಗಿ ಇಲ್ಲವೆಂದು ಹೇಳಿದ ಲಕ್ಷಣಗಳು"
   body_locations: "ಉಲ್ಲೇಖಿಸಿದ ದೇಹದ ಭಾಗಗಳು"
   duration: "ತಿಳಿಸಿದ ಅವಧಿ"

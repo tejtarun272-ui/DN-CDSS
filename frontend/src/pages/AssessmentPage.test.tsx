@@ -139,4 +139,33 @@ describe('AssessmentPage', () => {
     // Text input remains fully usable - voice is never a dependency.
     expect(screen.getByLabelText(/symptom description/i)).toBeEnabled();
   });
+
+  it('defaults dictation to auto-detect, so no language must be chosen first', async () => {
+    // Requirement: the normal flow is speak -> detect. This used to default to
+    // Hindi, which forced every non-Hindi speaker to reclassify themselves before
+    // they could talk. The typed path already defaults to automatic.
+    //
+    // jsdom has no Web Speech API, and the voice control hides itself when the
+    // browser lacks one, so a minimal constructor stub is needed to render it.
+    vi.stubGlobal(
+      'SpeechRecognition',
+      class {
+        lang = '';
+        continuous = false;
+        interimResults = false;
+        start() {}
+        stop() {}
+        abort() {}
+      },
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<AssessmentPage />, {
+      responses: [{ match: '/api/meta', body: buildMeta() }],
+    });
+
+    await screen.findByRole('button', { name: /analyse symptoms/i });
+    await user.click(screen.getByRole('button', { name: /speaking/i }));
+
+    expect(screen.getByLabelText(/dictation language/i)).toHaveValue('auto');
+  });
 });

@@ -82,13 +82,17 @@ export function VoiceInput({
             onChange={(event) => onLanguageChange(event.target.value)}
             value={language}
           >
-            {/* Hindi first: it is the primary research language. */}
+            {/*
+              Auto-detect first, because it is the default and the path a patient
+              should normally take. The explicit languages follow as an optional
+              override for when browser dictation mishears a language.
+            */}
+            <option value={AUTO_SPEECH_VALUE}>{t('voice.languageAuto')}</option>
             {SPEECH_LANGUAGES.map((entry) => (
               <option key={entry.value} value={entry.value}>
                 {entry.endonym}
               </option>
             ))}
-            <option value={AUTO_SPEECH_VALUE}>{t('voice.languageAuto')}</option>
           </select>
         </div>
 
@@ -109,10 +113,12 @@ export function VoiceInput({
       </div>
 
       {/*
-        Auto is not engine-level detection. The Web Speech API transcribes one
-        language per session and has no detect mode, so Auto uses Hindi. Saying
-        this plainly is better than implying a capability the API lacks - and the
-        clinical language detection that runs on the transcript IS automatic.
+        Auto-detect is the default, but it is not engine-level detection, and the
+        notice says so. The Web Speech API transcribes one language per session
+        and has no detect mode, so the audio pass has to start from some tag.
+        Stating that is better than implying a capability the API lacks - and the
+        detection that decides the clinical language, run on the transcript by the
+        same code path as typed input, genuinely is automatic.
       */}
       <p className="text-xs text-slate-500" id="speech-language-help">
         {language === AUTO_SPEECH_VALUE ? t('voice.autoNotice') : t('voice.languageHelp')}

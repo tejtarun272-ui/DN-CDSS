@@ -27,6 +27,7 @@ strings:
 
   symptoms_detected: "பகுப்பாய்வில் கண்டறியப்பட்ட அறிகுறிகள்"
   no_symptoms_detected: "அளிக்கப்பட்ட விவரத்தில் எந்த அறிகுறியும் கண்டறியப்படவில்லை."
+  clarification_symptom_question: "இவற்றில் உங்களுக்கு எது இருக்கிறது? {options}"
   symptoms_denied: "இல்லை என்று தெளிவாகக் கூறப்பட்ட அறிகுறிகள்"
   body_locations: "குறிப்பிடப்பட்ட உடல் பகுதிகள்"
   duration: "கூறப்பட்ட காலம்"

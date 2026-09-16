@@ -246,11 +246,75 @@ else fail "frontend locale inconsistency (see above)"
 fi
 
 echo
+echo "13. No whole-sentence pattern matching in the NLP path"
+# Requirement: understanding must come from reusable logic, not from a lookup of
+# entire patient sentences. A long quoted string compared against the input is the
+# signature of that anti-pattern. Terminology lives in YAML, so any multi-word
+# clinical phrase hardcoded in Python is a finding.
+if .venv/bin/python - <<'PY'
+import pathlib, re, sys
+# A quoted string of 4+ words tested against input with ==, in, or startswith.
+sentence = re.compile(
+    r"""(==|!=|\bin\b|startswith\(|endswith\()\s*["'][^"']*(\s+\S+){3,}["']"""
+)
+bad = []
+for path in sorted(pathlib.Path("backend/app").rglob("*.py")):
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("#") or '"""' in stripped:
+            continue
+        # Error messages and log text are prose, not matching logic.
+        if any(marker in stripped for marker in ("raise ", "logger.", "detail=", "description=")):
+            continue
+        if sentence.search(stripped):
+            bad.append(f"{path}:{number}: {stripped[:90]}")
+if bad:
+    print("\n".join(bad)); sys.exit(1)
+PY
+then pass "no whole-sentence comparisons in backend/app"
+else fail "whole-sentence pattern matching found (see above)"
+fi
+
+echo
+echo "14. Clarification options come from terminology, not from code"
+# The clarifying question offered for vague input must take its symptom names from
+# the terminology resource. A symptom name written into a localisation bundle or
+# into Python would be hardcoded clinical vocabulary.
+if .venv/bin/python - <<'PY'
+import pathlib, sys, yaml
+symptoms = yaml.safe_load(pathlib.Path("knowledge/terminology/symptoms.yaml").read_text(encoding="utf-8"))
+declared = [
+    entry["concept_key"]
+    for entry in symptoms.get("concepts") or []
+    if isinstance((entry.get("extra") or {}).get("clarification_option"), int)
+]
+if not declared:
+    print("no concept declares extra.clarification_option; the question would have no options")
+    sys.exit(1)
+bad = []
+# A bundle may hold the question template only - never a symptom name.
+for path in sorted(pathlib.Path("knowledge/localization").glob("*.yaml")):
+    bundle = yaml.safe_load(path.read_text(encoding="utf-8"))
+    template = (bundle.get("strings") or {}).get("clarification_symptom_question")
+    if not template:
+        bad.append(f"{path.name}: missing clarification_symptom_question")
+    elif "{options}" not in template:
+        bad.append(f"{path.name}: template must interpolate {{options}}, got {template!r}")
+if bad:
+    print("\n".join(bad)); sys.exit(1)
+print(f"     {len(declared)} clarification options declared in terminology: {sorted(declared)}")
+PY
+then pass "clarification options are terminology-declared and templates interpolate them"
+else fail "clarification wiring is hardcoded or incomplete (see above)"
+fi
+
+echo
 echo "=============================================================================="
 if [ "$failures" -eq 0 ]; then
   echo "All checks passed."
 else
   echo "$failures check(s) failed."
 fi
+: # summary printed above
 echo "=============================================================================="
 exit "$failures"

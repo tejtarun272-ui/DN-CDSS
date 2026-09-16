@@ -1,0 +1,236 @@
+# =============================================================================
+# Messy real-world patient input - evaluation set
+# =============================================================================
+# WHAT THIS IS
+#   A project-authored evaluation set for input that is NOT well formed:
+#   misspellings, fragments, colloquial metaphors, code-mixing, negation and
+#   genuinely ambiguous complaints.
+#
+# WHAT THIS IS NOT
+#   This is NOT part of the real clinical cohort. The cohort dataset
+#   (ml/data/raw/, see docs/CLINICAL_DATASET.md) contains structured
+#   questionnaire and nerve-conduction fields - it holds no free-text symptom
+#   descriptions and no speech, in any language. Nothing here is derived from
+#   patient records, and no case is presented as a real patient utterance.
+#
+#   Every string below was authored for this evaluation, in the register a
+#   patient plausibly uses. They are held separately from ml/data/splits/ so they
+#   can never contaminate the NER threshold calibration, which is selected on
+#   train+dev and reported on a held-out test split.
+#
+# HOW EXPECTATIONS WERE SET
+#   `expect_concepts` lists the concepts a competent clinician would read from
+#   the text - decided from the text alone, before running the pipeline, so the
+#   set measures the system rather than recording its current output. A case the
+#   system fails stays in the file and is reported as a failure.
+#
+#   `expect_clarification: true` means the input is too vague to interpret and
+#   the correct behaviour is to ASK, not to guess.
+#
+# CATEGORIES map onto the required test matrix rows.
+# =============================================================================
+version: "2026.09.1"
+source: project_authored
+cases:
+  # -- clean baselines, one per language ------------------------------------
+  - id: hi_clean
+    category: hindi
+    text: "मेरे दोनों पैरों में तीन महीने से रात को बहुत जलन और सुन्नपन होता है"
+    expect_language: hindi
+    expect_concepts: [symptom.burning, symptom.numbness]
+  - id: en_clean
+    category: english
+    text: "My feet have been burning and numb for three months, especially at night"
+    expect_language: english
+    expect_concepts: [symptom.burning, symptom.numbness]
+  - id: te_clean
+    category: telugu
+    text: "నా రెండు కాళ్లలో మూడు నెలలుగా రాత్రి సమయంలో మంట మరియు తిమ్మిరి ఎక్కువగా ఉంది"
+    expect_language: telugu
+    expect_concepts: [symptom.burning, symptom.numbness]
+  - id: ta_clean
+    category: tamil
+    text: "என் இரண்டு கால்களிலும் மூன்று மாதங்களாக இரவில் எரிச்சலும் மரத்துப் போகும் உணர்வும் உள்ளது"
+    expect_language: tamil
+    expect_concepts: [symptom.burning, symptom.numbness]
+  - id: kn_clean
+    category: kannada
+    text: "ನನ್ನ ಎರಡೂ ಕಾಲುಗಳಲ್ಲಿ ಮೂರು ತಿಂಗಳಿಂದ ರಾತ್ರಿ ಸಮಯದಲ್ಲಿ ಉರಿ ಮತ್ತು ಮರಗಟ್ಟುವಿಕೆ ಇದೆ"
+    expect_language: kannada
+    expect_concepts: [symptom.burning, symptom.numbness]
+  - id: ml_clean
+    category: malayalam
+    text: "മൂന്ന് മാസമായി രാത്രിയിൽ എന്റെ രണ്ട് കാലുകളിലും കത്തുന്ന പോലെ തോന്നുകയും മരവിപ്പും ഉണ്ടാകുകയും ചെയ്യുന്നു"
+    expect_language: malayalam
+    expect_concepts: [symptom.burning, symptom.numbness]
+  - id: hinglish_clean
+    category: hinglish
+    text: "mere dono feet mein 3 months se raat ko burning aur numbness jyada hai"
+    expect_language: hinglish
+    expect_concepts: [symptom.burning, symptom.numbness]
+
+  # -- code-mixed ------------------------------------------------------------
+  - id: mix_hi_en
+    category: code_mixed
+    text: "mere feet mein burning hai"
+    expect_concepts: [symptom.burning]
+  - id: mix_hi_en_2
+    category: code_mixed
+    text: "pair mein numbness ho rahi hai"
+    expect_concepts: [symptom.numbness]
+  - id: mix_te_en
+    category: code_mixed
+    text: "నా legs లో burning ఉంది"
+    expect_concepts: [symptom.burning]
+  - id: mix_ta_en
+    category: code_mixed
+    text: "என் leg la burning இருக்கு"
+    expect_concepts: [symptom.burning]
+  - id: mix_kn_en
+    category: code_mixed
+    text: "ನನ್ನ legs ನಲ್ಲಿ burning ಇದೆ"
+    expect_concepts: [symptom.burning]
+  - id: mix_ml_en
+    category: code_mixed
+    text: "എന്റെ feet-ൽ burning ഉണ്ട്"
+    expect_concepts: [symptom.burning]
+
+  # -- bad grammar / fragments ----------------------------------------------
+  - id: frag_1
+    category: bad_grammar
+    text: "pair burning"
+    expect_concepts: [symptom.burning]
+  - id: frag_2
+    category: bad_grammar
+    text: "pair mein jalan"
+    expect_concepts: [symptom.burning]
+  # KNOWN FAILURE, kept in the set deliberately. The progressive aspect is not
+  # matched, because the auxiliary "raha" is a stopword and the only span that
+  # reaches grounding is the bare stem "jal", which is also the Hindi noun for
+  # water - grounding it invented burning from "mujhe jal peena hai" when measured,
+  # so it was reverted. The system asks for clarification here instead, which is
+  # safe but is still a miss, and it is reported as one rather than removed.
+  - id: frag_3
+    category: bad_grammar
+    text: "mere pair jal raha"
+    expect_concepts: [symptom.burning]
+    known_limitation: "Hindi progressive aspect; see docs/LIMITATIONS.md"
+  - id: frag_4
+    category: bad_grammar
+    text: "pair mein sunnpan"
+    expect_concepts: [symptom.numbness]
+  - id: frag_5
+    category: bad_grammar
+    text: "feet numb from 3 month"
+    expect_concepts: [symptom.numbness]
+
+  # -- spelling errors ------------------------------------------------------
+  - id: spell_jaln
+    category: spelling_error
+    text: "mere pair me jaln hai"
+    expect_concepts: [symptom.burning]
+  - id: spell_jlan
+    category: spelling_error
+    text: "mere pair me jlan hai"
+    expect_concepts: [symptom.burning]
+  - id: spell_both
+    category: spelling_error
+    text: "mere pair me jaln aur sunnpn hai"
+    expect_concepts: [symptom.burning, symptom.numbness]
+  - id: spell_sunpan
+    category: spelling_error
+    text: "pair me sunpan hai"
+    expect_concepts: [symptom.numbness]
+  - id: spell_tinglin
+    category: spelling_error
+    text: "pair me tinglin hai"
+    expect_concepts: [symptom.tingling]
+  - id: spell_per
+    category: spelling_error
+    text: "mere per me jalan hai"
+    expect_concepts: [symptom.burning]
+
+  # -- incomplete / disfluent ----------------------------------------------
+  - id: incomplete_1
+    category: incomplete
+    text: "pair mein... burning... three months..."
+    expect_concepts: [symptom.burning]
+  - id: incomplete_2
+    category: incomplete
+    text: "pair burning... raat ko more"
+    expect_concepts: [symptom.burning]
+  - id: incomplete_3
+    category: incomplete
+    text: "mere pair mein... woh... burning hota hai"
+    expect_concepts: [symptom.burning]
+  - id: incomplete_4
+    category: incomplete
+    text: "mere feet numb numb lagta"
+    expect_concepts: [symptom.numbness]
+
+  # -- colloquial metaphors -------------------------------------------------
+  - id: colloq_fire
+    category: colloquial
+    text: "ऐसा लगता है पैर में आग लगी है"
+    expect_concepts: [symptom.burning]
+  - id: colloq_ant
+    category: colloquial
+    text: "पैर चींटी जैसा चलता है"
+    expect_concepts: [symptom.tingling]
+  - id: colloq_numb
+    category: colloquial
+    text: "पैर सुन्न पड़ जाता है"
+    expect_concepts: [symptom.numbness]
+  - id: colloq_current
+    category: colloquial
+    text: "feet mein current jaisa lagta"
+    expect_concepts: [symptom.burning]
+  - id: colloq_pins
+    category: colloquial
+    text: "pair mein pins needles jaisa"
+    expect_concepts: [symptom.pins_and_needles]
+
+  # -- negation -------------------------------------------------------------
+  # The most dangerous failure mode: a denial read as a finding.
+  - id: neg_hi
+    category: negation
+    text: "मुझे सुन्नपन नहीं है"
+    expect_concepts: []
+    expect_negated: [symptom.numbness]
+  - id: neg_hinglish
+    category: negation
+    text: "pair numb nahi hai"
+    expect_concepts: []
+    expect_negated: [symptom.numbness]
+  - id: neg_en
+    category: negation
+    text: "no burning"
+    expect_concepts: []
+    expect_negated: [symptom.burning]
+  - id: neg_en_2
+    category: negation
+    text: "there is no tingling"
+    expect_concepts: []
+    expect_negated: [symptom.tingling]
+  - id: neg_mixed
+    category: negation
+    text: "mere pair mein numbness nahi hai"
+    expect_concepts: []
+    expect_negated: [symptom.numbness]
+
+  # -- ambiguous: must ask, must not guess ---------------------------------
+  - id: ambig_hinglish
+    category: ambiguous
+    text: "pair mein problem hai"
+    expect_concepts: []
+    expect_clarification: true
+  - id: ambig_hi
+    category: ambiguous
+    text: "पैर में दिक्कत है"
+    expect_concepts: []
+    expect_clarification: true
+  - id: ambig_en
+    category: ambiguous
+    text: "something wrong with my feet"
+    expect_concepts: []
+    expect_clarification: true

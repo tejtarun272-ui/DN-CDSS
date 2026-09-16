@@ -53,19 +53,64 @@ concepts:
     label_hi: "जलन"
     semantic_group: sensory_positive
     description: "Burning or scalding sensation, typically in the feet or legs."
+    # Offered as an option when the patient reports a complaint but no symptom
+    # could be resolved ("pair mein problem hai"). The number orders the options
+    # in the question. Declared here rather than in code so the shortlist is
+    # reviewable clinical data, and so the question never contains a symptom name
+    # written in Python.
+    extra: { clarification_option: 2 }
     variants:
       - { form: "जलन", language: hi, script: devanagari, type: canonical }
       - { form: "जलन होना", language: hi, script: devanagari, type: synonym }
       - { form: "जलना", language: hi, script: devanagari, type: synonym }
       - { form: "जल रहे", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
+      # KNOWN GAP - progressive aspect ("पैर जल रहा है" / "pair jal raha hai").
+      # Not currently matched, and deliberately left unmatched.
+      #
+      # Why it cannot be fixed by adding a variant: the auxiliary रहा/रहे/raha/rahe
+      # is a stopword, so a candidate span can neither contain nor end with it, and
+      # the only span that reaches grounding is the bare stem "जल"/"jal". Adding
+      # that stem as a variant was measured and rejected - it grounded burning from
+      # "mujhe jal peena hai" ("I want to drink water"), because जल is also the noun
+      # for water. Inventing a symptom from a request for water is a worse failure
+      # than missing one, and on this input the system instead asks the patient
+      # what they feel, which is safe.
+      #
+      # A correct fix belongs in morphology, not terminology: Hindi verb
+      # inflection is not stripped anywhere in the pipeline. See docs/LIMITATIONS.md.
       - { form: "जलते हैं", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
       - { form: "जलन और दर्द", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
       - { form: "आग लगना", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      # Patients use the *inflected* verb, never the infinitive: "पैर में आग लगी
+      # है". Hindi verb inflection is not stripped anywhere in the pipeline (there
+      # are no configured Hindi suffixes - it marks case with separate
+      # postpositions), so each form a patient actually says is listed here, the
+      # same way the Tamil inflected एरिच्चलум् and Malayalam വേദനയും are.
+      - { form: "आग लगी", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "आग लग रही", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "आग जैसा", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "aag lagi", language: hinglish, script: latin, type: colloquial, weight: 0.8 }
+      - { form: "aag jaisa", language: hinglish, script: latin, type: colloquial, weight: 0.8 }
+      # Electric-current metaphor. Mapped to burning on the project requirement
+      # specification's own concept table ("current जैसा -> burning_sensation").
+      # Weighted below the direct burning terms because an electric-shock
+      # descriptor is also compatible with shooting paraesthesia, so it is weaker
+      # evidence than "जलन" and must not outrank it.
+      - { form: "करंट जैसा", language: hi, script: devanagari, type: colloquial, weight: 0.75 }
+      - { form: "current jaisa", language: hinglish, script: latin, type: colloquial, weight: 0.75 }
+      - { form: "current jaisa lagta", language: hinglish, script: latin, type: colloquial, weight: 0.75 }
       - { form: "तपन", language: hi, script: devanagari, type: synonym, weight: 0.85 }
       - { form: "jalan", language: hinglish, script: latin, type: transliteration }
       - { form: "jalna", language: hinglish, script: latin, type: transliteration }
       - { form: "jalte hain", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
       - { form: "jalte", language: hinglish, script: latin, type: colloquial, weight: 0.85 }
+      # Present continuous - "mere pair jal raha hai". The Devanagari "जल रहे" was
+      # listed but its romanisation was not, so the commonest way a Hinglish
+      # speaker reports burning right now had no matchable form.
+      - { form: "jal raha", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "jal rahe", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "jal rahi", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
+      - { form: "जल रहा", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
       - { form: "jalan hoti hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
       - { form: "jalann", language: hinglish, script: latin, type: spelling_variant, weight: 0.85 }
       - { form: "burning", language: en, script: latin, type: synonym }
@@ -102,12 +147,24 @@ concepts:
     label_hi: "झनझनाहट"
     semantic_group: sensory_positive
     description: "Tingling or prickling paraesthesia."
+    extra: { clarification_option: 4 }
     variants:
       - { form: "झनझनाहट", language: hi, script: devanagari, type: canonical }
       - { form: "झुनझुनी", language: hi, script: devanagari, type: synonym }
       - { form: "झनझनाना", language: hi, script: devanagari, type: synonym }
       - { form: "सिहरन", language: hi, script: devanagari, type: synonym, weight: 0.85 }
       - { form: "चींटियाँ चलना", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      # The ant metaphor is the commonest lay description of paraesthesia. Only
+      # the plural "चींटियाँ" was listed, so the singular phrasing patients
+      # actually use - "पैर चींटी जैसा चलता है" - matched nothing: चींटी and
+      # चींटियाँ differ by two characters in a four-character word, which no
+      # character-similarity channel can bridge safely.
+      - { form: "चींटी जैसा", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "चींटी चलना", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "चींटी चलने जैसा", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "चींटी जैसा चलता", language: hi, script: devanagari, type: colloquial, weight: 0.8 }
+      - { form: "chinti jaisa", language: hinglish, script: latin, type: colloquial, weight: 0.8 }
+      - { form: "chinti chalna", language: hinglish, script: latin, type: colloquial, weight: 0.8 }
       - { form: "jhanjhanahat", language: hinglish, script: latin, type: transliteration }
       - { form: "jhunjhuni", language: hinglish, script: latin, type: transliteration }
       - { form: "jhanjhanahat hoti hai", language: hinglish, script: latin, type: colloquial, weight: 0.9 }
@@ -140,6 +197,7 @@ concepts:
     label_hi: "दर्द"
     semantic_group: sensory_positive
     description: "Pain in the affected limb, without further qualification."
+    extra: { clarification_option: 1 }
     variants:
       - { form: "दर्द", language: hi, script: devanagari, type: canonical }
       - { form: "दर्द होना", language: hi, script: devanagari, type: synonym }
@@ -212,12 +270,18 @@ concepts:
     label_hi: "सुन्नपन"
     semantic_group: sensory_negative
     description: "Numbness or deadness of the feet or legs."
+    extra: { clarification_option: 3 }
     variants:
       - { form: "सुन्नपन", language: hi, script: devanagari, type: canonical }
       - { form: "सुन्न", language: hi, script: devanagari, type: synonym }
       - { form: "सुन्न होना", language: hi, script: devanagari, type: synonym }
       - { form: "सुन्न पड़ जाना", language: hi, script: devanagari, type: colloquial, weight: 0.9 }
       - { form: "सुनापन", language: hi, script: devanagari, type: spelling_variant, weight: 0.9 }
+      # Gemination dropped: सुन्नपन written without the doubled न. Common in typing
+      # and in dictation output. The consonant-skeleton channel cannot reach this
+      # one - it applies to Latin script only, because Devanagari writes its vowels
+      # explicitly - so the spelling is listed, as सुनापन already is.
+      - { form: "सुनपन", language: hi, script: devanagari, type: spelling_variant, weight: 0.9 }
       - { form: "जड़ता", language: hi, script: devanagari, type: synonym, weight: 0.8 }
       - { form: "sunnpan", language: hinglish, script: latin, type: transliteration }
       - { form: "sunnapan", language: hinglish, script: latin, type: spelling_variant }

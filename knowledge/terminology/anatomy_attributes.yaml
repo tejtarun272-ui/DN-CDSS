@@ -45,6 +45,12 @@ concepts:
       - { form: "pairon mein", language: hinglish, script: latin, type: colloquial, weight: 0.95 }
       - { form: "paon", language: hinglish, script: latin, type: transliteration }
       - { form: "panv", language: hinglish, script: latin, type: spelling_variant, weight: 0.9 }
+      # "per" is a very common romanisation of पैर. It cannot be reached by the
+      # vowel-blind skeleton channel: the skeleton of both "pair" and "per" is the
+      # two-consonant "pr", which is below the minimum skeleton length because it
+      # would also collapse unrelated short words. Listing the spelling is the
+      # safe route, exactly as "panv" is listed above.
+      - { form: "per", language: hinglish, script: latin, type: spelling_variant, weight: 0.85 }
       - { form: "talwa", language: hinglish, script: latin, type: transliteration }
       - { form: "talve", language: hinglish, script: latin, type: transliteration }
       - { form: "edi", language: hinglish, script: latin, type: transliteration, weight: 0.9 }

@@ -120,6 +120,16 @@ cases:
       - body_location.foot
       - body_location.leg
     expect_negated: []
+    per_language_also_expect:
+      # The Hinglish sentence is the only one in this group that adds "raat ko
+      # zyada hota hai" ("worse at night"). "zyada" is the Hindi intensifier, so
+      # severity is genuinely asserted here and nowhere else in the group - the
+      # same kind of language-specific extra as the Malayalam "വേദന" below.
+      #
+      # This became reachable once the grounding threshold stopped being applied
+      # to the weight-scaled score: the variant is weighted below 1.0, which
+      # previously capped its score under the threshold and made it unmatchable.
+      hinglish: [severity.severe]
     sentences:
       hi: "मेरे feet में burning और numbness है।"
       te: "నా feet లో burning మరియు numbness ఉంది"

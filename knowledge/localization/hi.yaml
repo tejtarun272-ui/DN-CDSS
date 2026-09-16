@@ -26,6 +26,7 @@ strings:
 
   symptoms_detected: "विश्लेषण में निम्न लक्षण पाए गए"
   no_symptoms_detected: "दिए गए विवरण में कोई लक्षण नहीं पहचाना गया।"
+  clarification_symptom_question: "इनमें से आपको क्या महसूस होता है? {options}"
   symptoms_denied: "जिन लक्षणों से स्पष्ट रूप से इनकार किया गया"
   body_locations: "शरीर के उल्लिखित हिस्से"
   duration: "बताई गई अवधि"

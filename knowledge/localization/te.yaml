@@ -34,6 +34,7 @@ strings:
 
   symptoms_detected: "విశ్లేషణలో గుర్తించిన లక్షణాలు"
   no_symptoms_detected: "ఇచ్చిన వివరణలో ఎటువంటి లక్షణాలు గుర్తించబడలేదు."
+  clarification_symptom_question: "వీటిలో మీకు ఏమి అనిపిస్తుంది? {options}"
   symptoms_denied: "స్పష్టంగా లేవని చెప్పిన లక్షణాలు"
   body_locations: "ప్రస్తావించిన శరీర భాగాలు"
   duration: "తెలిపిన వ్యవధి"

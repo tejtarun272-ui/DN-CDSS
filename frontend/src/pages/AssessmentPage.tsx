@@ -25,7 +25,7 @@ import { hasIndicScript } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { AnalysisLanguageSelector } from '@/components/LanguageSelector';
 import { VoiceInput } from '@/components/VoiceInput';
-import { speechTagFor } from '@/lib/speech';
+import { AUTO_SPEECH_VALUE, speechTagFor } from '@/lib/speech';
 
 const PIPELINE_STAGES = [
   'Normalising text and identifying language',
@@ -49,10 +49,19 @@ export function AssessmentPage() {
   // Which control the user is using. Both feed the SAME pipeline; this only
   // decides which input affordance is shown and is recorded as provenance.
   const [inputMethod, setInputMethod] = useState<'text' | 'voice'>('text');
-  // Dictation language, independent of the interface locale. Defaults to Hindi,
-  // the primary research language. Previously this was bound to the UI locale,
-  // which meant a user reading English could not dictate Telugu.
-  const [speechLanguage, setSpeechLanguage] = useState<string>('hindi');
+  // Dictation language, independent of the interface locale. Defaults to
+  // auto-detect: the patient is never asked to classify their own language
+  // before speaking, which matches the typing path, where analysisLanguage is
+  // also null by default.
+  //
+  // What "auto" can and cannot mean here is worth stating precisely. The Web
+  // Speech API must be handed one BCP-47 tag per session and exposes no detect
+  // mode, so auto cannot mean engine-level detection - it resolves to the
+  // primary research language for the audio pass (see AUTO_SPEECH_FALLBACK_TAG).
+  // The language of the words is then identified from the transcript by the same
+  // server-side detector the typing path uses. VoiceInput says this plainly
+  // rather than implying a capability the browser lacks.
+  const [speechLanguage, setSpeechLanguage] = useState<string>(AUTO_SPEECH_VALUE);
   const [isListening, setIsListening] = useState(false);
   // True once a transcript has arrived, so the review prompt can be shown.
   const [hasTranscript, setHasTranscript] = useState(false);

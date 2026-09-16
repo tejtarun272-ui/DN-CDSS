@@ -379,6 +379,28 @@ class LocalizedItemOut(ApiModel):
     entity_type: str
 
 
+class ClarificationOptionOut(ApiModel):
+    """One symptom the patient can pick from in a clarifying question."""
+
+    concept_key: str
+    label: LocalizedLabelOut
+
+
+class ClarificationOut(ApiModel):
+    """A question put back to the patient instead of guessing a symptom.
+
+    Present only when the input described a complaint that no symptom concept
+    could be resolved from - "there is a problem in my foot". Absent whenever the
+    input was clear, so the UI asks nothing unnecessary. The options are canonical
+    concepts, so a client can render them as buttons and feed the choice back in.
+    """
+
+    question: str
+    #: Why the question is being asked. Currently always "no_symptom_resolved".
+    reason: str
+    options: list[ClarificationOptionOut] = Field(default_factory=list)
+
+
 class LocalizedOutputOut(ApiModel):
     """Presentation of the assessment in the user's language.
 
@@ -404,6 +426,9 @@ class LocalizedOutputOut(ApiModel):
     #: translations of this safety-critical text.
     disclaimer_en: str | None = None
     notes: list[str] = Field(default_factory=list)
+    #: A short question to ask when the input was too vague to resolve a symptom.
+    #: Null when the input was clear enough to interpret.
+    clarification: ClarificationOut | None = None
 
 
 class CohortContextOut(ApiModel):
@@ -489,6 +514,8 @@ __all__ = [
     "AssessmentRequest",
     "AssessmentResponse",
     "AssessmentSummary",
+    "ClarificationOptionOut",
+    "ClarificationOut",
     "DecisionOut",
     "DisclaimerOut",
     "DurationOut",
