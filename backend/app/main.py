@@ -34,6 +34,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routes import (
     assessment,
+    care,
     health,
     insights,
     knowledge,
@@ -277,6 +278,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(insights.router, prefix=prefix)
     application.include_router(languages.router, prefix=prefix)
     application.include_router(research.router, prefix=prefix)
+    application.include_router(care.router, prefix=prefix)
 
     @application.get("/", include_in_schema=False)
     async def root() -> dict[str, Any]:

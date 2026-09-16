@@ -69,6 +69,21 @@ class ExtractionBackend(StrEnum):
     HYBRID = "hybrid"
 
 
+class CareSearchProvider(StrEnum):
+    """Where nearby-care results come from.
+
+    ``OPENSTREETMAP`` queries the Overpass API, which needs no key and no account.
+    Coverage is community-contributed, so a facility may lack a phone number or
+    opening hours - those fields are then omitted rather than guessed.
+
+    ``GOOGLE_PLACES`` requires ``CARE_GOOGLE_PLACES_API_KEY`` and returns ratings
+    and opening hours, at the cost of a billed account.
+    """
+
+    OPENSTREETMAP = "openstreetmap"
+    GOOGLE_PLACES = "google_places"
+
+
 class VectorStoreBackend(StrEnum):
     """Vector index implementation.
 
@@ -249,6 +264,27 @@ class Settings(BaseSettings):
     # -- evaluation --------------------------------------------------------
     evaluation_report_dir: Path = Path("./ml/reports")
     dataset_dir: Path = Path("./ml/data")
+
+    # -- care navigation ---------------------------------------------------
+    # Finding real diabetes care near a user needs a places provider. Two are
+    # supported and the default deliberately needs no key: OpenStreetMap serves
+    # genuine facility data anonymously, so the feature works on a fresh clone
+    # instead of degrading to a "not configured" placeholder. Google Places is
+    # richer (ratings, opening hours) and is used when a key is supplied.
+    care_search_provider: CareSearchProvider = CareSearchProvider.OPENSTREETMAP
+    #: Overpass endpoint. Configurable because the public instances rate-limit and
+    #: a project running many queries should point at its own mirror.
+    care_overpass_url: str = "https://overpass-api.de/api/interpreter"
+    #: Only read when the provider is `google_places`. Never sent to the browser -
+    #: the search is proxied by the backend precisely so the key stays server-side.
+    care_google_places_api_key: str | None = None
+    care_search_radius_default_m: int = Field(default=10_000, ge=500, le=50_000)
+    care_search_radius_max_m: int = Field(default=25_000, ge=500, le=50_000)
+    care_search_max_results: int = Field(default=20, ge=1, le=60)
+    care_search_timeout_seconds: float = Field(default=12.0, ge=1.0, le=60.0)
+    #: Master switch. Turning this off makes the endpoint report the feature as
+    #: disabled rather than silently returning nothing.
+    care_search_enabled: bool = True
 
     # ------------------------------------------------------------------
     # validators

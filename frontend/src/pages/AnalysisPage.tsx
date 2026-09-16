@@ -120,8 +120,29 @@ export function AnalysisPage() {
             </dl>
           </div>
 
-          <div className="flex shrink-0 gap-2">
-            <Link className="btn-primary" to="/assessment">
+          {/*
+            Care navigation is offered here rather than only in the nav, because
+            this is the moment it becomes useful: a result saying "may warrant
+            clinical evaluation" is not actionable without somewhere to go.
+          */}
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link className="btn-primary" to="/care">
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11Z" />
+                <circle cx="12" cy="10" r="2.4" />
+              </svg>
+              Find care nearby
+            </Link>
+            <Link className="btn-secondary" to="/assessment">
               New assessment
             </Link>
           </div>

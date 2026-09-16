@@ -14,6 +14,9 @@
 
 import { apiUrl, config } from './config';
 import type {
+  CareCapabilities,
+  CareSearchResponse,
+  CareSpecialty,
   CohortModelResponse,
   CohortResponse,
   LanguageSupportResponse,
@@ -240,6 +243,43 @@ export const api = {
   modelInfo: () => request<ModelInfo>('/model/info'),
   statistics: () => request<Statistics>('/statistics'),
   evaluation: () => request<EvaluationIndex>('/evaluation'),
+
+  /**
+   * Whether nearby-care search is available on this server, and how.
+   *
+   * Queried before the feature is offered, so a server with the provider disabled
+   * or missing a credential never shows a search box that is guaranteed to fail.
+   */
+  careCapabilities: () => request<CareCapabilities>('/care/capabilities'),
+
+  /**
+   * Search for diabetes care around a coordinate.
+   *
+   * POST rather than GET on purpose: a query string lands in access logs, browser
+   * history and referrer headers, and these coordinates are a person's location.
+   * The backend proxies the provider so the API key stays server-side, and it does
+   * not store what is sent here.
+   *
+   * An empty `facilities` array is a SUCCESS meaning "nothing matched within the
+   * radius" - only a genuine fault throws.
+   */
+  careNearby: (params: {
+    latitude: number;
+    longitude: number;
+    radiusM?: number;
+    specialty?: CareSpecialty;
+    signal?: AbortSignal;
+  }) =>
+    request<CareSearchResponse>('/care/nearby', {
+      method: 'POST',
+      body: {
+        latitude: params.latitude,
+        longitude: params.longitude,
+        ...(params.radiusM ? { radius_m: params.radiusM } : {}),
+        ...(params.specialty ? { specialty: params.specialty } : {}),
+      },
+      signal: params.signal,
+    }),
 };
 
 /** Query keys, centralised so cache invalidation stays consistent. */
@@ -259,4 +299,8 @@ export const queryKeys = {
   modelInfo: ['model-info'] as const,
   statistics: ['statistics'] as const,
   evaluation: ['evaluation'] as const,
+  careCapabilities: ['care', 'capabilities'] as const,
+  // Coordinates are rounded into the key by the caller, not stored here: a cache
+  // key is still a record, and it should not pin a precise location.
+  careNearby: (params: Record<string, unknown>) => ['care', 'nearby', params] as const,
 };

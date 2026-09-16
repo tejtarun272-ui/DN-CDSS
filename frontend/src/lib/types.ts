@@ -747,3 +747,79 @@ export interface CohortContext {
   } | null;
   provenance_caveat: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Care navigation
+// ---------------------------------------------------------------------------
+
+/** Coarse facility category. Mirrors the backend `CareSpecialty` enum. */
+export type CareSpecialty =
+  | 'any'
+  | 'diabetology'
+  | 'endocrinology'
+  | 'neurology'
+  | 'diabetic_foot'
+  | 'hospital'
+  | 'emergency';
+
+/**
+ * One facility returned by the places provider.
+ *
+ * Every nullable field is nullable because providers genuinely differ in what they
+ * publish: OpenStreetMap rarely has a phone number and never has a rating, Google
+ * Places usually has both. A `null` means "the provider did not supply this" and the
+ * UI must omit the field rather than render a placeholder, a zero or a dash that
+ * could be read as data.
+ */
+export interface CareFacility {
+  provider_id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** Straight-line metres from the search origin, computed server-side. Not a
+   *  routed travel distance. */
+  distance_m: number;
+  categories: string[];
+  address: string | null;
+  phone: string | null;
+  website: string | null;
+  rating: number | null;
+  rating_count: number | null;
+  /** The scale `rating` is on, e.g. 5. Present only when `rating` is, so 4.2 can
+   *  never be rendered as a percentage. */
+  rating_scale: number | null;
+  is_open_now: boolean | null;
+  opening_hours: string | null;
+  specialties: string[];
+  /** Factual reasons this facility is in the list. Never a computed score. */
+  match_reasons: string[];
+}
+
+export interface CareSearchResponse {
+  facilities: CareFacility[];
+  provider: string;
+  /** Licence attribution that must be displayed. */
+  attribution: string;
+  /** Radius actually used, after server-side clamping. */
+  radius_m: number;
+  specialty: string;
+  searched_at: string;
+  result_count: number;
+  /** Honest caveats about this result set, e.g. that the provider publishes no
+   *  ratings, or that a specialty filter had to be approximated. */
+  notes: string[];
+}
+
+/** What the server can do, queried before the feature is offered. */
+export interface CareCapabilities {
+  enabled: boolean;
+  provider: string;
+  /** False when the selected provider is missing a required credential. */
+  configured: boolean;
+  radius_default_m: number;
+  radius_max_m: number;
+  max_results: number;
+  specialties: CareSpecialty[];
+  attribution: string;
+  privacy_note: string;
+}

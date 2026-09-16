@@ -158,8 +158,46 @@ class ProcessingTimeoutError(AppError):
     user_message = "Analysis took too long and was stopped. Please try a shorter description."
 
 
+# ---------------------------------------------------------------------------
+# Care navigation
+# ---------------------------------------------------------------------------
+# Three distinct codes rather than one, because the correct UI response differs:
+# an outage invites a retry, a disabled feature should hide the control, and a
+# missing key is an operator problem the user cannot fix by trying again.
+class CareSearchUnavailableError(AppError):
+    """The places provider could not be reached."""
+
+    code = "care_search_unavailable"
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    user_message = (
+        "The facility search service is currently unavailable. Please try again shortly."
+    )
+
+
+class CareSearchDisabledError(AppError):
+    """Care navigation is switched off by configuration."""
+
+    code = "care_search_disabled"
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    user_message = "Facility search is not enabled on this server."
+
+
+class CareSearchNotConfiguredError(AppError):
+    """The selected provider needs credentials that are absent."""
+
+    code = "care_search_not_configured"
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    user_message = (
+        "Facility search is not configured on this server. See docs/SETUP.md for how to "
+        "enable it."
+    )
+
+
 __all__ = [
     "AppError",
+    "CareSearchDisabledError",
+    "CareSearchNotConfiguredError",
+    "CareSearchUnavailableError",
     "ConfigurationError",
     "DatabaseUnavailableError",
     "DecisionRulesUnavailableError",

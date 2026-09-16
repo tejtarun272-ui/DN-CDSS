@@ -43,6 +43,7 @@ const NAV_ITEMS: Array<{ to: string; labelKey: string; end?: boolean }> = [
   { to: '/model', labelKey: 'nav.model' },
   { to: '/languages', labelKey: 'nav.languages' },
   { to: '/cohort', labelKey: 'nav.cohort' },
+  { to: '/care', labelKey: 'nav.care' },
   { to: '/about', labelKey: 'nav.about' },
 ];
 

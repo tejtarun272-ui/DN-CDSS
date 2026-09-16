@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api';
 import { AboutPage } from '@/pages/AboutPage';
 import { AnalysisPage } from '@/pages/AnalysisPage';
 import { AssessmentPage } from '@/pages/AssessmentPage';
+import { CarePage } from '@/pages/CarePage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { EvidencePage } from '@/pages/EvidencePage';
 import { HistoryPage } from '@/pages/HistoryPage';
@@ -62,6 +63,7 @@ export function App() {
             <Route path="model" element={<ModelInfoPage />} />
             <Route path="languages" element={<LanguageSupportPage />} />
             <Route path="cohort" element={<CohortPage />} />
+            <Route path="care" element={<CarePage />} />
             <Route path="about" element={<AboutPage />} />
             {/* Legacy/alias paths kept so bookmarks do not break. */}
             <Route path="analysis" element={<Navigate to="/assessment" replace />} />

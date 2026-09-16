@@ -21,7 +21,8 @@
     "model": "Model Information",
     "languages": "Language Support",
     "about": "About",
-    "cohort": "Clinical Cohort"
+    "cohort": "Clinical Cohort",
+    "care": "Nearby Care"
   },
   "common": {
     "loading": "Loading",

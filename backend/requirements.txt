@@ -49,6 +49,11 @@ scipy==1.18.1
 PyYAML==6.0.3
 python-json-logger==4.2.0
 
+# Outbound HTTP for care navigation (app/care/providers.py). Promoted from the
+# dev requirements, where it was present only for fastapi.testclient: the places
+# provider is a real runtime dependency, so a production install needs it.
+httpx==0.28.1
+
 # =============================================================================
 # Optional extras (not installed by default)
 # =============================================================================

@@ -6,8 +6,8 @@
 pytest==9.1.1
 pytest-cov==7.1.0
 
-# httpx powers fastapi.testclient
-httpx==0.28.1
+# httpx is declared in requirements.txt (the care provider needs it at runtime);
+# fastapi.testclient also depends on it, so nothing extra is pinned here.
 
 # Linting (configuration lives in backend/pyproject.toml).
 # Not pinned to a patch release because it is not part of any research result.
