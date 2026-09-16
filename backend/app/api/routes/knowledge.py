@@ -20,7 +20,7 @@ from app.schemas.knowledge import (
     KnowledgeStatus,
     TerminologyConceptOut,
 )
-from app.services import knowledge_service
+from app.services import graph_service, knowledge_service
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
 
@@ -93,6 +93,29 @@ def list_concepts(
     return knowledge_service.list_concepts(
         session, entity_type=entity_type, matchable_only=not include_reference_only
     )
+
+
+@router.get(
+    "/graph",
+    summary="Concept graph assembled from terminology, corpus and ruleset",
+)
+def concept_graph(
+    session: SessionDep,
+    entity_type: Annotated[
+        str | None,
+        Query(max_length=32, description="Restrict concept nodes to one entity type."),
+    ] = None,
+) -> dict[str, Any]:
+    """The clinical vocabulary as a graph, with provenance on every edge.
+
+    Declared before ``/{identifier}`` so the literal path is not captured by the
+    document lookup route.
+
+    Every edge states its ``kind`` and the resource it came from. No edge is
+    inferred from embedding similarity - proximity in vector space is a property of
+    the encoder, not a clinical fact.
+    """
+    return graph_service.build_concept_graph(session, entity_type=entity_type)
 
 
 @router.get(

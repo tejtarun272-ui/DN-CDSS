@@ -17,6 +17,7 @@ import type {
   CareCapabilities,
   CareSearchResponse,
   CareSpecialty,
+  ConceptGraph,
   CohortModelResponse,
   CohortResponse,
   LanguageSupportResponse,
@@ -239,6 +240,14 @@ export const api = {
     request<TerminologyConcept[]>(`/knowledge/concepts${query(params)}`),
 
   ruleset: () => request<RulesetDetail>('/knowledge/ruleset'),
+  /**
+   * The clinical vocabulary as a graph.
+   *
+   * Every edge carries the resource it came from, so the visualisation can show
+   * why two concepts are connected instead of asserting it.
+   */
+  conceptGraph: (params: { entity_type?: string } = {}) =>
+    request<ConceptGraph>(`/knowledge/graph${query(params)}`),
 
   modelInfo: () => request<ModelInfo>('/model/info'),
   statistics: () => request<Statistics>('/statistics'),
@@ -299,6 +308,7 @@ export const queryKeys = {
   modelInfo: ['model-info'] as const,
   statistics: ['statistics'] as const,
   evaluation: ['evaluation'] as const,
+  conceptGraph: (params: Record<string, unknown>) => ['knowledge', 'graph', params] as const,
   careCapabilities: ['care', 'capabilities'] as const,
   // Coordinates are rounded into the key by the caller, not stored here: a cache
   // key is still a record, and it should not pin a precise location.

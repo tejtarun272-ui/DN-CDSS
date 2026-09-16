@@ -823,3 +823,51 @@ export interface CareCapabilities {
   attribution: string;
   privacy_note: string;
 }
+
+// ---------------------------------------------------------------------------
+// Concept graph
+// ---------------------------------------------------------------------------
+
+export interface GraphNode {
+  concept_key: string;
+  label_en: string;
+  label_hi: string | null;
+  entity_type: string;
+  semantic_group: string | null;
+  description: string | null;
+  is_matchable: boolean;
+  /** Recognised surface forms. Used as a node-weight hint, not a score. */
+  variant_count: number;
+  languages: string[];
+  /** Screening-item nodes only. */
+  instrument_item?: number | null;
+  /** Sourced documents naming this concept. Present only when there are some. */
+  documents?: Array<{ doc_key: string; title: string; organization: string }>;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  /** co_documented | scores_screening_item | same_semantic_group */
+  kind: string;
+  weight: number;
+  /** Where the edge came from: document keys, a ruleset version, or a group name. */
+  evidence: string[];
+  label: string;
+}
+
+export interface GraphEdgeKind {
+  kind: string;
+  label: string;
+  description: string;
+  /** `sourced` edges come from a citable resource; `classification` do not. */
+  strength: string;
+}
+
+export interface ConceptGraph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  edge_kinds: GraphEdgeKind[];
+  notes: string[];
+  provenance: string;
+}

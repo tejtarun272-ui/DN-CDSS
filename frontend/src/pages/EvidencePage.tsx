@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
+import { ConceptGraph } from '@/components/ConceptGraph';
 import { GridTexture } from '@/components/NeuralBackground';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/States';
 import { useMeta } from '@/components/MetaProvider';
@@ -20,7 +21,7 @@ const PAGE_SIZE = 10;
 
 export function EvidencePage() {
   const { meta } = useMeta();
-  const [view, setView] = useState<'documents' | 'terminology'>('documents');
+  const [view, setView] = useState<'documents' | 'terminology' | 'graph'>('documents');
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -57,6 +58,12 @@ export function EvidencePage() {
     enabled: view === 'terminology',
   });
 
+  const graph = useQuery({
+    queryKey: queryKeys.conceptGraph({}),
+    queryFn: () => api.conceptGraph(),
+    enabled: view === 'graph',
+    staleTime: 300_000,
+  });
   const detail = useQuery({
     queryKey: queryKeys.knowledgeDocument(expanded ?? ''),
     queryFn: () => api.getKnowledgeDocument(expanded as string),
@@ -109,6 +116,7 @@ export function EvidencePage() {
             [
               ['documents', 'Documents'],
               ['terminology', 'Terminology'],
+              ['graph', 'Concept graph'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -302,6 +310,25 @@ export function EvidencePage() {
                 Next
               </button>
             </nav>
+          ) : null}
+        </>
+      ) : null}
+
+      {view === 'graph' ? (
+        <>
+          {graph.isLoading ? <LoadingState title="Building the concept graph" /> : null}
+          {graph.isError ? (
+            <ErrorState error={graph.error} onRetry={() => graph.refetch()} />
+          ) : null}
+          {graph.data ? (
+            graph.data.nodes.length > 0 ? (
+              <ConceptGraph graph={graph.data} />
+            ) : (
+              <EmptyState
+                description="No concept in the terminology is connected to another by a knowledge document, the ruleset or a shared semantic group, so there is no graph to draw."
+                title="No relationships to show"
+              />
+            )
           ) : null}
         </>
       ) : null}
