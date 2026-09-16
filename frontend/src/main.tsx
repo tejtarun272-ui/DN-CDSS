@@ -7,6 +7,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { I18nProvider } from './lib/i18n';
 import { ThemeProvider, applyStoredTheme } from './lib/theme';
+import { ViewModeProvider } from './lib/viewMode';
 import './index.css';
 
 const container = document.getElementById('root');
@@ -23,9 +24,11 @@ createRoot(container).render(
   <StrictMode>
     <BrowserRouter>
       <ThemeProvider>
-        <I18nProvider>
-          <App />
-        </I18nProvider>
+        <ViewModeProvider>
+          <I18nProvider>
+            <App />
+          </I18nProvider>
+        </ViewModeProvider>
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,

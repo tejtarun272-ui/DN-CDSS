@@ -123,5 +123,14 @@
     "researchPrototype": "Research prototype",
     "notDiagnostic": "Not a diagnostic device",
     "apiUnreachable": "API unreachable"
+  },
+  "viewMode": {
+    "label": "Presentation mode",
+    "patient": "Patient",
+    "researcher": "Researcher",
+    "patientShort": "Patient",
+    "researcherShort": "Research",
+    "researcherHint": "Researcher mode adds extraction scores, evidence spans, retrieval detail and stage timings.",
+    "patientHint": "Technical detail is hidden. Switch to Researcher mode to inspect the pipeline."
   }
 }

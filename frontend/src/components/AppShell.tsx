@@ -27,6 +27,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useMeta } from './MetaProvider';
 import { InterfaceLanguageSelector } from './LanguageSelector';
 import { ThemeToggle } from './ThemeToggle';
+import { ViewModeToggle } from './ViewModeToggle';
 import { StatusPill } from './ui';
 import { useI18n } from '@/lib/i18n';
 
@@ -205,6 +206,11 @@ export function AppShell() {
                 language on the assessment form: this one is a persistent user
                 preference for the application chrome.
               */}
+              {/*
+                Who is reading. Same data either way - this decides how much of it
+                is disclosed, never what the API returns.
+              */}
+              <ViewModeToggle className="hidden md:inline-flex" />
               <InterfaceLanguageSelector className="hidden sm:inline-flex" />
               <ThemeToggle />
 
@@ -268,8 +274,12 @@ export function AppShell() {
               {NAV_ITEMS.map((item) => (
                 <MobileNavItem end={item.end} key={item.to} label={t(item.labelKey)} to={item.to} />
               ))}
-              <div className="mt-2 border-t border-line-soft pt-3 sm:hidden">
-                <InterfaceLanguageSelector />
+              {/* The header has no room for these below md, so they live here. */}
+              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3 md:hidden">
+                <ViewModeToggle />
+                <span className="sm:hidden">
+                  <InterfaceLanguageSelector />
+                </span>
               </div>
             </div>
           </nav>

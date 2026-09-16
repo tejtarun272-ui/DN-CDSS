@@ -116,5 +116,14 @@
     "researchPrototype": "शोध प्रोटोटाइप",
     "notDiagnostic": "यह निदान उपकरण नहीं है",
     "apiUnreachable": "API उपलब्ध नहीं"
+  },
+  "viewMode": {
+    "label": "प्रस्तुति मोड",
+    "patient": "रोगी",
+    "researcher": "शोधकर्ता",
+    "patientShort": "रोगी",
+    "researcherShort": "शोध",
+    "researcherHint": "शोधकर्ता मोड में निष्कर्षण स्कोर, प्रमाण अंश, पुनर्प्राप्ति विवरण और चरण समय भी दिखते हैं।",
+    "patientHint": "तकनीकी विवरण छिपा है। पाइपलाइन देखने के लिए शोधकर्ता मोड चुनें।"
   }
 }

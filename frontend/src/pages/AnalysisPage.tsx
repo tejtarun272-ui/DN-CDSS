@@ -10,7 +10,7 @@
  * client-side except formatting.
  */
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
@@ -32,14 +32,27 @@ import {
   humaniseEntityType,
   humaniseKey,
 } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import { useViewMode } from '@/lib/viewMode';
 import type { Assessment } from '@/lib/types';
 
+/**
+ * Result sections, with who each is for.
+ *
+ * `researcherOnly` sections are not secret - they are the same response, rendered
+ * in detail. They are gated because a patient reading "what should I do" should not
+ * have to scroll past grounding cosines and stage timings to find it.
+ *
+ * Note what is NOT gated: the assessment itself, the evidence with its citations,
+ * red flags, the care pathway and the disclaimer all render in both modes. Nothing
+ * safety-relevant is ever hidden by a presentation preference.
+ */
 const TABS = [
-  { id: 'assessment', label: 'Assessment' },
-  { id: 'detected', label: 'What was detected' },
-  { id: 'evidence', label: 'Evidence' },
-  { id: 'explanation', label: 'How it was produced' },
-  { id: 'technical', label: 'Technical detail' },
+  { id: 'assessment', label: 'Assessment', researcherOnly: false },
+  { id: 'detected', label: 'What was detected', researcherOnly: false },
+  { id: 'evidence', label: 'Evidence', researcherOnly: false },
+  { id: 'explanation', label: 'How it was produced', researcherOnly: true },
+  { id: 'technical', label: 'Technical detail', researcherOnly: true },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -47,6 +60,21 @@ type TabId = (typeof TABS)[number]['id'];
 export function AnalysisPage() {
   const { id = '' } = useParams();
   const [tab, setTab] = useState<TabId>('assessment');
+  const { isResearcher } = useViewMode();
+  const { t } = useI18n();
+
+  const visibleTabs = useMemo(
+    () => TABS.filter((item) => isResearcher || !item.researcherOnly),
+    [isResearcher],
+  );
+
+  // Leaving patient mode while a researcher-only tab is open would otherwise show
+  // an empty panel, so the selection falls back to the first available section.
+  useEffect(() => {
+    if (!visibleTabs.some((item) => item.id === tab)) {
+      setTab('assessment');
+    }
+  }, [visibleTabs, tab]);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.assessment(id),
@@ -163,13 +191,18 @@ export function AnalysisPage() {
         label="Result sections"
         onChange={setTab}
         panelId="result-panel"
-        tabs={TABS.map((item) => ({
+        tabs={visibleTabs.map((item) => ({
           id: item.id,
           label: item.label,
           ...(item.id === 'evidence' ? { count: data.evidence.length } : {}),
           ...(item.id === 'detected' ? { count: data.entities.length } : {}),
         }))}
       />
+
+      {/* Says what the current mode is doing, so hidden detail is never a mystery. */}
+      <p className="text-xs text-muted">
+        {isResearcher ? t('viewMode.researcherHint') : t('viewMode.patientHint')}
+      </p>
 
       {/* One panel whose content changes, relabelled by the active tab. */}
       <div aria-labelledby={tabId(tab)} className="space-y-6" id="result-panel" role="tabpanel">

@@ -7,7 +7,7 @@
  * and no diagnostic language appears anywhere.
  */
 
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
@@ -37,6 +37,12 @@ function renderAnalysis(body: unknown, status = 200) {
 }
 
 describe('AnalysisPage', () => {
+  // The presentation mode persists in localStorage, so it has to be reset between
+  // tests or one test's researcher mode leaks into the next one's expectations.
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('renders the indicator score with its denominator and unaddressed count', async () => {
     renderAnalysis(buildAssessment());
 
@@ -141,6 +147,10 @@ describe('AnalysisPage', () => {
   });
 
   it('exposes the reproducibility record in the technical tab', async () => {
+    // Technical detail is researcher-only, and patient mode is the default, so the
+    // test opts in the same way a reader would. ViewModeProvider reads this key on
+    // init, so it must be set before the render.
+    window.localStorage.setItem('dncdss.viewMode', 'researcher');
     renderAnalysis(buildAssessment());
     await screen.findByText(/decision support assessment/i);
 
@@ -150,5 +160,31 @@ describe('AnalysisPage', () => {
     expect(await screen.findByText(/reproducibility record/i)).toBeInTheDocument();
     expect(screen.getByText('abc123def456')).toBeInTheDocument();
     expect(screen.getByText(/pipeline telemetry/i)).toBeInTheDocument();
+  });
+
+  it('hides technical sections from a patient, and says so', async () => {
+    window.localStorage.setItem('dncdss.viewMode', 'patient');
+    renderAnalysis(buildAssessment());
+    await screen.findByText(/decision support assessment/i);
+
+    // Researcher-only sections are absent...
+    expect(screen.queryByRole('tab', { name: /technical detail/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /how it was produced/i })).not.toBeInTheDocument();
+    // ...but the assessment and its evidence remain, and the omission is explained
+    // rather than left as a mystery.
+    expect(screen.getByRole('tab', { name: /assessment/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /evidence/i })).toBeInTheDocument();
+    expect(screen.getByText(/switch to researcher mode/i)).toBeInTheDocument();
+  });
+
+  it('never hides safety information behind a presentation mode', async () => {
+    window.localStorage.setItem('dncdss.viewMode', 'patient');
+    renderAnalysis(buildAssessment());
+    await screen.findByText(/decision support assessment/i);
+
+    // The care pathway and the non-diagnostic statement are not technical detail
+    // and must survive in the most restricted mode.
+    expect(await screen.findByText(/what to do next/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not diagnose any condition/i)).toBeInTheDocument();
   });
 });

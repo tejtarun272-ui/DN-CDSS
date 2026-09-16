@@ -13,6 +13,7 @@ import { vi } from 'vitest';
 
 import { MetaProvider } from '@/components/MetaProvider';
 import { I18nProvider } from '@/lib/i18n';
+import { ViewModeProvider } from '@/lib/viewMode';
 
 import type { Assessment, Meta } from '@/lib/types';
 
@@ -54,6 +55,10 @@ export function mockFetch(responses: MockResponse[]): ReturnType<typeof vi.fn> {
  * `I18nProvider` matters for a harder reason: `useI18n` throws when it is absent,
  * so omitting it does not degrade a test, it breaks it. Any component rendering
  * translated chrome needs it.
+ *
+ * `ViewModeProvider` is here for the same reason - `useViewMode` throws without it.
+ * It defaults to patient mode, which means a test that wants researcher-only
+ * sections has to opt in, mirroring what a real reader has to do.
  */
 function TestProviders({ children, route }: { children: ReactNode; route: string }) {
   const client = new QueryClient({
@@ -65,9 +70,11 @@ function TestProviders({ children, route }: { children: ReactNode; route: string
   return (
     <QueryClientProvider client={client}>
       <MetaProvider>
-        <I18nProvider>
-          <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
-        </I18nProvider>
+        <ViewModeProvider>
+          <I18nProvider>
+            <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+          </I18nProvider>
+        </ViewModeProvider>
       </MetaProvider>
     </QueryClientProvider>
   );
