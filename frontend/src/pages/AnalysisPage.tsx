@@ -18,7 +18,9 @@ import { DecisionPanel } from '@/components/DecisionPanel';
 import { EvidenceCard } from '@/components/EvidenceCard';
 import { ExplanationTimeline } from '@/components/ExplanationTimeline';
 import { EntityLegend, HighlightedText } from '@/components/HighlightedText';
+import { FootHealthFollowUp } from '@/components/FootHealthFollowUp';
 import { GridTexture } from '@/components/NeuralBackground';
+import { NextSteps } from '@/components/NextSteps';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { MeterBar, TabBar, tabId } from '@/components/ui';
 import { api, queryKeys } from '@/lib/api';
@@ -174,7 +176,16 @@ export function AnalysisPage() {
 
       {tab === 'assessment' ? (
         data.decision ? (
-          <DecisionPanel decision={data.decision} />
+          <>
+            <DecisionPanel decision={data.decision} />
+            {/*
+              Ordered after the assessment on purpose: the reader should see what
+              was found before being asked follow-up questions or shown a pathway.
+              Both derive entirely from the decision payload.
+            */}
+            <FootHealthFollowUp decision={data.decision} />
+            <NextSteps decision={data.decision} />
+          </>
         ) : (
           <EmptyState
             title="No decision was produced"
