@@ -48,6 +48,23 @@ spoken text ──┘   (browser dictation → transcript → user reviews and c
 Every stage is real. There are no canned answers: the same code path runs for the
 built-in example prompts and for text the system has never seen.
 
+`docs/DATA_FLOW.md` traces one request through every layer, including what is
+persisted and what is deliberately discarded.
+
+### After the result
+
+The analysis is not the end of the path. Each of these is driven by the same
+ruleset or by real provider data, never by a hardcoded list:
+
+| Feature | Where its content comes from |
+|---|---|
+| **Foot-health follow-up** | The screening items the free text did **not** settle — sourced from `decision.indicators` with `status: not_addressed`. Editing the ruleset changes the questions. Answers are not saved, and the UI says so |
+| **Next steps** | The ruleset's own recommendation wording, verbatim. Only the *order* is decided locally: a red flag promotes care-seeking to step 01 |
+| **Nearby care** | A live places provider (OpenStreetMap by default, no key needed). Unsupplied fields such as a rating or phone number are omitted rather than filled in. Distances are computed locally so they are comparable across providers |
+| **Patient / researcher modes** | A disclosure switch, not a data filter. Patient is the default; only the pipeline-internals tabs are researcher-only. Safety content renders in both |
+| **Concept graph** | Three real resources — concepts co-documented in one source, ruleset scoring links, and shared semantic groups. Every edge carries the evidence for it. No similarity edges, no causal direction |
+| **Command palette** (`Ctrl`/`Cmd`+`K`) | Pages matched locally; assessments, documents and concepts from the existing list endpoints. An empty query shows pages, never a fabricated "recent" list |
+
 ### Measured performance
 
 Produced by the scripts in `ml/scripts/`, on an author-constructed annotated set of
@@ -82,7 +99,7 @@ split, so `dev` and `train` are the more honest indicators.
 | Node.js | 20+ | verified on 26 |
 | Docker | any recent | only needed for PostgreSQL, or for the full stack |
 | Disk | ~2 GB | ~500 MB model weights + images |
-| RAM | 4 GB | the default encoder is 118M parameters |
+| RAM | 4 GB | the default encoder (LaBSE) is 471M parameters, 768 dimensions |
 
 No GPU is required. On Apple Silicon the `mps` backend is selected automatically;
 elsewhere it runs on CPU. First analysis after a cold start downloads the encoder
@@ -113,6 +130,26 @@ DATABASE_URL=postgresql+psycopg://dncdss:<choose-a-password>@localhost:5434/dncd
 ```
 
 `.env` is git-ignored and must never be committed.
+
+Everything else has a working default. Two blocks are worth knowing about:
+
+```bash
+# Nearby-care search. The default provider needs NO key and NO account, so the
+# feature works on a fresh clone. Coordinates are proxied by the backend, never
+# stored, and never written to a log.
+CARE_SEARCH_PROVIDER=openstreetmap      # or google_places
+CARE_SEARCH_ENABLED=true
+CARE_SEARCH_RADIUS_DEFAULT_M=10000
+CARE_SEARCH_RADIUS_MAX_M=25000
+# Only read when the provider is google_places. Never sent to the browser.
+CARE_GOOGLE_PLACES_API_KEY=
+
+# Model loading. Lazy by default: the first assessment pays the load cost.
+MODEL_LOAD_ON_STARTUP=false
+```
+
+See [`docs/MODEL_PIPELINE.md`](docs/MODEL_PIPELINE.md) for what each model setting
+does and what must be re-run after changing one.
 
 ### 2. Start PostgreSQL
 
@@ -260,6 +297,12 @@ curl -s -X POST http://127.0.0.1:8010/api/assessment \
 > Do not use `echo "$RESPONSE" > file` in zsh to save API output — `echo`
 > interprets the backslash escapes and corrupts the JSON. Use `curl -o` as above.
 
+### Getting around
+
+`Ctrl`+`K` (`Cmd`+`K` on macOS) opens a search over pages, your saved
+assessments, knowledge documents and clinical concepts. Arrow keys move, `Enter`
+opens, `Esc` closes and returns focus to where you were.
+
 ---
 
 ## Common commands
@@ -276,17 +319,17 @@ python ml/scripts/compare_encoders.py                # per-language encoder marg
 python ml/scripts/evaluate_cross_language.py         # canonical concept agreement
 python ml/scripts/evaluate_input_methods.py          # typed vs dictated consistency
 python scripts/acceptance_multilingual.py            # 7-language + voice end-to-end
-bash   scripts/audit_hardcoding.sh                   # 14 anti-hardcoding checks
+bash   scripts/audit_hardcoding.sh                   # 21 anti-hardcoding checks, 14 groups
 curl -s http://127.0.0.1:8010/api/languages          # live coverage per language
 ```
 
 
 ```bash
-# Backend tests (122 tests). -m "not slow" skips real model inference.
+# Backend tests (303 tests). -m "not slow" skips real model inference.
 cd backend && pytest -q
 cd backend && pytest -q -m "not slow"
 
-# Frontend tests (22 tests), type check, production build
+# Frontend tests (121 tests), type check, production build
 cd frontend && npm test
 cd frontend && npm run typecheck
 cd frontend && npm run build
@@ -321,12 +364,15 @@ python ml/scripts/train_ner.py
 │   ├── app/knowledge/        corpus ingestion + vector retrieval
 │   ├── app/decision/         deterministic rule evaluator
 │   ├── app/explain/          explanation trace builder
+│   ├── app/localization/     per-language presentation, built from canonical concepts
+│   ├── app/care/             places-provider abstraction; holds no database session
+│   ├── app/research/         cohort reference reader (aggregates only)
 │   ├── app/schemas/          Pydantic request/response contracts
 │   ├── app/services/         orchestration between routes and the pipeline
 │   ├── app/api/routes/       HTTP endpoints
 │   ├── alembic/              database migrations
 │   └── tests/                pytest suite
-├── frontend/                 React 19 + Vite + Tailwind v4 (8 pages)
+├── frontend/                 React 19 + Vite + Tailwind v4 (11 pages)
 ├── knowledge/                ALL clinical content, as versioned data
 │   ├── corpus/               knowledge documents + the source registry
 │   ├── terminology/          Hindi/Hinglish/English concept lexicon
@@ -357,12 +403,14 @@ Start with the learning guide if you are new to the codebase.
 | Document | Contents |
 |---|---|
 | [`docs/LEARNING_GUIDE.md`](docs/LEARNING_GUIDE.md) | 14-level roadmap: concept → why it matters → files → commands → expected output |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | components, data flow, design decisions and rejected alternatives |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | components, design decisions and rejected alternatives |
+| [`docs/DATA_FLOW.md`](docs/DATA_FLOW.md) | one request through every layer: what is stored, discarded, cached, and what leaves the machine |
 | [`docs/SETUP.md`](docs/SETUP.md) | detailed setup, troubleshooting, common failures |
 | [`docs/API.md`](docs/API.md) | every endpoint with request/response examples |
 | [`docs/DATABASE.md`](docs/DATABASE.md) | schema, relationships, migrations, why there is no `users` table |
 | [`docs/NLP_PIPELINE.md`](docs/NLP_PIPELINE.md) | each stage in detail, with the bugs found and fixed |
-| [`docs/TRANSFORMER.md`](docs/TRANSFORMER.md) | model selection experiment, anisotropy finding, lifecycle |
+| [`docs/TRANSFORMER.md`](docs/TRANSFORMER.md) | model selection experiment, anisotropy finding, measured latency |
+| [`docs/MODEL_PIPELINE.md`](docs/MODEL_PIPELINE.md) | configuration → load → cache → infer → provenance, failure modes, how to swap an encoder |
 | [`docs/HINDI_NLP.md`](docs/HINDI_NLP.md) | Devanagari, nukta, Hinglish, and why Hindi negation breaks NegEx |
 | [`docs/VOICE_INPUT.md`](docs/VOICE_INPUT.md) | dictation architecture, browser limits, and what is genuinely verified |
 | [`docs/DATASET_PROFILE.md`](docs/DATASET_PROFILE.md) | full audit of the real clinical dataset, and what it cannot support |
@@ -381,6 +429,7 @@ Start with the learning guide if you are new to the codebase.
 | [`docs/DECISION_SUPPORT.md`](docs/DECISION_SUPPORT.md) | MNSI adaptation, scoring, bands, safety wording |
 | [`docs/DATASET.md`](docs/DATASET.md) | annotation schema and guidelines, provenance, splits |
 | [`docs/EVALUATION.md`](docs/EVALUATION.md) | what is measured, how, and what the numbers do not mean |
+| [`docs/RESEARCH_EVALUATION.md`](docs/RESEARCH_EVALUATION.md) | the evaluation apparatus: every script, what it measures, and how a number reaches the screen |
 | [`docs/TESTING.md`](docs/TESTING.md) | test strategy and what each suite covers |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Docker, configuration, operational notes |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | data handling, privacy posture, the absence of authentication |

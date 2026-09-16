@@ -32,7 +32,7 @@ Why this matters for a research project:
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │ frontend/  React 19 + Vite + Tailwind v4                             │
-│  8 pages. Holds no clinical logic and no thresholds; renders what the │
+│  11 pages. Holds no clinical logic and no thresholds; renders what   │
 │  API returns. Reads app name, disclaimer and input limits from        │
 │  GET /api/meta so the backend stays the single source of truth.       │
 └───────────────────────────────┬──────────────────────────────────────┘

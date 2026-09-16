@@ -17,13 +17,13 @@ data by the evaluation scripts.
 ## Running
 
 ```bash
-# Backend — 122 tests
+# Backend — 303 tests
 cd backend && pytest -q
 cd backend && pytest -q -m "not slow"     # skip real inference, fast feedback
 cd backend && pytest -q --cov=app --cov-report=term-missing
 cd backend && pytest tests/test_negation.py -v
 
-# Frontend — 22 tests
+# Frontend — 121 tests
 cd frontend && npm test
 cd frontend && npm run test:coverage
 cd frontend && npm run typecheck

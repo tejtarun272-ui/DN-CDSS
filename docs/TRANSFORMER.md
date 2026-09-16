@@ -172,8 +172,9 @@ inputs — not to ship a validated clinical NER model.
 
 Worth answering directly, because it is a likely viva question.
 
-- A 12-layer, 118M-parameter transformer runs a forward pass on **every** request,
-  over candidate spans generated from the user's own text.
+- A multilingual transformer encoder runs a forward pass on **every** request, over
+  candidate spans generated from the user's own text. (471M parameters since the
+  LaBSE switch; the latency table above was measured on the earlier 118M encoder.)
 - The subword tokens it produced are stored per assessment and displayed in the UI,
   so the tokenisation is inspectable evidence.
 - Retrieval is dense: knowledge chunks are transformer embeddings, and search is
