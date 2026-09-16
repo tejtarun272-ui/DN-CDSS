@@ -396,6 +396,10 @@ export interface Assessment {
   telemetry: Telemetry | null;
   provenance: Provenance | null;
   localized_output: LocalizedOutput | null;
+  /** How the text reached the system. Provenance only; does not affect analysis. */
+  input_method: string;
+  /** BCP-47 tag used for dictation, when input_method is "voice". */
+  speech_language: string | null;
   disclaimer: Disclaimer;
 }
 
@@ -577,6 +581,10 @@ export interface Statistics {
   assessments_by_language: CountedItem[];
   /** Language each result was rendered in, distinct from detected. */
   assessments_by_output_language: CountedItem[];
+  /** Typed vs spoken input volumes. */
+  assessments_by_input_method: CountedItem[];
+  /** Language crossed with input method, e.g. "hindi / voice". */
+  assessments_by_language_and_method: CountedItem[];
   assessments_by_evidence_strength: CountedItem[];
   assessments_by_category: CountedItem[];
   assessments_by_recommendation: CountedItem[];

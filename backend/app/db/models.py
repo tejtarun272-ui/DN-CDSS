@@ -348,6 +348,16 @@ class Assessment(Base, TimestampMixin):
     #: Set when the caller explicitly chose the output language, so an override
     #: can be distinguished from automatic detection during analysis.
     requested_language: Mapped[str | None] = mapped_column(String(24))
+    #: "text" or "voice". Provenance only - a dictated transcript runs the
+    #: identical pipeline - but indexed because the research dashboard compares
+    #: typed and spoken input volumes and per-language behaviour.
+    input_method: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="text", server_default="text", index=True
+    )
+    #: BCP-47 tag the browser speech engine was asked to use, e.g. "te-IN".
+    #: NULL for typed input. Distinct from detected_language: this is the
+    #: recognition language requested, not the language found in the transcript.
+    speech_language: Mapped[str | None] = mapped_column(String(16))
     script_profile: Mapped[dict[str, Any] | None] = mapped_column(SAJSON)
 
     # -- execution --------------------------------------------------------

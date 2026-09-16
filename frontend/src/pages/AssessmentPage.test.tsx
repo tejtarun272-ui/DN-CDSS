@@ -69,7 +69,13 @@ describe('AssessmentPage', () => {
       expect(posted).toBeDefined();
       const [url, init] = posted as [string, RequestInit];
       expect(url).toContain('/api/assessment');
-      expect(JSON.parse(String(init.body))).toEqual({ text: 'मेरे पैरों में जलन है' });
+      // Devanagari must survive the JSON body unaltered, and provenance must be
+      // sent explicitly. `speech_language` is absent for typed input: including a
+      // dictation tag would imply a recognition step that never happened.
+      expect(JSON.parse(String(init.body))).toEqual({
+        text: 'मेरे पैरों में जलन है',
+        input_method: 'text',
+      });
     });
   });
 

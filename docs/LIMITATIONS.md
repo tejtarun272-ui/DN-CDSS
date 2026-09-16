@@ -308,3 +308,87 @@ variants.
 Everything in the sections above this update still applies: no real patient data,
 single annotator, no inter-annotator agreement, research-derived ruleset rather than
 the administered MNSI instrument, and no claim of diagnostic validity.
+
+---
+
+# Update: input-method limitations
+
+## Typing has no known limitations
+
+Audited and verified rather than assumed. There is no ASCII filtering, no
+Unicode-stripping regex and no character validation anywhere in the stack:
+`validate_input` checks only length, the textarea has no `pattern`, the API client
+uses `JSON.stringify` with UTF-8, and the columns are `Text`.
+
+Verified byte-exact for all eight input varieties, including correct character
+offsets into the original string, by `TestUnicodePreservation` and the acceptance
+script.
+
+## Voice: what is not verified
+
+**Per-language dictation support is unverified.** This is the honest headline.
+
+Confirming it requires a browser session, granted microphone permission, and a human
+speaking each sentence in each language in each browser. That was not done. The
+project therefore:
+
+- offers all six dictation languages
+- handles `language-not-supported` at runtime with a message naming the language and
+  browser
+- states "not verified" rather than filling in a table of ticks
+
+What *is* verified: API presence per browser, that the selected tag reaches the
+engine unchanged, that each error class produces distinct advice, that an unsupported
+language is reported rather than swallowed, that nothing is fabricated on any failure
+path, and that a transcript is analysed identically to typed text.
+
+## Voice: structural limitations of the Web Speech API
+
+These are properties of the API, not of this implementation:
+
+- **No capability enumeration.** No `getSupportedLanguages()`, and an unsupported
+  tag does not throw until recognition starts. Advance verification is impossible.
+- **No auto-detection.** One language per session. "Auto" uses Hindi and the UI says
+  so rather than implying detection.
+- **Code-mixed speech is transcribed in one language.** Speaking Tamil with English
+  medical terms under `ta-IN` may render the English words in Tamil script or drop
+  them. Mixed-script *typing* is fully supported; mixed-language *speech* is limited
+  by the engine.
+- **Firefox does not implement the API.** Detected and reported; typing is
+  unaffected.
+- **Chromium dictation is a network service.** It fails offline, which is why
+  `network` has its own error class.
+- **No confidence score is used.** The API exposes one per alternative, but it is
+  inconsistent across engines, so it is not stored or displayed rather than
+  presented as meaningful.
+
+## Voice: transcription errors are not silently corrected
+
+Measured, from `ml/reports/input_method_evaluation.json`: of three plausible
+orthographic perturbations, **two still ground and one does not**. A dropped
+gemination — `सुन्नपन` becoming `सुनपन` — loses `symptom.numbness`, while a nukta
+variation and a Hinglish spelling variation survive via the orthographic similarity
+channel.
+
+That failure is reported rather than fixed by fuzzy-matching, because blind
+correction of a clinical term is inventing content. The design answer is the review
+step: the transcript is editable and analysis is a separate deliberate action.
+
+Note also that these perturbations are **constructed**, not sampled from real
+recognition output. Measuring real dictation error rates per language would need
+recorded speech from native speakers, which this project does not have.
+
+## Voice: privacy posture
+
+No audio reaches this application. The browser performs recognition and returns
+text; only the text is stored, exactly as typed text would be. On Chromium the audio
+does reach Google's speech service — a property of the browser, disclosed here
+because a user of a clinical tool should know.
+
+## Future work
+
+1. **Verify per-language dictation** in Chrome, Safari and Edge with native
+   speakers, and replace "not verified" with measurements.
+2. **Measure real transcription error rates** per language from recorded speech.
+3. **Evaluate a server-side STT engine** for uniform Indic coverage — at the cost of
+   an audio upload path and the privacy trade-off that implies.

@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { api, queryKeys } from '@/lib/api';
+import { SPEECH_LANGUAGES, detectSpeechEngine, isSpeechRecognitionSupported } from '@/lib/speech';
 import { useI18n } from '@/lib/i18n';
 import type { LanguageSupport } from '@/lib/types';
 
@@ -109,6 +110,110 @@ function LanguageRow({ language }: { language: LanguageSupport }) {
   );
 }
 
+/**
+ * Typing and voice support, with the browser caveat stated plainly.
+ *
+ * The Web Speech API exposes no list of supported languages, so this cannot
+ * report verified per-language dictation support - and says so instead of
+ * implying a check happened. What it can report is the engine actually running
+ * and what that engine family is documented to cover.
+ */
+function InputMethodSupport() {
+  const supported = isSpeechRecognitionSupported();
+  const engine = detectSpeechEngine();
+
+  const engineLabel =
+    engine === 'chromium'
+      ? 'Chromium (Chrome, Edge)'
+      : engine === 'webkit'
+        ? 'WebKit (Safari)'
+        : engine === 'other'
+          ? 'Other'
+          : 'None detected';
+
+  return (
+    <section className="card">
+      <div className="card-header">
+        <h2 className="text-base font-bold text-slate-900">Input methods</h2>
+      </div>
+      <div className="card-body space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3">
+            <h3 className="text-sm font-semibold text-emerald-900">Typing</h3>
+            <p className="mt-1 text-xs text-emerald-900">
+              Works for every language above. Unicode is preserved end to end and
+              verified byte-for-byte by an automated round-trip test. The language
+              selector never restricts which characters you can type.
+            </p>
+          </div>
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <h3 className="text-sm font-semibold text-slate-900">Voice</h3>
+            <p className="mt-1 text-xs text-slate-700">
+              Uses the browser&rsquo;s built-in Web Speech API. No audio is sent to
+              this application or stored: the browser returns text, which is then
+              analysed exactly like typed input.
+            </p>
+            <p className="mt-1 text-xs font-medium text-slate-800">
+              Engine detected: {engineLabel}
+              {supported ? '' : ' \u2014 dictation unavailable'}
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">
+            Dictation languages offered
+          </h3>
+          <ul className="mt-1 flex flex-wrap gap-2">
+            {SPEECH_LANGUAGES.map((entry) => (
+              <li
+                className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-800"
+                key={entry.value}
+              >
+                {entry.endonym}{' '}
+                <code className="text-[10px] text-slate-500">{entry.tag}</code>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/*
+          The honest limitation. Not hedging for its own sake: the API genuinely
+          provides no way to enumerate supported languages, so any per-language
+          "supported" badge here would be a guess presented as a fact.
+        */}
+        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+          <p className="font-semibold">Browser speech-recognition limitations</p>
+          <ul className="mt-1 list-disc space-y-1 pl-4">
+            <li>
+              The Web Speech API does not expose which languages an engine
+              supports, and setting an unsupported language does not raise an error
+              until recognition starts. This page therefore cannot verify
+              per-language dictation support in advance, and does not claim to.
+            </li>
+            <li>
+              Chromium browsers route dictation through a network service and
+              generally cover all six languages. Safari uses Apple&rsquo;s
+              recognition with narrower Indic coverage. Firefox does not implement
+              the API at all.
+            </li>
+            <li>
+              &ldquo;Auto&rdquo; does not auto-detect: the API transcribes one
+              language per session, so Auto uses Hindi. The clinical language of
+              the resulting text is still detected automatically.
+            </li>
+            <li>
+              An unsupported language surfaces a specific message naming the
+              language and browser. Dictation is never required &mdash; typing
+              always works.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function LanguageSupportPage() {
   const { t } = useI18n();
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -130,6 +235,50 @@ export function LanguageSupportPage() {
         <h1 className="text-2xl font-bold text-slate-900">{t('languages.title')}</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-600">{t('languages.intro')}</p>
       </header>
+
+      {/*
+        The research framing, stated before the table. Hindi is the primary
+        research language of the project title and has the deepest terminology,
+        evaluation set and documentation; the others are additional input
+        languages. Presenting them as a flat list of equals would overstate the
+        latter.
+      */}
+      <section className="card">
+        <div className="card-body grid gap-4 sm:grid-cols-3">
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              Primary research language
+            </h2>
+            <p className="mt-1 text-lg font-semibold text-slate-900">हिन्दी &middot; Hindi</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Deepest terminology, the only labelled evaluation set, first-class
+              documentation.
+            </p>
+          </div>
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              Additional input languages
+            </h2>
+            <p className="mt-1 text-sm text-slate-800">
+              English &middot; తెలుగు &middot; ಕನ್ನಡ &middot; മലയാളം &middot; தமிழ்
+            </p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Same pipeline, shallower clinical terminology. See the table below.
+            </p>
+          </div>
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              Code-mixed
+            </h2>
+            <p className="mt-1 text-sm text-slate-800">Hinglish &middot; Indic + English</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Reported by composition, e.g. &ldquo;Hindi + English&rdquo;.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <InputMethodSupport />
 
       <section className="card">
         <div className="card-body overflow-x-auto">

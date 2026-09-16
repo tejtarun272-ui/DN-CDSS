@@ -155,3 +155,51 @@ encoder being unusable for four languages.
 - **Detailed clinical recommendation text** is available in English and Hindi only.
   It is passed through with its language declared rather than machine-translated
   into four more languages unreviewed.
+
+---
+
+# Update: input methods
+
+## Both methods, all languages
+
+| Language | Typing | Voice offered | Voice verified |
+|---|---|---|---|
+| Hindi (primary) | yes | yes, `hi-IN` | not verified |
+| English | yes | yes, `en-IN` | not verified |
+| Telugu | yes | yes, `te-IN` | not verified |
+| Kannada | yes | yes, `kn-IN` | not verified |
+| Malayalam | yes | yes, `ml-IN` | not verified |
+| Tamil | yes | yes, `ta-IN` | not verified |
+| Hinglish | yes | via `hi-IN` | not verified |
+| Code-mixed | yes | partial (engines transcribe one language) | not verified |
+
+**Typing is verified** for every language: byte-exact Unicode round-trip plus
+correct character offsets, asserted by `TestUnicodePreservation` and by
+`scripts/acceptance_multilingual.py`.
+
+**Voice is offered but per-language dictation is not verified.** Confirming it needs
+a browser session, microphone permission and a human speaking each sentence in each
+browser. That was not done, so it is not claimed. `docs/VOICE_INPUT.md` explains
+what *is* verified and gives the procedure.
+
+## Typing is unrestricted by the language selector
+
+Worth stating because it is a natural thing to get wrong: **no selector acts as a
+character whitelist.** Interface language English with Hindi text works. Interface
+Hindi with English text works. The audit and `TestUnicodePreservation` confirm the
+only rejection is on length, and that a short Indic input and a short Latin input
+fail with the identical error code.
+
+## Voice controls
+
+- **Input method**: Typing | Speaking. Both fill the same textarea and feed the same
+  pipeline.
+- **Dictation language**: Hindi (default, primary research language), English,
+  Telugu, Kannada, Malayalam, Tamil, Auto.
+- **Auto does not auto-detect.** The Web Speech API transcribes one language per
+  session and has no detect mode, so Auto uses Hindi. The UI says so. Clinical
+  language detection remains automatic — it runs on the transcript.
+
+Dictation language is **independent of the interface language**. It previously
+followed the interface locale, which meant a user reading English could not dictate
+Telugu.

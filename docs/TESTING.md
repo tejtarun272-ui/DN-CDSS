@@ -292,3 +292,91 @@ bash scripts/audit_hardcoding.sh
 python scripts/acceptance_multilingual.py --base-url http://localhost:8010
 python ml/scripts/evaluate_cross_language.py
 ```
+
+---
+
+# Update: voice and Unicode tests
+
+## Counts
+
+| Suite | Before | After |
+|---|---|---|
+| Backend pytest | 182 | **211** |
+| Frontend vitest | 30 | **64** |
+| Audit checks | 10 | **14** |
+
+New files: `frontend/src/lib/speech.test.ts` (20),
+`frontend/src/components/VoiceInput.test.tsx` (14), plus
+`TestInputMethodProvenance` and `TestUnicodePreservation` in
+`backend/tests/test_multilingual.py` (29).
+
+## Testing voice without a microphone
+
+Real dictation cannot be unit-tested: it needs a microphone, a network service and a
+human speaking. Rather than skip it or fake a pass, the boundary is drawn
+deliberately:
+
+**Tested with a stubbed engine** — the *contract* with the Web Speech API:
+
+- the selected language reaches `recognition.lang` as the right BCP-47 tag
+- `continuous` and `interimResults` are both enabled
+- interim text is displayed but **never** passed upward as a transcript
+- each of six error classes produces its own distinct message
+- `aborted` does **not** surface as an error, since it is what Stop produces
+- **no failure path fabricates a transcript**
+- the language selector locks while listening
+- absence of the API is reported and the control hidden
+
+**Tested against the real API** — that a transcript behaves like typed text:
+
+- identical clinical output for identical text submitted both ways
+- provenance recorded correctly, and `speech_language` stored only for voice
+- a dictation tag never overrides text-based detection
+- malformed tags rejected
+
+**Not tested, and stated as such** — per-language dictation accuracy in real
+browsers. `docs/VOICE_INPUT.md` carries the manual procedure.
+
+## The regression under guard
+
+`sets the engine language from the selected language, not the interface locale` is
+the test that pins the original bug. Dictation language previously came from the UI
+locale, so a user reading English could not dictate Telugu. The audit reinforces it
+structurally by grepping for `recognition.lang` being assigned from `locale`.
+
+## Unicode tests
+
+`TestUnicodePreservation` asserts, for all six validated sentences:
+
+- `input_text` is returned **byte-exact**, not merely equivalent
+- no `?` or U+FFFD is introduced
+- both scripts survive in code-mixed input
+- entity offsets index the **original** string, so highlighting is correct
+- validation rejects only on length: a one-character Kannada input and a
+  one-character Latin input fail with the identical error code
+
+That last one is the important one. It proves rejection is never script-dependent,
+which is what a whitelist regression would look like.
+
+## New audit checks
+
+| # | Check |
+|---|---|
+| 8a | No hardcoded recognition language (`\.lang = 'hi-IN'`) |
+| 8b | Recognition language not bound to the interface locale |
+| 8c | No literal string passed into the transcript path |
+| 8d | No example text injected on a speech failure path |
+
+Check 8b is scoped to `recognition.lang` specifically. `document.documentElement.lang`
+*should* follow the interface locale — it drives screen readers and font selection —
+so an unscoped grep produced a false positive and was narrowed.
+
+## New evaluation script
+
+```bash
+python ml/scripts/evaluate_input_methods.py --base-url http://localhost:8010
+```
+
+Reports cross-method consistency and transcription-perturbation tolerance to
+`ml/reports/input_method_evaluation.json`. Current: identical clinical output for all
+six languages, provenance correct, 2 of 3 perturbations still grounding.

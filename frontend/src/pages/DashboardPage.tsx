@@ -165,6 +165,63 @@ export function DashboardPage() {
               </ResponsiveContainer>
             </ChartCard>
 
+            {/*
+              Input method, and language crossed with it. The cross-tab is the
+              slice that answers "does spoken Telugu behave like typed Telugu?" -
+              neither marginal alone can show that. Empty until real assessments
+              exist; no placeholder figures.
+            */}
+            <ChartCard
+              title="Input method"
+              subtitle="Typed vs dictated submissions"
+              items={data.assessments_by_input_method}
+            >
+              <ResponsiveContainer width="100%" height={240}>
+                <PieChart>
+                  <Pie
+                    data={data.assessments_by_input_method.map((item) => ({
+                      name: humaniseKey(item.key),
+                      value: item.count,
+                    }))}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={50}
+                    outerRadius={85}
+                    paddingAngle={2}
+                  >
+                    {data.assessments_by_input_method.map((item, index) => (
+                      <Cell key={item.key} fill={PIE_COLOURS[index % PIE_COLOURS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard
+              title="Language by input method"
+              subtitle="Detected language crossed with how it was entered"
+              items={data.assessments_by_language_and_method}
+            >
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart
+                  data={data.assessments_by_language_and_method.map((item) => ({
+                    name: item.key,
+                    value: item.count,
+                  }))}
+                  layout="vertical"
+                  margin={{ left: 92, right: 12, top: 4, bottom: 4 }}
+                >
+                  <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+                  <XAxis allowDecimals={false} type="number" />
+                  <YAxis dataKey="name" tick={{ fontSize: 11 }} type="category" width={90} />
+                  <Tooltip />
+                  <Bar dataKey="value" fill={PIE_COLOURS[0]} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
             <ChartCard
               title="Output language"
               subtitle="Language each result was rendered in"

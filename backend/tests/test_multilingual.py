@@ -519,3 +519,223 @@ class TestMultilingualApi:
             assert localized["disclaimer"].strip(), f"{language} has no disclaimer"
             if not localized["is_reviewed_translation"] and localized["locale"] != "en":
                 assert localized["disclaimer_en"], f"{language} lacks the English fallback"
+
+
+class TestInputMethodProvenance:
+    """Typed and dictated input must converge on one pipeline.
+
+    The architectural claim is that voice is an *input method*, not a second
+    analysis path. These tests assert that directly: identical text submitted both
+    ways must produce identical clinical output, differing only in the provenance
+    fields that record how it arrived.
+    """
+
+    TEXT = "मेरे पैरों में पिछले तीन महीनों से जलन और सुन्नपन है।"
+
+    @staticmethod
+    def _clinical_view(payload: dict) -> dict[str, object]:
+        """The parts of a response that must NOT depend on input method."""
+        return {
+            "concepts": sorted(
+                {
+                    entity["concept_key"]
+                    for entity in payload["entities"]
+                    if entity.get("concept_key")
+                }
+            ),
+            "negated": sorted(
+                {
+                    entity["concept_key"]
+                    for entity in payload["entities"]
+                    if entity.get("concept_key") and entity["is_negated"]
+                }
+            ),
+            "evidence_count": len(payload["evidence"]),
+            "indicator_score": (payload.get("decision") or {}).get("indicator_score"),
+            "category_key": (payload.get("decision") or {}).get("category_key"),
+            "detected_language": payload["language"]["language"],
+        }
+
+    def test_typed_and_dictated_text_produce_identical_clinical_output(
+        self, client, api: str
+    ) -> None:
+        typed = client.post(
+            f"{api}/assessment", json={"text": self.TEXT, "input_method": "text"}
+        )
+        dictated = client.post(
+            f"{api}/assessment",
+            json={
+                "text": self.TEXT,
+                "input_method": "voice",
+                "speech_language": "hi-IN",
+            },
+        )
+        assert typed.status_code == 201
+        assert dictated.status_code == 201
+
+        # The central assertion of the voice work: same text, same clinical result.
+        assert self._clinical_view(dictated.json()) == self._clinical_view(typed.json())
+
+    def test_provenance_is_recorded_and_read_back(self, client, api: str) -> None:
+        response = client.post(
+            f"{api}/assessment",
+            json={
+                "text": self.TEXT,
+                "input_method": "voice",
+                "speech_language": "te-IN",
+            },
+        )
+        assert response.status_code == 201
+        payload = response.json()
+        assert payload["input_method"] == "voice"
+        assert payload["speech_language"] == "te-IN"
+
+        # Must survive the round trip, since the dashboard reads stored rows.
+        fetched = client.get(f"{api}/assessment/{payload['id']}")
+        assert fetched.json()["input_method"] == "voice"
+        assert fetched.json()["speech_language"] == "te-IN"
+
+    def test_typed_input_never_stores_a_speech_language(self, client, api: str) -> None:
+        # Storing a dictation tag for typed input would imply a recognition step
+        # that never happened, and would corrupt the cross-method statistics.
+        response = client.post(
+            f"{api}/assessment",
+            json={"text": self.TEXT, "input_method": "text", "speech_language": "te-IN"},
+        )
+        assert response.status_code == 201
+        assert response.json()["speech_language"] is None
+
+    def test_input_method_defaults_to_text(self, client, api: str) -> None:
+        # An older client that does not send the field must keep working.
+        response = client.post(f"{api}/assessment", json={"text": self.TEXT})
+        assert response.status_code == 201
+        assert response.json()["input_method"] == "text"
+
+    def test_unknown_input_method_is_rejected(self, client, api: str) -> None:
+        response = client.post(
+            f"{api}/assessment", json={"text": self.TEXT, "input_method": "telepathy"}
+        )
+        assert response.status_code == 422
+
+    @pytest.mark.parametrize(
+        ("tag", "accepted"),
+        [
+            ("hi-IN", True),
+            ("te-IN", True),
+            ("en", True),
+            ("cmn-Hans-CN", True),
+            ("not a tag!", False),
+            ("<script>alert(1)</script>", False),
+            ("../../etc/passwd", False),
+        ],
+    )
+    def test_speech_language_shape_is_validated(
+        self, client, api: str, tag: str, accepted: bool
+    ) -> None:
+        # Permissive about which tags are allowed, because engines accept a wide
+        # and undocumented set and rejecting a valid one would block a working
+        # language. Strict about shape, so the field cannot carry arbitrary text.
+        response = client.post(
+            f"{api}/assessment",
+            json={"text": self.TEXT, "input_method": "voice", "speech_language": tag},
+        )
+        assert response.status_code == (201 if accepted else 422), tag
+
+    def test_speech_language_is_not_the_detected_language(self, client, api: str) -> None:
+        """A wrong dictation tag must not override text-based detection.
+
+        This is the separation the requirement calls out: the recognition language
+        is what the engine was *asked* to transcribe, while detection reports what
+        the text actually is. Conflating them would let a mis-set selector
+        mislabel the assessment.
+        """
+        response = client.post(
+            f"{api}/assessment",
+            json={
+                "text": "My feet have been burning and numb for three months.",
+                "input_method": "voice",
+                # Deliberately mismatched: Telugu recognition, English text.
+                "speech_language": "te-IN",
+            },
+        )
+        assert response.status_code == 201
+        payload = response.json()
+        assert payload["speech_language"] == "te-IN"
+        # Detection runs on the transcript and wins.
+        assert payload["language"]["language"] == "english"
+
+    def test_statistics_report_input_method_and_the_cross_tab(
+        self, client, api: str
+    ) -> None:
+        client.post(
+            f"{api}/assessment",
+            json={"text": self.TEXT, "input_method": "voice", "speech_language": "hi-IN"},
+        )
+        client.post(f"{api}/assessment", json={"text": self.TEXT, "input_method": "text"})
+
+        payload = client.get(f"{api}/statistics").json()
+        methods = {item["key"] for item in payload["assessments_by_input_method"]}
+        assert {"text", "voice"} <= methods
+
+        # The cross-tab is what supports "does spoken Telugu behave like typed
+        # Telugu?"; neither marginal alone can answer it.
+        combined = {item["key"] for item in payload["assessments_by_language_and_method"]}
+        assert any(key.endswith("/ voice") for key in combined)
+        assert any(key.endswith("/ text") for key in combined)
+
+
+class TestUnicodePreservation:
+    """The typed-input path must not alter the user's characters.
+
+    Audited and found clean - there is no ASCII filtering anywhere in the stack -
+    so these tests exist to keep it that way. A regression here would be silent
+    and would corrupt clinical text.
+    """
+
+    @pytest.mark.parametrize(("language", "text"), list(SENTENCES.items()))
+    def test_input_text_is_returned_unchanged(
+        self, client, api: str, language: Language, text: str
+    ) -> None:
+        response = client.post(f"{api}/assessment", json={"text": text})
+        assert response.status_code == 201
+        payload = response.json()
+        # Byte-exact, not merely equivalent: no normalisation is applied to the
+        # stored original, so the UI can highlight exact character offsets.
+        assert payload["input_text"] == text
+        assert len(payload["input_text"]) == len(text)
+
+    @pytest.mark.parametrize(("language", "text"), list(SENTENCES.items()))
+    def test_no_replacement_or_question_characters_appear(
+        self, client, api: str, language: Language, text: str
+    ) -> None:
+        payload = client.post(f"{api}/assessment", json={"text": text}).json()
+        for marker in ("\ufffd", "?"):
+            if marker not in text:
+                assert marker not in payload["input_text"], f"{marker!r} introduced"
+
+    def test_code_mixed_scripts_both_survive(self, client, api: str) -> None:
+        text = "Mere pairon mein जलन aur numbness hai."
+        payload = client.post(f"{api}/assessment", json={"text": text}).json()
+        assert payload["input_text"] == text
+        # Both scripts must still be present after the round trip.
+        assert "जलन" in payload["input_text"]
+        assert "numbness" in payload["input_text"]
+
+    def test_offsets_index_the_original_text(self, client, api: str) -> None:
+        text = SENTENCES[Language.TAMIL]
+        payload = client.post(f"{api}/assessment", json={"text": text}).json()
+        for entity in payload["entities"]:
+            start, end = entity["char_start"], entity["char_end"]
+            # Offsets must address the ORIGINAL string, or the UI highlights the
+            # wrong substring - which is why normalisation tracks an offset map.
+            assert 0 <= start < end <= len(text)
+            assert text[start:end] == entity["mention_text"]
+
+    def test_validation_rejects_only_on_length(self, client, api: str) -> None:
+        # Short Indic input must fail for being short, never for its script.
+        short = client.post(f"{api}/assessment", json={"text": "ಉ"})
+        assert short.status_code == 422
+        # The same character count in Latin script must fail identically.
+        latin = client.post(f"{api}/assessment", json={"text": "a"})
+        assert latin.status_code == 422
+        assert short.json()["error"]["code"] == latin.json()["error"]["code"]

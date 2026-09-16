@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
+
 import datetime as dt
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field, field_validator
 
@@ -46,6 +48,28 @@ class AssessmentRequest(ApiModel):
         ),
         examples=[None, "telugu"],
     )
+    #: How the text reached the system. Provenance only: a dictated transcript
+    #: travels the identical pipeline as typed text, so this never changes the
+    #: analysis. Recorded so typed and spoken input can be compared in research.
+    input_method: Literal["text", "voice"] = Field(
+        default="text",
+        description=(
+            "Whether the text was typed or dictated. Does not affect analysis; "
+            "recorded as provenance for cross-method comparison."
+        ),
+    )
+    #: BCP-47 tag the browser speech engine was asked to use, e.g. "te-IN".
+    #: Meaningful only when input_method is "voice".
+    speech_language: str | None = Field(
+        default=None,
+        max_length=16,
+        description=(
+            "BCP-47 tag used for dictation, when input_method is 'voice'. This is "
+            "the recognition language requested, NOT the detected text language - "
+            "detection still runs on the transcript."
+        ),
+        examples=[None, "hi-IN", "te-IN"],
+    )
     #: Optional client-supplied correlation id, echoed in logs. Never used for
     #: identification and never stored as personal data.
     client_reference: str | None = Field(
@@ -53,6 +77,26 @@ class AssessmentRequest(ApiModel):
         max_length=64,
         description="Optional opaque reference for the caller's own bookkeeping.",
     )
+
+    @field_validator("speech_language")
+    @classmethod
+    def _plausible_bcp47(cls, value: str | None) -> str | None:
+        """Reject anything that is not a plausible language tag.
+
+        Deliberately permissive about *which* tags are allowed: browser engines
+        accept a wide and undocumented set, and rejecting a valid one here would
+        block a language the engine actually supports. This only guards the shape,
+        so the field cannot be used to smuggle arbitrary text into storage.
+        """
+        if value is None:
+            return None
+        candidate = value.strip()
+        if not candidate:
+            return None
+        if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", candidate):
+            msg = "speech_language must be a BCP-47 style tag, e.g. hi-IN"
+            raise ValueError(msg)
+        return candidate
 
     @field_validator("text")
     @classmethod
@@ -386,6 +430,10 @@ class AssessmentResponse(ApiModel):
     #: presentation here, so a client may ignore this entirely and localise
     #: itself from the canonical concepts.
     localized_output: LocalizedOutputOut | None = None
+    #: How this text reached the system: "text" or "voice".
+    input_method: str = "text"
+    #: BCP-47 tag used for dictation, when input_method is "voice".
+    speech_language: str | None = None
     disclaimer: DisclaimerOut
 
 
@@ -396,6 +444,7 @@ class AssessmentSummary(ApiModel):
     created_at: dt.datetime
     status: str
     detected_language: str
+    input_method: str = "text"
     input_char_count: int
     input_preview: str = Field(description="Truncated input text for display.")
     symptom_count: int

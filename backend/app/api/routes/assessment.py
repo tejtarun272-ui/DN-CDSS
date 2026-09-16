@@ -50,7 +50,12 @@ def create_assessment(
     receives here is identical to a later ``GET`` of the same id.
     """
     result = assessment_service.create_assessment(
-        session, payload.text, settings, requested_language=payload.language
+        session,
+        payload.text,
+        settings,
+        requested_language=payload.language,
+        input_method=payload.input_method,
+        speech_language=payload.speech_language,
     )
     response.headers["Location"] = f"{settings.api_prefix}/assessment/{result.id}"
     return result

@@ -110,7 +110,32 @@ expect_empty "no concept keys hardcoded in the decision engine" \
     "'(symptom|risk_factor|red_flag|body_location)\.[a-z_]+'" backend/app/decision
 
 echo
-echo "8. Locale bundles are complete and consistent"
+echo "8. Voice input: no hardcoded language, no fabricated transcript"
+echo "   Dictation language must come from user selection, never a fixed tag,"
+echo "   and no failure path may insert example text as a transcript."
+expect_empty "no hardcoded recognition language" \
+  grep -rnE --include='*.ts' --include='*.tsx' \
+    "\.lang *= *['\"](hi|en|te|kn|ml|ta)-" frontend/src
+
+# Scoped to a recognition object specifically. document.documentElement.lang is
+# the HTML lang attribute for screen readers and font selection, which SHOULD
+# follow the interface locale - only dictation must not.
+expect_empty "recognition language is not bound to the interface locale" \
+  grep -rnE --include='*.ts' --include='*.tsx' \
+    "recognition\.lang *=.*\blocale\b" frontend/src
+
+# A transcript may only ever come from a recognition result. Any assignment of a
+# literal sentence into the transcript path would be fabricated speech.
+expect_empty "no fabricated transcript fallback" \
+  grep -rnE --include='*.ts' --include='*.tsx' \
+    "(onTranscript|setTranscript|appendTranscript)\( *['\"]" frontend/src
+
+expect_empty "no example text injected on speech failure" \
+  grep -rniE --include='*.ts' --include='*.tsx' \
+    "(catch|error).*(setText|onTranscript)\( *['\"][^'\"]{12,}" frontend/src
+
+echo
+echo "9. Locale bundles are complete and consistent"
 if .venv/bin/python - <<'PY'
 import sys, pathlib, yaml
 root = pathlib.Path("knowledge/localization")
@@ -136,7 +161,7 @@ else fail "localisation bundle problems (see above)"
 fi
 
 echo
-echo "9. Attributed terminology cites a source"
+echo "10. Attributed terminology cites a source"
 if .venv/bin/python - <<'PY'
 import sys, pathlib, yaml
 bad = []
@@ -157,7 +182,7 @@ else fail "unattributed claims found (see above)"
 fi
 
 echo
-echo "10. Frontend locale files are structurally consistent"
+echo "11. Frontend locale files are structurally consistent"
 if .venv/bin/python - <<'PY'
 import sys, json, pathlib
 root = pathlib.Path("frontend/src/locales")

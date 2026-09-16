@@ -44,11 +44,7 @@
     "languageLabel": "Language",
     "languageAuto": "Detect automatically",
     "languageHelp": "Leave on automatic unless the detected language looks wrong. This changes the language of the result, not the analysis.",
-    "charCount": "{count} characters",
-    "voiceStart": "Speak instead of typing",
-    "voiceStop": "Stop recording",
-    "voiceUnsupported": "Speech input is not available in this browser. You can type instead.",
-    "voiceLanguageUnsupported": "Speech input is not available for {language} in this browser. You can type instead."
+    "charCount": "{count} characters"
   },
   "result": {
     "title": "Analysis result",
@@ -87,5 +83,29 @@
     "decisionStats": "Decision support distribution",
     "modelVersion": "Model version"
   },
-  "disclaimerHeading": "Important"
+  "disclaimerHeading": "Important",
+  "voice": {
+    "sectionLabel": "Input method",
+    "methodTyping": "Typing",
+    "methodSpeaking": "Speaking",
+    "languageLabel": "Dictation language",
+    "languageAuto": "Auto (uses Hindi)",
+    "languageHelp": "The language you will speak in. Recognition support varies by browser.",
+    "autoNotice": "Browser dictation transcribes one language at a time and cannot auto-detect, so Auto uses Hindi. The clinical language of your text is still detected automatically after transcription.",
+    "start": "Speak instead of typing",
+    "stop": "Stop recording",
+    "listening": "Listening…",
+    "reviewNotice": "Check the transcript and correct any recognition errors before analysing.",
+    "errorNotSupported": "Speech input is not available in this browser. You can type your symptoms instead.",
+    "errorPermission": "Microphone access is required for voice input. You can continue by typing your symptoms.",
+    "errorNoMicrophone": "No microphone was found. You can continue by typing your symptoms.",
+    "errorNoSpeech": "No speech was detected. Try again, or type your symptoms.",
+    "errorLanguageUnsupported": "This browser cannot transcribe the selected language.",
+    "errorNetwork": "Speech recognition needs a network connection and could not reach the service. You can type instead.",
+    "errorAborted": "Recording stopped.",
+    "errorStartFailed": "Could not start speech recognition. You can type your symptoms instead.",
+    "errorUnknown": "Speech recognition failed. You can type your symptoms instead.",
+    "engineCaveat": "{language} dictation is not available in {engine}. Try Chrome, or type the text.",
+    "engineLimited": "This browser has limited support for Indian-language dictation. Chrome generally has the widest coverage."
+  }
 }

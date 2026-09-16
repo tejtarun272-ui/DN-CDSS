@@ -39,15 +39,19 @@ CASES: list[tuple[str, str]] = [
 REQUIRED_CONCEPTS = {"symptom.burning", "symptom.numbness"}
 
 
-def post(base: str, payload: dict[str, object]) -> dict:
+def post(base: str, payload: dict[str, object]) -> dict:  # noqa: D103
     request = urllib.request.Request(
         f"{base}/api/assessment",
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=180) as response:
-        return json.loads(response.read())
+    try:
+        with urllib.request.urlopen(request, timeout=180) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        # Returned rather than raised so a caller can assert on a rejection.
+        return json.loads(exc.read())
 
 
 def get(base: str, path: str) -> dict:
@@ -182,6 +186,84 @@ def main() -> int:
         f"{'yes' if short['language']['is_uncertain'] else 'NO'} "
         f"(confidence {short['language']['confidence']:.2f})"
     )
+
+    # --- Unicode must survive byte-for-byte ------------------------------
+    print()
+    print("unicode preservation")
+    print("-" * 96)
+    for label, text in CASES:
+        payload = post(base, {"text": text})
+        echoed = payload["input_text"]
+        if echoed != text:
+            failures.append(f"{label}: input_text was altered in transit")
+        for marker in ("\ufffd", "?"):
+            if marker not in text and marker in echoed:
+                failures.append(f"{label}: {marker!r} introduced into input_text")
+        # Offsets must address the ORIGINAL string, or the UI highlights the wrong
+        # substring.
+        for entity in payload.get("entities", []):
+            start, end = entity["char_start"], entity["char_end"]
+            if text[start:end] != entity["mention_text"]:
+                failures.append(f"{label}: entity offsets do not index the original text")
+                break
+    print(f"  byte-exact round trip and correct offsets for all {len(CASES)} inputs: "
+          f"{'yes' if not any('input_text' in f or 'offsets' in f for f in failures) else 'NO'}")
+
+    # --- voice provenance -------------------------------------------------
+    print()
+    print("voice input provenance and cross-method consistency")
+    print("-" * 96)
+    voice_text = CASES[1][1]  # the Hindi sentence
+
+    def clinical(payload: dict) -> tuple:
+        decision = payload.get("decision") or {}
+        return (
+            tuple(sorted(concepts_of(payload))),
+            len(payload.get("evidence") or []),
+            decision.get("indicator_score"),
+            decision.get("category_key"),
+            payload["language"]["language"],
+        )
+
+    typed = post(base, {"text": voice_text, "input_method": "text"})
+    dictated = post(
+        base, {"text": voice_text, "input_method": "voice", "speech_language": "hi-IN"}
+    )
+    if clinical(typed) != clinical(dictated):
+        failures.append("dictated text produced a different clinical result than typed text")
+    if typed["input_method"] != "text" or typed["speech_language"] is not None:
+        failures.append("typed submission recorded incorrect provenance")
+    if dictated["input_method"] != "voice" or dictated["speech_language"] != "hi-IN":
+        failures.append("dictated submission recorded incorrect provenance")
+    print("  identical clinical output for typed vs dictated: "
+          f"{'yes' if clinical(typed) == clinical(dictated) else 'NO'}")
+    print(f"  provenance recorded: typed={typed['input_method']}/"
+          f"{typed['speech_language']}  dictated={dictated['input_method']}/"
+          f"{dictated['speech_language']}")
+
+    # A mis-set dictation language must not override text-based detection.
+    mismatched = post(
+        base,
+        {
+            "text": "My feet have been burning and numb for three months.",
+            "input_method": "voice",
+            "speech_language": "te-IN",
+        },
+    )
+    if mismatched["language"]["language"] != "english":
+        failures.append(
+            "a Telugu dictation tag overrode detection on English text "
+            f"(reported {mismatched['language']['language']!r})"
+        )
+    print("  dictation language does not override text detection: "
+          f"{'yes' if mismatched['language']['language'] == 'english' else 'NO'}")
+
+    # Malformed tags must be rejected rather than stored.
+    bad = post(base, {"text": voice_text, "input_method": "voice", "speech_language": "not a tag!"})
+    rejected = "error" in bad
+    if not rejected:
+        failures.append("a malformed speech_language tag was accepted")
+    print(f"  malformed dictation tag rejected: {'yes' if rejected else 'NO'}")
 
     print()
     print("=" * 96)

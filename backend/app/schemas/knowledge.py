@@ -150,6 +150,11 @@ class StatisticsResponse(ApiModel):
     assessments_by_language: list[CountedItem]
     #: Language each result was RENDERED in, as distinct from detected.
     assessments_by_output_language: list[CountedItem] = Field(default_factory=list)
+    #: Typed vs spoken volumes.
+    assessments_by_input_method: list[CountedItem] = Field(default_factory=list)
+    #: Language crossed with input method, e.g. "hindi / voice". The slice that
+    #: supports cross-method comparison; neither marginal alone shows it.
+    assessments_by_language_and_method: list[CountedItem] = Field(default_factory=list)
     assessments_by_evidence_strength: list[CountedItem] = Field(default_factory=list)
     assessments_by_category: list[CountedItem] = Field(default_factory=list)
     assessments_by_recommendation: list[CountedItem] = Field(default_factory=list)

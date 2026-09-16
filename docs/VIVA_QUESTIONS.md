@@ -633,3 +633,96 @@ trained at this stage, so pooling is legitimate, and test stays held out.
 60-example selection set. On all 73 labelled examples LaBSE is better on Hindi and
 Hinglish — strict F1 0.9213 vs 0.8929, false negatives 15–17 vs 21–25. The pooled
 comparison is the one to read.
+
+---
+
+# Voice and Unicode input viva questions
+
+**32. Was typed Indian-language input actually broken?**
+No. I audited the whole path — textarea, React state, JSON body, backend
+validation, database, NLP preprocessing — and found no ASCII filtering, no
+Unicode-stripping regex and no character validation. `validate_input` checks only
+length. I verified it empirically with a byte-exact round-trip in all eight input
+varieties, including that entity offsets still index the original string. Reporting
+a fix for a bug that does not exist would have been worse than reporting the finding.
+
+**33. So what was actually broken?**
+Voice. `recognition.lang` was set from the *interface locale*, so dictation language
+was a side-effect of which language the buttons were in — a user reading the English
+UI could not dictate Telugu, and there was no control to change it. Three smaller
+faults came with it: `interimResults=false` gave no feedback while speaking,
+`continuous=false` ended the session at the first pause, and only `not-allowed` was
+distinguished among six error classes.
+
+**34. How do you know voice and typing use the same pipeline?**
+`test_typed_and_dictated_text_produce_identical_clinical_output` submits identical
+text with `input_method=text` and `input_method=voice` and requires the concepts,
+negation set, evidence count, indicator score, category and detected language to
+match exactly. `ml/scripts/evaluate_input_methods.py` does the same across all six
+languages. `input_method` is provenance read only by the dashboard.
+
+**35. Why can't you tell in advance whether a browser supports Telugu dictation?**
+The Web Speech API exposes no capability list — there is no
+`getSupportedLanguages()` — and assigning an unsupported tag to `recognition.lang`
+does not throw. The only reliable signal is the `language-not-supported` error raised
+after `start()`. So the UI offers all six, handles that error by name, and the
+Language Support page says support is unverified rather than showing invented ticks.
+
+**36. Your docs say voice is "not verified". Isn't that a weak result?**
+It is an accurate one. Verifying per-language dictation needs a browser session,
+microphone permission and a human speaking each sentence in each browser. I could
+not do that from a shell, so I did not claim it. What I did verify is listed
+explicitly: API presence per browser, that the selected tag reaches the engine, that
+each error class gives distinct advice, that unsupported languages are reported, that
+nothing is fabricated, and that transcripts are analysed identically to typed text.
+
+**37. What does "Auto" do for voice?**
+It uses Hindi, and the UI says so. The API transcribes one language per session and
+has no detection mode, so an "Auto" that claimed to detect would be lying. The
+clinical language detection is genuinely automatic — it runs on the transcript
+server-side — so speaking English under Auto still yields a correctly detected
+English assessment if the engine transcribes it.
+
+**38. Why is `speech_language` separate from `detected_language`?**
+They answer different questions. `speech_language` is what the engine was *asked* to
+transcribe; `detected_language` is what was *found in the text*. Conflating them
+would let a mis-set selector mislabel an assessment.
+`test_speech_language_is_not_the_detected_language` sets a Telugu dictation tag on
+English text and asserts detection still reports English.
+
+**39. What happens if speech recognition fails?**
+An error specific to the cause, and nothing else. Six classes map to six messages,
+because "speak louder" and "your browser cannot do this" are different advice.
+Critically there is **no example-text fallback on any path** — asserted by a test and
+by an audit check that greps for literal strings entering the transcript path. A
+plausible-looking invented symptom description would be worse than an honest failure.
+
+**40. Why doesn't voice submit automatically?**
+Because dictation mishears, and silently analysing a misheard symptom is the failure
+mode to avoid. The transcript lands in the same editable textarea as typed text with
+a prompt to check it, and analysis is a separate deliberate click.
+
+**41. Do you correct transcription errors?**
+No, not blindly — rewriting a clinical term is inventing content. The orthographic
+similarity channel already tolerates some variation: measured on three plausible
+perturbations, two still ground and one does not. A dropped gemination
+(`सुन्नपन` → `सुनपन`) loses `symptom.numbness`. I report that rather than adding
+fuzzy matching to hide it, because the review step is the correct answer.
+
+**42. Is patient audio stored?**
+No audio reaches this application at all. The browser performs recognition and
+returns text; only the text is stored, exactly as typed text would be. On Chromium
+the audio does reach Google's speech service — a property of the browser, disclosed
+in the docs because a user of a clinical tool should know.
+
+**43. Why the Web Speech API rather than a cloud STT service?**
+No audio upload from this application, no API key, no per-request cost, no extra
+dependency. The trade-off is uneven browser coverage and no capability enumeration,
+which is recorded as a limitation with a server-side engine listed as future work
+rather than pretended away.
+
+**44. How would you prove the language selector is not a character whitelist?**
+`TestUnicodePreservation::test_validation_rejects_only_on_length` submits a
+one-character Kannada string and a one-character Latin string and asserts they fail
+with the *identical* error code. Rejection is length-based and never
+script-dependent, which is exactly what a whitelist regression would break.

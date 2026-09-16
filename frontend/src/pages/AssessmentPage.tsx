@@ -14,7 +14,7 @@
  *   the numbers being duplicated in the frontend.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -24,44 +24,8 @@ import { api, queryKeys } from '@/lib/api';
 import { hasIndicScript } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { AnalysisLanguageSelector } from '@/components/LanguageSelector';
-
-/** Minimal shape of the vendor-prefixed browser speech API. */
-interface SpeechRecognitionLike {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  start: () => void;
-  stop: () => void;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-}
-
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
-
-function getSpeechRecognition(): SpeechRecognitionConstructor | null {
-  if (typeof window === 'undefined') return null;
-  const candidate =
-    (window as unknown as { SpeechRecognition?: SpeechRecognitionConstructor }).SpeechRecognition ??
-    (window as unknown as { webkitSpeechRecognition?: SpeechRecognitionConstructor })
-      .webkitSpeechRecognition;
-  return candidate ?? null;
-}
-
-/**
- * BCP-47 tags for browser dictation, per interface locale. Support is engine- and
- * platform-dependent: Chrome covers all of these on most platforms, Safari and
- * Firefox cover fewer. When the engine rejects a language the handler reports it
- * and the user types instead.
- */
-const SPEECH_LOCALES: Record<string, string> = {
-  en: 'en-IN',
-  hi: 'hi-IN',
-  te: 'te-IN',
-  kn: 'kn-IN',
-  ml: 'ml-IN',
-  ta: 'ta-IN',
-};
+import { VoiceInput } from '@/components/VoiceInput';
+import { speechTagFor } from '@/lib/speech';
 
 const PIPELINE_STAGES = [
   'Normalising text and identifying language',
@@ -77,17 +41,23 @@ export function AssessmentPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [text, setText] = useState('');
   // null = detect automatically, which is the default. The user is never
   // forced to classify their own language.
   const [analysisLanguage, setAnalysisLanguage] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
+  // Which control the user is using. Both feed the SAME pipeline; this only
+  // decides which input affordance is shown and is recorded as provenance.
+  const [inputMethod, setInputMethod] = useState<'text' | 'voice'>('text');
+  // Dictation language, independent of the interface locale. Defaults to Hindi,
+  // the primary research language. Previously this was bound to the UI locale,
+  // which meant a user reading English could not dictate Telugu.
+  const [speechLanguage, setSpeechLanguage] = useState<string>('hindi');
+  const [isListening, setIsListening] = useState(false);
+  // True once a transcript has arrived, so the review prompt can be shown.
+  const [hasTranscript, setHasTranscript] = useState(false);
   const [stageIndex, setStageIndex] = useState(0);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
-  const speechSupported = useMemo(() => getSpeechRecognition() !== null, []);
   const minChars = meta?.input_min_chars ?? 3;
   const maxChars = meta?.input_max_chars ?? 2000;
 
@@ -97,7 +67,15 @@ export function AssessmentPage() {
   const canSubmit = trimmed.length >= minChars && !tooLong;
 
   const mutation = useMutation({
-    mutationFn: (value: string) => api.createAssessment(value, analysisLanguage),
+    mutationFn: (value: string) =>
+      api.createAssessment(value, {
+        language: analysisLanguage,
+        inputMethod,
+        // Recorded only for voice, and only as the BCP-47 tag actually used, so
+        // cross-method research comparison has the provenance it needs.
+        speechLanguage:
+          inputMethod === 'voice' ? speechTagFor(speechLanguage) : null,
+      }),
     onSuccess: (assessment) => {
       // Seed the cache so the analysis page renders instantly without refetching.
       queryClient.setQueryData(queryKeys.assessment(assessment.id), assessment);
@@ -120,61 +98,18 @@ export function AssessmentPage() {
     return () => clearInterval(timer);
   }, [mutation.isPending]);
 
-  useEffect(() => {
-    return () => {
-      recognitionRef.current?.stop();
-    };
-  }, []);
-
-  function toggleVoice() {
-    setVoiceError(null);
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
-      return;
-    }
-    const Recognition = getSpeechRecognition();
-    if (!Recognition) {
-      setVoiceError('Speech recognition is not available in this browser.');
-      return;
-    }
-    const recognition = new Recognition();
-    // Dictation language follows the interface locale rather than being pinned to
-    // Hindi. Browser support varies by engine and platform, so an unsupported
-    // language surfaces as a message and the user types instead - voice is never
-    // required for an assessment.
-    // then travels the identical pipeline as typed input.
-    recognition.lang = SPEECH_LOCALES[locale] ?? 'en-IN';
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onresult = (event) => {
-      const transcript = Array.from({ length: event.results.length }, (_, index) => {
-        const result = event.results[index];
-        return result?.[0]?.transcript ?? '';
-      })
-        .join(' ')
-        .trim();
-      if (transcript) {
-        setText((current) => (current ? `${current} ${transcript}` : transcript));
-      }
-    };
-    recognition.onerror = (event) => {
-      setVoiceError(
-        event.error === 'not-allowed'
-          ? 'Microphone permission was denied. You can type instead.'
-          : 'Speech recognition failed. You can type instead.',
-      );
-      setListening(false);
-    };
-    recognition.onend = () => setListening(false);
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-      setListening(true);
-    } catch {
-      setVoiceError('Could not start speech recognition. You can type instead.');
-      setListening(false);
-    }
+  /**
+   * Append a settled transcript chunk to the symptom text.
+   *
+   * Appends rather than replaces, so a user can dictate in several passes, and
+   * so anything already typed is never destroyed. The text lands in the same
+   * textarea as typed input and is **not** submitted: dictation errors are
+   * expected, and the user must be able to read and correct the transcript
+   * before analysis.
+   */
+  function appendTranscript(chunk: string) {
+    setHasTranscript(true);
+    setText((current) => (current ? `${current} ${chunk}` : chunk));
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -197,23 +132,57 @@ export function AssessmentPage() {
 
       <form onSubmit={handleSubmit} className="card">
         <div className="card-body space-y-4">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="symptom-text" className="label">
-                Symptom description
-              </label>
-              {speechSupported ? (
+          {/*
+            Input method. Typing and speaking are two ways to fill the SAME
+            textarea and feed the SAME pipeline - there is no separate voice
+            analysis path. The choice is recorded as provenance so typed and
+            spoken input can be compared in the research dashboard.
+          */}
+          <fieldset>
+            <legend className="label text-xs">{t('voice.sectionLabel')}</legend>
+            <div className="mt-1 inline-flex rounded-md border border-slate-300 bg-white p-0.5">
+              {(['text', 'voice'] as const).map((method) => (
                 <button
+                  aria-pressed={inputMethod === method}
+                  className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                    inputMethod === method
+                      ? 'bg-brand-700 text-white'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                  disabled={mutation.isPending || isListening}
+                  key={method}
+                  onClick={() => setInputMethod(method)}
                   type="button"
-                  onClick={toggleVoice}
-                  aria-pressed={listening}
-                  className={listening ? 'btn bg-alert-500 text-white' : 'btn-secondary'}
                 >
-                  <span aria-hidden="true">{listening ? '\u25A0' : '\u25CF'}</span>
-                  {listening ? t('assessment.voiceStop') : t('assessment.voiceStart')}
+                  {method === 'text' ? t('voice.methodTyping') : t('voice.methodSpeaking')}
                 </button>
-              ) : null}
+              ))}
             </div>
+          </fieldset>
+
+          {inputMethod === 'voice' ? (
+            <VoiceInput
+              disabled={mutation.isPending}
+              language={speechLanguage}
+              onLanguageChange={setSpeechLanguage}
+              onListeningChange={setIsListening}
+              onTranscript={appendTranscript}
+            />
+          ) : null}
+
+          <div>
+            <label htmlFor="symptom-text" className="label">
+              Symptom description
+            </label>
+
+            {/*
+              One textarea for both input methods. A dictated transcript lands
+              here for review and correction before analysis, which is why voice
+              never submits on its own.
+            */}
+            {inputMethod === 'voice' && hasTranscript ? (
+              <p className="mt-1 text-xs text-brand-800">{t('voice.reviewNotice')}</p>
+            ) : null}
 
             <textarea
               id="symptom-text"
@@ -252,11 +221,6 @@ export function AssessmentPage() {
                 Please shorten the description to {maxChars} characters or fewer.
               </p>
             ) : null}
-            {voiceError ? (
-              <p role="alert" className="mt-1 text-xs text-amber-800">
-                {voiceError}
-              </p>
-            ) : null}
           </div>
 
           {/*
@@ -285,7 +249,7 @@ export function AssessmentPage() {
               type="button"
               onClick={() => {
                 setText('');
-                setVoiceError(null);
+                setHasTranscript(false);
                 mutation.reset();
               }}
               disabled={mutation.isPending || text.length === 0}

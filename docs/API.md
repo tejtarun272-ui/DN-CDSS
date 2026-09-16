@@ -546,3 +546,82 @@ read results in.
 ## `GET /api/assessment` — filter unchanged
 
 `?language=` still filters on **detected** language.
+
+---
+
+# Update: input-method provenance
+
+## `POST /api/assessment` — two more optional fields
+
+```json
+{
+  "text": "मेरे पैरों में जलन और सुन्नपन है।",
+  "language": "hindi",
+  "input_method": "voice",
+  "speech_language": "hi-IN"
+}
+```
+
+| Field | Values | Default | Meaning |
+|---|---|---|---|
+| `input_method` | `text` \| `voice` | `text` | How the text reached the system |
+| `speech_language` | BCP-47 tag | `null` | Dictation language the engine was asked to use |
+
+Both are **provenance only**. A dictated transcript is analysed by exactly the same
+pipeline as typed text — there is no voice-specific path — so neither field can
+change the extracted concepts, retrieved evidence or decision. Verified by
+`test_typed_and_dictated_text_produce_identical_clinical_output` and by
+`ml/scripts/evaluate_input_methods.py`.
+
+### `speech_language` is not the detected language
+
+An easy and consequential confusion. `speech_language` is what the *recognition
+engine was asked to transcribe*; `language.language` is what was actually *found in
+the text*. They can legitimately differ, and detection wins:
+
+```json
+// request
+{ "text": "My feet are burning.", "input_method": "voice", "speech_language": "te-IN" }
+
+// response
+{ "speech_language": "te-IN", "language": { "language": "english", ... } }
+```
+
+Asserted by `test_speech_language_is_not_the_detected_language`. A mis-set selector
+must never mislabel an assessment.
+
+### Validation
+
+`speech_language` is shape-checked against a BCP-47 pattern. Deliberately permissive
+about *which* tags are allowed — engines accept a wide, undocumented set and
+rejecting a valid one would block a working language — but strict enough that the
+field cannot carry arbitrary text:
+
+| Value | Result |
+|---|---|
+| `hi-IN`, `te-IN`, `en`, `cmn-Hans-CN` | 201 |
+| `not a tag!`, `<script>alert(1)</script>`, `../../etc/passwd` | 422 |
+
+`speech_language` is stored **only** when `input_method` is `voice`. Sending it with
+typed input stores `null`, because recording a dictation tag for text that was never
+dictated would imply a recognition step that did not happen.
+
+## Response — two more fields
+
+```json
+{ "input_method": "voice", "speech_language": "hi-IN" }
+```
+
+Also on `AssessmentSummary`, so the history list can show how each entry was
+entered.
+
+## `GET /api/statistics` — two more breakdowns
+
+| Field | Contents |
+|---|---|
+| `assessments_by_input_method` | typed vs dictated volumes |
+| `assessments_by_language_and_method` | e.g. `"hindi / voice"` — the cross-tab |
+
+The cross-tab is the slice that answers "does spoken Telugu behave like typed
+Telugu?"; neither marginal alone can show it. Both are empty until real assessments
+exist — no placeholder figures.

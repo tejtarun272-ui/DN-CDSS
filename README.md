@@ -31,7 +31,9 @@ language. Language re-enters only at the final presentation step.
 ## What it actually does
 
 ```
-free text in any supported language
+typed text  ──┐
+              ├─→ free text in any supported language
+spoken text ──┘   (browser dictation → transcript → user reviews and corrects)
    → language identification        (Unicode script ratio + function-word lexicon)
    → normalisation                  (offset-preserving; nukta, digits, ZWJ, repetition)
    → transformer inference          (multilingual sentence encoder, live per request)
@@ -233,6 +235,18 @@ curl -s -X POST http://127.0.0.1:8010/api/assessment \
 | `என் கால்களில் எரிச்சல் உள்ளது ஆனால் உணர்வின்மை இல்லை` | Tamil | clause-final negation: burning kept, numbness excluded |
 | `jalan` | ambiguous | low confidence (0.25), flagged uncertain, manual language offered |
 
+### Typing and speaking
+
+Both input methods fill the same textarea and feed the same pipeline. Choose
+**Speaking** on the assessment page, pick a dictation language (Hindi is the
+default), and the transcript appears in the textarea for you to review and correct
+before analysing. Nothing is submitted automatically, and no audio reaches this
+application — the browser returns text.
+
+Per-language dictation support is **not verified** by this project; see
+[`docs/VOICE_INPUT.md`](docs/VOICE_INPUT.md) for what is verified and why the
+distinction matters.
+
 Add `"language": "telugu"` to any request to force the **output** language. The
 extracted concepts, evidence and decision are unchanged — only the presentation
 differs:
@@ -255,8 +269,9 @@ Multilingual checks:
 ```bash
 python ml/scripts/compare_encoders.py                # per-language encoder margins
 python ml/scripts/evaluate_cross_language.py         # canonical concept agreement
-python scripts/acceptance_multilingual.py            # 7-language end-to-end
-bash   scripts/audit_hardcoding.sh                   # 10 anti-hardcoding checks
+python ml/scripts/evaluate_input_methods.py          # typed vs dictated consistency
+python scripts/acceptance_multilingual.py            # 7-language + voice end-to-end
+bash   scripts/audit_hardcoding.sh                   # 14 anti-hardcoding checks
 curl -s http://127.0.0.1:8010/api/languages          # live coverage per language
 ```
 
@@ -344,6 +359,7 @@ Start with the learning guide if you are new to the codebase.
 | [`docs/NLP_PIPELINE.md`](docs/NLP_PIPELINE.md) | each stage in detail, with the bugs found and fixed |
 | [`docs/TRANSFORMER.md`](docs/TRANSFORMER.md) | model selection experiment, anisotropy finding, lifecycle |
 | [`docs/HINDI_NLP.md`](docs/HINDI_NLP.md) | Devanagari, nukta, Hinglish, and why Hindi negation breaks NegEx |
+| [`docs/VOICE_INPUT.md`](docs/VOICE_INPUT.md) | dictation architecture, browser limits, and what is genuinely verified |
 | [`docs/MULTILINGUAL_ARCHITECTURE.md`](docs/MULTILINGUAL_ARCHITECTURE.md) | the one shared pipeline, and where the language boundary sits |
 | [`docs/LANGUAGE_SUPPORT.md`](docs/LANGUAGE_SUPPORT.md) | what is supported per language, at what depth, and what is not |
 | [`docs/REGIONAL_LANGUAGE_NLP.md`](docs/REGIONAL_LANGUAGE_NLP.md) | Dravidian scripts, agglutination, per-language virama rules |

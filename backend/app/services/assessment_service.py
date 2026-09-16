@@ -148,12 +148,19 @@ def persist_assessment(
     result: PipelineResult,
     settings: Settings | None = None,
     requested_language: str | None = None,
+    input_method: str = "text",
+    speech_language: str | None = None,
 ) -> Assessment:
     """Write a completed pipeline run and all its child rows.
 
     ``requested_language`` records an explicit output-language choice by the
     caller. It affects presentation only; the clinical rows written here are the
     language-independent canonical concepts either way.
+
+    ``input_method`` and ``speech_language`` are provenance. A dictated transcript
+    reaches this function having travelled the identical pipeline as typed text, so
+    these fields describe *how the text arrived* and never influence what was
+    extracted from it.
     """
     settings = settings or get_settings()
     output_language = resolve_target_language(result.language, requested_language)
@@ -178,6 +185,10 @@ def persist_assessment(
         language_confidence=result.language.confidence,
         output_language=str(output_language),
         requested_language=(str(requested_language) if requested_language else None),
+        input_method=input_method,
+        # Only meaningful for dictation; storing a tag for typed input would imply
+        # a recognition step that never happened.
+        speech_language=(speech_language if input_method == "voice" else None),
         script_profile={
             **result.language.script_profile.to_dict(),
             "hinglish_marker_count": result.language.hinglish_marker_count,
@@ -711,6 +722,8 @@ def to_response(assessment: Assessment, settings: Settings | None = None) -> Ass
             model_version_id=assessment.model_version_id,
         ),
         localized_output=_localized_output_for(assessment, entities, decision_out, settings),
+        input_method=assessment.input_method,
+        speech_language=assessment.speech_language,
         disclaimer=_disclaimer_from(assessment, settings),
     )
 
@@ -723,6 +736,8 @@ def create_assessment(
     text: str,
     settings: Settings | None = None,
     requested_language: str | None = None,
+    input_method: str = "text",
+    speech_language: str | None = None,
 ) -> AssessmentResponse:
     """Analyse, persist, and return the stored representation.
 
@@ -734,7 +749,12 @@ def create_assessment(
     settings = settings or get_settings()
     result = run_pipeline(session, text, settings)
     assessment = persist_assessment(
-        session, result, settings, requested_language=requested_language
+        session,
+        result,
+        settings,
+        requested_language=requested_language,
+        input_method=input_method,
+        speech_language=speech_language,
     )
     session.commit()
     return to_response(_load(session, assessment.id), settings)
@@ -796,6 +816,7 @@ def list_assessments(
                 created_at=row.created_at,
                 status=row.status,
                 detected_language=row.detected_language,
+                input_method=row.input_method,
                 input_char_count=row.input_char_count,
                 input_preview=preview,
                 symptom_count=len(row.symptoms),

@@ -148,6 +148,26 @@ def build_statistics(session: Session, settings: Settings | None = None) -> Stat
         ).all()
     )
 
+    by_input_method = _counted(
+        session.execute(
+            select(Assessment.input_method, func.count())
+            .group_by(Assessment.input_method)
+            .order_by(func.count().desc())
+        ).all()
+    )
+
+    # Language crossed with input method. This is the slice that answers the
+    # research question "does spoken Telugu behave like typed Telugu?", which
+    # neither marginal alone can show.
+    by_language_and_method = [
+        (f"{language} / {method}", int(count))
+        for language, method, count in session.execute(
+            select(Assessment.detected_language, Assessment.input_method, func.count())
+            .group_by(Assessment.detected_language, Assessment.input_method)
+            .order_by(func.count().desc())
+        ).all()
+    ]
+
     by_language = _counted(
         session.execute(
             select(Assessment.detected_language, func.count())
@@ -272,6 +292,8 @@ def build_statistics(session: Session, settings: Settings | None = None) -> Stat
         last_assessment_at=last_at,
         assessments_by_language=by_language,
         assessments_by_output_language=by_output_language,
+        assessments_by_input_method=by_input_method,
+        assessments_by_language_and_method=_counted(by_language_and_method),
         assessments_by_evidence_strength=by_strength,
         assessments_by_category=by_category,
         assessments_by_recommendation=by_recommendation,

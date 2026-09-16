@@ -175,14 +175,32 @@ export const api = {
    * `language` overrides the OUTPUT language only. Detection still runs and is
    * still reported, and the extracted concepts, evidence and decision are
    * identical either way. Pass `null` for automatic detection.
+   *
+   * `inputMethod` and `speechLanguage` are provenance: they record how the text
+   * reached the system so typed and spoken input can be compared. Neither
+   * affects the analysis - a transcript travels exactly the same pipeline as
+   * typed text.
    */
-  createAssessment: (text: string, language?: string | null, signal?: AbortSignal) =>
+  createAssessment: (
+    text: string,
+    options: {
+      language?: string | null;
+      inputMethod?: 'text' | 'voice';
+      speechLanguage?: string | null;
+      signal?: AbortSignal;
+    } = {},
+  ) =>
     request<Assessment>('/assessment', {
       method: 'POST',
-      body: language ? { text, language } : { text },
+      body: {
+        text,
+        ...(options.language ? { language: options.language } : {}),
+        ...(options.inputMethod ? { input_method: options.inputMethod } : {}),
+        ...(options.speechLanguage ? { speech_language: options.speechLanguage } : {}),
+      },
       // Generous: the first request of a cold process pays for model loading.
       timeoutMs: config.requestTimeoutMs,
-      signal,
+      signal: options.signal,
     }),
 
   getAssessment: (id: string) => request<Assessment>(`/assessment/${encodeURIComponent(id)}`),

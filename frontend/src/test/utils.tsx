@@ -332,6 +332,9 @@ export function buildAssessment(overrides: Partial<Assessment> = {}): Assessment
       disclaimer_en: 'Research prototype. Does not provide a diagnosis.',
       notes: [],
     },
+    // Provenance defaults matching a typed submission.
+    input_method: 'text',
+    speech_language: null,
     disclaimer: {
       en: 'Research prototype. Does not provide a diagnosis.',
       hi: 'यह शोध प्रोटोटाइप है।',
