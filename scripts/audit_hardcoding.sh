@@ -135,7 +135,44 @@ expect_empty "no example text injected on speech failure" \
     "(catch|error).*(setText|onTranscript)\( *['\"][^'\"]{12,}" frontend/src
 
 echo
-echo "9. Locale bundles are complete and consistent"
+echo "9. Clinical dataset: no patient data committed, no fabricated statistics"
+echo "   Subject-level records must never be committed or served, and cohort"
+echo "   figures must be computed rather than written into code or markup."
+
+# Patient-level files must not be tracked by git at any path.
+if git ls-files | grep -iE '\.(xlsx|xls)$|^data/(raw|processed)/' | grep -v '^docs/' > /dev/null 2>&1; then
+  fail "patient-level data files are tracked by git"
+  git ls-files | grep -iE '\.(xlsx|xls)$|^data/(raw|processed)/' | sed 's/^/          /' | head -8
+else
+  pass "no spreadsheet or data/raw|processed file is tracked by git"
+fi
+
+# The application must read the aggregate report, never the analysis table.
+expect_empty "backend never reads the subject-level analysis table" \
+  grep -rnE --include='*.py' \
+    "(data/processed|cohort\.csv|read_csv|read_excel)" backend/app
+
+# Subject-level identifiers must not be READ as data in served code paths.
+#
+# research/cohort.py is excluded because its only mention is the privacy guard
+# itself - the code that refuses to load a reference file containing subject-level
+# fields. Flagging the guard would be exactly backwards.
+expect_empty "no subject_id handling in the backend" \
+  grep -rn --include='*.py' "subject_id" backend/app \
+    --exclude=cohort.py
+
+# Cohort figures must come from the API, not be typed into the frontend.
+expect_empty "no hardcoded cohort sample size in the frontend" \
+  grep -rnE --include='*.tsx' --include='*.ts' \
+    "(n *= *82|82 subjects|subjects: *82|cohortSize *= *[0-9])" frontend/src
+
+# Metrics must be read from reports, not asserted in markup.
+expect_empty "no hardcoded model metric in the frontend" \
+  grep -rnE --include='*.tsx' \
+    "(roc_auc|auc)[\"'\` ]*[:=][\"'\` ]*0\.[0-9]" frontend/src
+
+echo
+echo "10. Locale bundles are complete and consistent"
 if .venv/bin/python - <<'PY'
 import sys, pathlib, yaml
 root = pathlib.Path("knowledge/localization")
@@ -161,7 +198,7 @@ else fail "localisation bundle problems (see above)"
 fi
 
 echo
-echo "10. Attributed terminology cites a source"
+echo "11. Attributed terminology cites a source"
 if .venv/bin/python - <<'PY'
 import sys, pathlib, yaml
 bad = []
@@ -182,7 +219,7 @@ else fail "unattributed claims found (see above)"
 fi
 
 echo
-echo "11. Frontend locale files are structurally consistent"
+echo "12. Frontend locale files are structurally consistent"
 if .venv/bin/python - <<'PY'
 import sys, json, pathlib
 root = pathlib.Path("frontend/src/locales")

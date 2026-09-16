@@ -57,7 +57,9 @@ from app.nlp.normalizer import (
     build_script_profile,
 )
 from app.nlp.terminology import get_terminology_index
+from app.research.cohort import get_cohort_reference
 from app.schemas.assessment import (
+    CohortContextOut,
     LanguageComponentOut,
     LocalizedOutputOut,
     AssessmentResponse,
@@ -722,6 +724,7 @@ def to_response(assessment: Assessment, settings: Settings | None = None) -> Ass
             model_version_id=assessment.model_version_id,
         ),
         localized_output=_localized_output_for(assessment, entities, decision_out, settings),
+        cohort_context=_cohort_context_for(symptoms),
         input_method=assessment.input_method,
         speech_language=assessment.speech_language,
         disclaimer=_disclaimer_from(assessment, settings),
@@ -935,4 +938,44 @@ def _identification_from(assessment: Assessment) -> LanguageIdentification:
         components=components,
         primary_language=primary,
         is_uncertain=bool(profile.get("is_uncertain", False)),
+    )
+
+
+def _cohort_context_for(symptoms: list[SymptomOut]) -> CohortContextOut:
+    """Place this assessment's symptom burden against the real reference cohort.
+
+    Uses the count of distinct POSITIVE symptom concepts. Negated symptoms are
+    excluded: a denied symptom is not symptom burden, and counting it would invert
+    the clinical meaning.
+
+    Returns ``available=False`` with a reason when the dataset has not been
+    prepared. It never invents a percentile - a fabricated cohort comparison would
+    be worse than none, because it looks like evidence.
+    """
+    reference = get_cohort_reference()
+    if not reference.available:
+        return CohortContextOut(available=False, reason=reference.reason)
+
+    symptom_count = sum(1 for symptom in symptoms if not symptom.is_negated)
+    placement = reference.symptom_percentile(symptom_count)
+    if placement is None:
+        return CohortContextOut(
+            available=False,
+            reason="Reference cohort has no symptom-score distribution.",
+        )
+
+    return CohortContextOut(
+        available=True,
+        cohort_size=placement.cohort_size,
+        symptom_count=symptom_count,
+        percentile=round(placement.percentile, 1),
+        subjects_at_or_below=placement.subjects_at_or_below,
+        interpretation_is_limited=placement.interpretation_is_limited,
+        percentile_note=placement.note,
+        symptom_pathology_caveat=reference.symptom_caveat(),
+        provenance_caveat=(
+            "The origin and population of the reference cohort are not documented in "
+            "the supplied material, and it is age-matched at 57-63 years. No claim is "
+            "made that it represents any particular population, including this user's."
+        ),
     )

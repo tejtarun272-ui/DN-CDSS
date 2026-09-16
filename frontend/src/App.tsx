@@ -20,6 +20,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { EvidencePage } from '@/pages/EvidencePage';
 import { HistoryPage } from '@/pages/HistoryPage';
 import { HomePage } from '@/pages/HomePage';
+import { CohortPage } from '@/pages/CohortPage';
 import { LanguageSupportPage } from '@/pages/LanguageSupportPage';
 import { ModelInfoPage } from '@/pages/ModelInfoPage';
 
@@ -60,6 +61,7 @@ export function App() {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="model" element={<ModelInfoPage />} />
             <Route path="languages" element={<LanguageSupportPage />} />
+            <Route path="cohort" element={<CohortPage />} />
             <Route path="about" element={<AboutPage />} />
             {/* Legacy/alias paths kept so bookmarks do not break. */}
             <Route path="analysis" element={<Navigate to="/assessment" replace />} />

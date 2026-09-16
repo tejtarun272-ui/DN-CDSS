@@ -363,3 +363,98 @@ is exactly the constraint this project operates under.
 4. **Professional review of the interface translations**, including Hindi.
 5. **Supervised token classification** fine-tuned on the multilingual corpus from (1),
    comparing against the current zero-shot grounding.
+
+---
+
+# Update: real clinical dataset
+
+## Additional research questions
+
+**RQ-D1.** Do peripheral nerve measures discriminate dysglycaemic subjects from
+age-matched normoglycaemic controls?
+
+*Answerable, and answered.* Logistic regression on 11 baseline measures, ROC-AUC
+0.726 ± 0.118 against a 0.500 majority baseline, repeated stratified 5×10 CV, seed
+20260916. Nerve fibre density carries most of the signal (permutation importance
++0.061). Better than chance, far from clinically useful at n=81.
+
+**RQ-D2.** How closely does self-reported symptom burden track objective nerve
+damage?
+
+*Answerable, and the answer is consequential.* Spearman ρ between −0.178 and +0.015
+against four objective measures, **none significant** (p 0.13–0.90), with 46 of 80
+subjects reporting no symptoms. This places an empirical ceiling on symptom-based
+screening — including this project's own approach.
+
+**RQ-D3 — not answerable.** Can a neuropathy classifier be trained on this dataset?
+No. There is no recorded neuropathy diagnosis, and the NDS instrument version is
+undocumented so no defensible cutoff exists. Recorded here as a negative result about
+data availability rather than quietly worked around.
+
+## Method
+
+Audit-first. The dataset was profiled completely before any integration code was
+written, which is what surfaced the three facts that shaped everything after:
+
+1. the filename (`non diabetic dataset`) contradicts the contents (39 diabetic
+   subjects, title "Neuropathy and IENFD Data")
+2. a naive read of the second file reports 94 rows where 15 are patients
+3. HbA1c is in mmol/mol, not %, so a units error would have been silent and severe
+
+Each would have produced a confidently wrong result if the pipeline had been written
+first and the data inspected afterwards.
+
+## Leakage control as a first-class decision
+
+HbA1c is excluded from the features. The glycaemic groups are **defined by** glucose
+tolerance, so HbA1c restates the label rather than predicting it. Including it would
+have produced a strong, circular, publishable-looking result.
+
+This is worth recording as methodology rather than a footnote: the most damaging
+leakage is the kind that improves your metrics and looks like a clinical variable.
+
+Also excluded: post-baseline measurements (`ienfd_followup`, `ienfd_delta`), the
+age-matched `age_years`, the identifier, and every label-derived column.
+
+## Contributions specific to the dataset work
+
+1. **A documented negative result on label availability.** The dataset cannot support
+   the project's nominal target, and the reason is instrument ambiguity rather than
+   sample size. Stated rather than circumvented.
+2. **An empirically measured ceiling on symptom-based screening.** RQ-D2 quantifies,
+   in real data, the limit of what any symptom-reading tool can achieve. The
+   application now carries that caveat in its own output.
+3. **A privacy boundary enforced in code.** The application reads a pre-computed
+   aggregate report and refuses to load one containing subject-level fields, so no
+   request can reach patient data. Verified by test and by audit.
+4. **A reproducible pipeline over non-redistributable data.** Checksums, seeds,
+   documented cleaning ledger, aggregate-only committed artefacts, and instructions
+   to obtain the source — reproducible without publishing the records.
+
+## Threats to validity, added
+
+- **Undocumented provenance.** No basis to assess selection bias, representativeness
+  or generalisability. The strongest single limitation.
+- **Informative missingness.** IENFD and NCS missing for 9 subjects each, plausibly
+  those declining an invasive test, which may correlate with severity. Bias direction
+  unknown.
+- **Single cohort, no external validation.**
+- **Age-restricted at 57–63**, so nothing transfers across age.
+- **Instrument ambiguity** in both NDS and NSS, which limits comparison to published
+  cohorts.
+- **The symptom-score analogy is imperfect.** The application's extracted concept
+  count and the study's NSS are both ordinal symptom-burden measures but not the same
+  instrument, so the reference percentile is indicative and labelled as such.
+
+## Future work, revised priority
+
+1. **Obtain the NDS instrument specification.** A single documented fact would unlock
+   a defensible neuropathy target and change what this dataset can support. Highest
+   value for lowest effort of anything on this list.
+2. **Obtain dataset provenance and licence**, which would permit external comparison
+   and possibly redistribution.
+3. **A clinician-annotated multilingual symptom corpus** — still the prerequisite for
+   any per-language clinical accuracy claim.
+4. **Replicate RQ-D2 in a larger cohort.** If symptom–pathology decoupling holds, it
+   is a substantive argument about the limits of symptom-based screening generally,
+   not just here.

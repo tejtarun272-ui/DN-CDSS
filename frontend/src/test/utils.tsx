@@ -335,6 +335,9 @@ export function buildAssessment(overrides: Partial<Assessment> = {}): Assessment
     // Provenance defaults matching a typed submission.
     input_method: 'text',
     speech_language: null,
+    // Absent by default: most tests do not exercise the cohort integration, and
+    // a null here is the real shape when the dataset is not prepared.
+    cohort_context: null,
     disclaimer: {
       en: 'Research prototype. Does not provide a diagnosis.',
       hi: 'यह शोध प्रोटोटाइप है।',

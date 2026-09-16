@@ -72,3 +72,20 @@ Thumbs.db
 # ---------------------------------------------------------------------------
 docker/volumes/
 pgdata/
+
+# ---------------------------------------------------------------------------
+# Clinical dataset  (NEVER commit patient-level data)
+# ---------------------------------------------------------------------------
+# The provided clinical spreadsheets carry no licence permitting redistribution
+# and contain subject-level records. Only the profile, schema, checksum and
+# processing code are committed; obtaining the data is documented in
+# data/README.md. Aggregate statistics are safe and are committed as reports.
+data/raw/
+data/processed/
+*.xlsx
+*.xls
+!docs/**/*.xlsx
+# Trained model artefacts are reproducible from the pipeline, and a model fitted
+# on unshareable data should not be shipped either: the weights encode it.
+ml/models/*.joblib
+ml/models/*.pkl

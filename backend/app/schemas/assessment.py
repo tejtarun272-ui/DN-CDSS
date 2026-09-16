@@ -406,6 +406,31 @@ class LocalizedOutputOut(ApiModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class CohortContextOut(ApiModel):
+    """Where this symptom burden sits against the real reference cohort.
+
+    Context, deliberately not a prediction. The reference cohort has no recorded
+    neuropathy diagnosis, and in it symptom burden was NOT significantly associated
+    with any objective nerve measure - so the most useful thing the dataset
+    contributes is that measured caveat, carried alongside the percentile rather
+    than converted into a risk score.
+    """
+
+    #: Present only when the dataset has been prepared locally.
+    available: bool
+    reason: str | None = None
+    cohort_size: int | None = None
+    symptom_count: int | None = None
+    percentile: float | None = None
+    subjects_at_or_below: int | None = None
+    #: Always true in practice; see the caveat.
+    interpretation_is_limited: bool = True
+    percentile_note: str | None = None
+    #: The measured symptom-vs-pathology finding from this cohort.
+    symptom_pathology_caveat: dict[str, Any] | None = None
+    provenance_caveat: str | None = None
+
+
 class AssessmentResponse(ApiModel):
     """Full assessment payload returned by POST and GET."""
 
@@ -430,6 +455,9 @@ class AssessmentResponse(ApiModel):
     #: presentation here, so a client may ignore this entirely and localise
     #: itself from the canonical concepts.
     localized_output: LocalizedOutputOut | None = None
+    #: Symptom burden placed against the real clinical cohort, when available.
+    #: Context only - never a model prediction of neuropathy.
+    cohort_context: CohortContextOut | None = None
     #: How this text reached the system: "text" or "voice".
     input_method: str = "text"
     #: BCP-47 tag used for dictation, when input_method is "voice".
@@ -469,6 +497,7 @@ __all__ = [
     "EvidenceSourceOut",
     "ExplanationStepOut",
     "IndicatorOut",
+    "CohortContextOut",
     "LanguageComponentOut",
     "LanguageInfo",
     "LocalizedItemOut",

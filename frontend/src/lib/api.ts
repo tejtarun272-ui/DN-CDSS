@@ -14,6 +14,8 @@
 
 import { apiUrl, config } from './config';
 import type {
+  CohortModelResponse,
+  CohortResponse,
   LanguageSupportResponse,
   ApiErrorBody,
   Assessment,
@@ -167,6 +169,8 @@ function query(params: Record<string, string | number | boolean | undefined | nu
 export const api = {
   meta: () => request<Meta>('/meta'),
   languages: () => request<LanguageSupportResponse>('/languages'),
+  cohort: () => request<CohortResponse>('/research/cohort'),
+  cohortModel: () => request<CohortModelResponse>('/research/cohort/model'),
   health: () => request<Health>('/health'),
 
   /**
@@ -243,6 +247,8 @@ export const queryKeys = {
   meta: ['meta'] as const,
   health: ['health'] as const,
   languages: () => ['languages'] as const,
+  cohort: () => ['cohort'] as const,
+  cohortModel: () => ['cohort', 'model'] as const,
   assessment: (id: string) => ['assessment', id] as const,
   assessments: (params: Record<string, unknown>) => ['assessments', params] as const,
   knowledge: (params: Record<string, unknown>) => ['knowledge', params] as const,

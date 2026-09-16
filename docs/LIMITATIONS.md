@@ -392,3 +392,110 @@ because a user of a clinical tool should know.
 2. **Measure real transcription error rates** per language from recorded speech.
 3. **Evaluate a server-side STT engine** for uniform Indic coverage — at the cost of
    an audio upload path and the privacy trade-off that implies.
+
+---
+
+# Update: real clinical dataset limitations
+
+The dataset supplied for this project is real, and its limits are substantial. They
+are listed before any of its findings, because the findings only mean anything read
+against them.
+
+## The dataset does not contain the project's target
+
+**There is no recorded neuropathy diagnosis.** The cohort records neuropathy
+*measurements* — nerve fibre density, conduction velocities, sensory thresholds, NDS,
+NSS — but no binary outcome. The only recorded categorical label is glycaemic group
+(NGT / IGT / diabetes <10 y / diabetes 10+ y).
+
+A neuropathy label was **not** derived, because deriving one honestly is not
+possible here: `NDS` spans 0–23, published cutoffs (≥3, ≥6) belong to the **0–10**
+instrument version, and the supplied material does not say which instrument was
+used. Applying a 0–10 cutoff to a 0–23 scale would manufacture a label from a
+mis-read instrument.
+
+Consequence: the baseline model predicts **glycaemic status, not neuropathy**, and is
+not used during a symptom assessment.
+
+## Sample size
+
+82 subjects, 81 with a recorded label, 63 complete cases. Every metric is a repeated
+cross-validation estimate reported with dispersion, and the dispersion is wide:
+ROC-AUC 0.726 ± 0.118 means fold estimates spanning roughly 0.49–0.93.
+
+This dataset is suitable for **exploratory analysis and baseline evaluation**. It is
+not sufficient for a production clinical model, and no claim is made that it is.
+
+## Age is not studiable
+
+The cohort is age-matched at **57–63 years** — six distinct values. Age was excluded
+from the features for lack of usable variance, and nothing found here transfers to
+other age groups.
+
+## Provenance is undocumented
+
+Institution, country, population, recruitment, inclusion and exclusion criteria,
+ethics approval, licence and collection date are all **absent** from the supplied
+material.
+
+Therefore: no claim is made that this cohort is Indian, hospital-derived, or
+representative of any population. Because the licence is undocumented, the raw data
+is not committed or redistributed.
+
+## Almost none of its features are reachable from symptom text
+
+One variable family of seven. IENFD requires a skin biopsy; conduction velocities
+require electrophysiology; thermal thresholds require a testing device. A user typing
+a symptom description cannot supply any of them.
+
+This is why the cohort model is not wired into the assessment: doing so would mean
+inventing its inputs, and the project's rule is that a missing HbA1c must never
+become a normal HbA1c.
+
+## The finding that bounds the whole project
+
+In this cohort, **self-reported symptoms are not significantly associated with any
+objective measure of nerve damage**:
+
+| Symptom score vs | Spearman ρ | p | n |
+|---|---|---|---|
+| IENFD | −0.155 | 0.193 | 72 |
+| Sural amplitude | −0.134 | 0.261 | 72 |
+| Sural conduction velocity | +0.015 | 0.904 | 72 |
+| Peroneal conduction velocity | −0.178 | 0.129 | 74 |
+
+**46 of 80 subjects reported no symptoms at all**, with a median IENFD of 2.67 — and
+one of them had complete nerve fibre loss while reporting nothing.
+
+A screening tool that reads symptoms — which is exactly what this application is —
+therefore has an empirical ceiling. It cannot detect nerve damage a patient does not
+feel, and no improvement in language processing changes that. The ceiling is a
+property of the clinical problem.
+
+This is the most important limitation in this document, and arguably the project's
+most useful result: it is demonstrated from real data rather than assumed.
+
+## Missingness is probably not random
+
+IENFD and nerve conduction values are missing for 9 subjects each. Plausibly those
+who declined an invasive or uncomfortable test — which may correlate with the
+severity the test would have revealed. Median imputation inside the CV pipeline
+cannot correct for that, and the resulting bias direction is unknown.
+
+## The second supplied file is unusable for modelling
+
+`Mastersheet.xlsx` is a 15-patient diabetic-foot-ulcer treatment trial. Different
+research question, different outcome, and a sheet that mixes patient rows with pasted
+summary statistics — a naive read reports 94 rows, of which 79 are not patients. It is
+documented and excluded.
+
+## What was NOT done, deliberately
+
+- No neuropathy label derived from an unjustifiable cutoff.
+- No imputation of the dataset itself.
+- No outlier trimming — in a neuropathy cohort the extremes are the informative
+  subjects.
+- No HbA1c in the features: the groups are defined by glucose tolerance, so it
+  restates the label.
+- No claim that the model predicts neuropathy.
+- No patient-level data committed, served, or displayed.

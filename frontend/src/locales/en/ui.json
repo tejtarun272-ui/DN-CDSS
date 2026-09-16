@@ -20,7 +20,8 @@
     "dashboard": "Research Dashboard",
     "model": "Model Information",
     "languages": "Language Support",
-    "about": "About"
+    "about": "About",
+    "cohort": "Clinical Cohort"
   },
   "common": {
     "loading": "Loading",

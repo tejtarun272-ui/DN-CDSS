@@ -267,6 +267,11 @@ curl -s -X POST http://127.0.0.1:8010/api/assessment \
 Multilingual checks:
 
 ```bash
+# Real clinical dataset (see data/README.md for placing the source files first)
+python ml/scripts/profile_clinical_dataset.py data/raw/*.xlsx   # audit, no writes
+python ml/scripts/prepare_clinical_dataset.py                   # clean + document
+python ml/scripts/train_clinical_baselines.py --save-model      # baselines
+
 python ml/scripts/compare_encoders.py                # per-language encoder margins
 python ml/scripts/evaluate_cross_language.py         # canonical concept agreement
 python ml/scripts/evaluate_input_methods.py          # typed vs dictated consistency
@@ -360,6 +365,11 @@ Start with the learning guide if you are new to the codebase.
 | [`docs/TRANSFORMER.md`](docs/TRANSFORMER.md) | model selection experiment, anisotropy finding, lifecycle |
 | [`docs/HINDI_NLP.md`](docs/HINDI_NLP.md) | Devanagari, nukta, Hinglish, and why Hindi negation breaks NegEx |
 | [`docs/VOICE_INPUT.md`](docs/VOICE_INPUT.md) | dictation architecture, browser limits, and what is genuinely verified |
+| [`docs/DATASET_PROFILE.md`](docs/DATASET_PROFILE.md) | full audit of the real clinical dataset, and what it cannot support |
+| [`docs/DATA_CLEANING_REPORT.md`](docs/DATA_CLEANING_REPORT.md) | every cleaning decision with affected record counts |
+| [`docs/CLINICAL_FEATURE_MAPPING.md`](docs/CLINICAL_FEATURE_MAPPING.md) | dataset columns to canonical concepts, and the leakage exclusions |
+| [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | both models, their targets, metrics and prohibited uses |
+| [`data/README.md`](data/README.md) | how to obtain and place the dataset (not committed) |
 | [`docs/MULTILINGUAL_ARCHITECTURE.md`](docs/MULTILINGUAL_ARCHITECTURE.md) | the one shared pipeline, and where the language boundary sits |
 | [`docs/LANGUAGE_SUPPORT.md`](docs/LANGUAGE_SUPPORT.md) | what is supported per language, at what depth, and what is not |
 | [`docs/REGIONAL_LANGUAGE_NLP.md`](docs/REGIONAL_LANGUAGE_NLP.md) | Dravidian scripts, agglutination, per-language virama rules |
@@ -379,6 +389,42 @@ Start with the learning guide if you are new to the codebase.
 | [`docs/VIVA_QUESTIONS.md`](docs/VIVA_QUESTIONS.md) | ~70 likely examiner questions with grounded answers |
 
 ---
+
+## Real clinical dataset
+
+A real clinical cohort is integrated for research analysis. **No patient-level data
+is committed** — the source carries no redistribution licence — so the repository
+holds the profile, schema, checksums, cleaning ledger and all processing code, and
+`data/README.md` explains how to place the files locally.
+
+| | |
+|---|---|
+| Title in source | "Neuropathy and IENFD Data" |
+| Subjects | 82, aged **57–63** (age-matched) |
+| Groups | NGT 33 (control), IGT 9, diabetes <10 y 11, diabetes 10+ y 28 |
+| Measures | IENFD (skin biopsy), NDS, NSS, nerve conduction, quantitative sensory testing, HbA1c, BMI |
+| Provenance | **undocumented** — institution, country, population, licence all absent |
+
+Three things to know before reading any figure from it:
+
+**There is no neuropathy label.** The cohort records neuropathy *measurements*, not a
+diagnosis. The only recorded categorical label is glycaemic group. No label was
+derived, because `NDS` spans 0–23 while published cutoffs belong to the 0–10
+instrument version and the version used is undocumented — inventing a threshold would
+manufacture a diagnosis.
+
+**The baseline model predicts glycaemic status, not neuropathy**, and is deliberately
+**not** wired into the symptom assessment: its features are skin-biopsy and
+electrophysiology measurements that no typed description can supply. Logistic
+regression, ROC-AUC 0.726 ± 0.118 against a 0.500 majority baseline. HbA1c is
+excluded from the features as leakage — the groups are *defined* by glucose tolerance.
+
+**Symptoms track nerve damage poorly in this cohort**, and that is the most useful
+thing it tells us. Spearman ρ between −0.178 and +0.015 against four objective
+measures, none significant, with 46 of 80 subjects reporting no symptoms at all — one
+with complete nerve fibre loss. A symptom-reading screening tool, which is what this
+application is, therefore has an empirical ceiling. The finding travels with every
+assessment as `cohort_context.symptom_pathology_caveat` and is shown at `/cohort`.
 
 ## Medical sources
 

@@ -400,6 +400,8 @@ export interface Assessment {
   input_method: string;
   /** BCP-47 tag used for dictation, when input_method is "voice". */
   speech_language: string | null;
+  /** Real-cohort context. Null when the dataset has not been prepared. */
+  cohort_context: CohortContext | null;
   disclaimer: Disclaimer;
 }
 
@@ -615,4 +617,114 @@ export interface EvaluationReport {
 export interface EvaluationIndex {
   report_directory: string;
   reports: EvaluationReport[];
+}
+
+// ---------------------------------------------------------------------------
+// Real clinical cohort (aggregate only)
+// ---------------------------------------------------------------------------
+/** One measure's distribution across the cohort. Aggregate, never subject-level. */
+export interface CohortMeasure {
+  n: number;
+  missing: number;
+  min: number;
+  p25: number;
+  median: number;
+  p75: number;
+  max: number;
+  mean: number;
+  std: number;
+}
+
+export interface CohortGroup {
+  n: number;
+  label: string;
+  measures: Record<string, { n: number; median: number | null; mean: number | null }>;
+}
+
+export interface SymptomPathologyAssociation {
+  objective_measure: string;
+  n: number;
+  spearman_rho: number;
+  p_value: number;
+}
+
+export interface CohortResponse {
+  available: boolean;
+  reason?: string | null;
+  note?: string | null;
+  generated_at?: string;
+  privacy?: string;
+  provenance_caveat?: string;
+  reference?: {
+    cohort_title_in_source: string;
+    subjects: number;
+    age_range: [number, number];
+    groups: Record<string, CohortGroup>;
+    unlabelled_subjects: number;
+    measures: Record<string, CohortMeasure | null>;
+    symptom_score_histogram: {
+      measure: string;
+      instrument_note: string;
+      bins: Array<{ score: number; count: number }>;
+    };
+    privacy: string;
+  };
+  symptom_pathology_association?: {
+    symptom_measure: string;
+    associations: SymptomPathologyAssociation[];
+    asymptomatic_subjects: number;
+    subjects_with_nss_recorded?: number;
+    interpretation: string;
+  };
+  model_summary?: {
+    best_model: string;
+    target: string;
+    is_neuropathy_model: boolean;
+    key_metric: string;
+    key_metric_value: { mean: number; std: number };
+    majority_baseline_accuracy: { mean: number; std: number };
+    features_used: string[];
+  };
+}
+
+export interface CohortModelResponse {
+  available: boolean;
+  reason?: string;
+  /** Always false. The dataset has no recorded neuropathy diagnosis. */
+  predicts_neuropathy?: boolean;
+  used_in_symptom_assessment?: boolean;
+  why_not_used_in_assessment?: string;
+  target?: { column: string; kind: string; class_distribution: Record<string, number>; note: string };
+  dataset?: { subjects_total: number; subjects_modelled: number; excluded_unlabelled: number };
+  features_used?: string[];
+  features_excluded?: Record<string, string>;
+  best_model?: string;
+  evaluations?: Array<{
+    model: string;
+    cv: string;
+    metrics: Record<string, { mean: number; std: number; p2_5: number; p97_5: number }>;
+  }>;
+  permutation_importance?: Array<{ feature: string; importance_mean: number; importance_std: number }>;
+  limitations?: string[];
+}
+
+/** Symptom burden placed against the real cohort. Context, never a prediction. */
+export interface CohortContext {
+  available: boolean;
+  reason: string | null;
+  cohort_size: number | null;
+  symptom_count: number | null;
+  percentile: number | null;
+  subjects_at_or_below: number | null;
+  interpretation_is_limited: boolean;
+  percentile_note: string | null;
+  symptom_pathology_caveat: {
+    cohort_size: number | null;
+    asymptomatic_subjects: number;
+    subjects_with_symptom_score: number;
+    strongest_association: SymptomPathologyAssociation;
+    all_associations: SymptomPathologyAssociation[];
+    interpretation: string;
+  } | null;
+  provenance_caveat: string | null;
 }
