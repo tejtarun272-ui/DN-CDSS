@@ -25,6 +25,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { useMeta } from './MetaProvider';
+import { CommandPalette } from './CommandPalette';
 import { InterfaceLanguageSelector } from './LanguageSelector';
 import { ThemeToggle } from './ThemeToggle';
 import { ViewModeToggle } from './ViewModeToggle';
@@ -206,6 +207,14 @@ export function AppShell() {
                 language on the assessment form: this one is a persistent user
                 preference for the application chrome.
               */}
+              {/*
+                Search across pages, saved assessments, knowledge documents and
+                concepts. Mounted here so the Ctrl/Cmd-K listener is alive on every
+                route; the trigger button itself only appears from lg up, where
+                there is room for it.
+              */}
+              <CommandPalette />
+
               {/*
                 Who is reading. Same data either way - this decides how much of it
                 is disclosed, never what the API returns.

@@ -132,5 +132,20 @@
     "researcherShort": "Research",
     "researcherHint": "Researcher mode adds extraction scores, evidence spans, retrieval detail and stage timings.",
     "patientHint": "Technical detail is hidden. Switch to Researcher mode to inspect the pipeline."
+  },
+  "palette": {
+    "open": "Open the command palette",
+    "search": "Search",
+    "label": "Command palette",
+    "placeholder": "Search pages, assessments, knowledge base, concepts…",
+    "results": "Search results",
+    "noResults": "Nothing matched that search",
+    "noResultsHint": "Only pages, your saved assessments, knowledge documents and clinical concepts are searchable.",
+    "hint": "Arrow keys to move, Enter to open, Esc to close",
+    "terms": "{count} recognised terms",
+    "groupPages": "Pages",
+    "groupAssessments": "Your assessments",
+    "groupDocuments": "Knowledge base",
+    "groupConcepts": "Clinical concepts"
   }
 }

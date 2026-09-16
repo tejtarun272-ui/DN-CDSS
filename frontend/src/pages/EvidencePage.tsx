@@ -7,7 +7,8 @@
  * system can recognise. Nothing here is generated: it is the ingested corpus.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
 import { ConceptGraph } from '@/components/ConceptGraph';
@@ -27,6 +28,38 @@ export function EvidencePage() {
   const [debounced, setDebounced] = useState('');
   const [offset, setOffset] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  /**
+   * Deep links, used by the command palette.
+   *
+   * `?doc=<doc_key>&q=<title>` opens a document, `?concept=<concept_key>` narrows
+   * the terminology table. The title is carried alongside the key because the list
+   * endpoint matches title/summary/content but not `doc_key`, so without it the
+   * requested document could be on a later page and the link would appear to do
+   * nothing.
+   */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusDoc = searchParams.get('doc');
+  const focusConcept = searchParams.get('concept');
+  const focusQuery = searchParams.get('q');
+
+  useEffect(() => {
+    if (focusConcept) {
+      setView('terminology');
+      return;
+    }
+    if (focusDoc) {
+      setView('documents');
+      setExpanded(focusDoc);
+      setOffset(0);
+    }
+    if (focusQuery) {
+      setSearch(focusQuery);
+      // Applied immediately as well: the arriving link is already a settled
+      // intent, so there is nothing to debounce.
+      setDebounced(focusQuery);
+    }
+  }, [focusDoc, focusConcept, focusQuery]);
 
   // Debounce the search box so typing does not fire a request per keystroke.
   useEffect(() => {
@@ -71,6 +104,24 @@ export function EvidencePage() {
   });
 
   const terminology = (status.data?.terminology ?? {}) as Record<string, unknown>;
+
+  // Client-side because the whole concept list is already loaded; a request would
+  // add latency to filtering data the browser is holding.
+  const visibleConcepts = useMemo(() => {
+    const all = concepts.data ?? [];
+    if (!focusConcept) return all;
+    return all.filter((concept) => concept.concept_key === focusConcept);
+  }, [concepts.data, focusConcept]);
+
+  /**
+   * Drop the concept filter without discarding the rest of the query string, and
+   * with `replace` so Back does not step through the filter being toggled.
+   */
+  function clearConceptFocus() {
+    const next = new URLSearchParams(searchParams);
+    next.delete('concept');
+    setSearchParams(next, { replace: true });
+  }
 
   return (
     <div className="space-y-6">
@@ -339,7 +390,25 @@ export function EvidencePage() {
           {concepts.isError ? (
             <ErrorState error={concepts.error} onRetry={() => concepts.refetch()} />
           ) : null}
-          {concepts.data ? (
+          {focusConcept ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-subtle px-4 py-3">
+              <p className="text-sm text-ink-soft">
+                Filtered to <span className="font-mono text-xs text-ink">{focusConcept}</span>
+              </p>
+              <button className="btn-secondary" onClick={clearConceptFocus} type="button">
+                Show all concepts
+              </button>
+            </div>
+          ) : null}
+
+          {concepts.data && focusConcept && visibleConcepts.length === 0 ? (
+            <EmptyState
+              title="Concept not in the matchable vocabulary"
+              description={`"${focusConcept}" is not listed among the concepts the extractor matches against. It may be reference-only, or it may have been removed from the terminology resource.`}
+            />
+          ) : null}
+
+          {concepts.data && visibleConcepts.length > 0 ? (
             <div className="card">
               <div className="card-header">
                 <div>
@@ -364,7 +433,7 @@ export function EvidencePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {concepts.data.map((concept) => (
+                    {visibleConcepts.map((concept) => (
                       <tr key={concept.concept_key}>
                         <td>
                           <span className="badge bg-subtle text-ink-soft">
