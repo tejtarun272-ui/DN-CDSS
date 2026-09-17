@@ -65,6 +65,26 @@ ruleset or by real provider data, never by a hardcoded list:
 | **Concept graph** | Three real resources — concepts co-documented in one source, ruleset scoring links, and shared semantic groups. Every edge carries the evidence for it. No similarity edges, no causal direction |
 | **Command palette** (`Ctrl`/`Cmd`+`K`) | Pages matched locally; assessments, documents and concepts from the existing list endpoints. An empty query shows pages, never a fabricated "recent" list |
 
+### The distinction that matters most
+
+The screening instrument this system derives from was developed for people with
+diabetes. So the same indicator count means different things depending on whether the
+description established a diabetes history, and the result says which case it is:
+
+- **Diabetes stated** — the indicators are read in that context, and the advice points at
+  a diabetes review.
+- **Diabetes not stated** — the result says what was actually found, *a symptom pattern
+  compatible with neuropathic features*, states plainly that this is **not** evidence of
+  diabetes-associated neuropathy, and names the other common causes of the same symptoms
+  (B12 deficiency, thyroid disease, alcohol, medication effects, nerve compression,
+  inherited neuropathies). The advice points at a doctor who can establish the cause,
+  not at diabetes care the person may not have.
+
+The score is identical either way: diabetes history is context, not an indicator. "Not
+stated" always means the text did not say, never that the person does not have it. All of
+this wording lives in the versioned ruleset, and a test fails if the decision engine's
+executable code so much as mentions diabetes.
+
 ### Measured performance
 
 Produced by the scripts in `ml/scripts/`, on an author-constructed annotated set of
@@ -325,11 +345,11 @@ curl -s http://127.0.0.1:8010/api/languages          # live coverage per languag
 
 
 ```bash
-# Backend tests (303 tests). -m "not slow" skips real model inference.
+# Backend tests (374 tests). -m "not slow" skips real model inference.
 cd backend && pytest -q
 cd backend && pytest -q -m "not slow"
 
-# Frontend tests (121 tests), type check, production build
+# Frontend tests (152 tests), type check, production build
 cd frontend && npm test
 cd frontend && npm run typecheck
 cd frontend && npm run build
@@ -407,7 +427,7 @@ Start with the learning guide if you are new to the codebase.
 | [`docs/DATA_FLOW.md`](docs/DATA_FLOW.md) | one request through every layer: what is stored, discarded, cached, and what leaves the machine |
 | [`docs/SETUP.md`](docs/SETUP.md) | detailed setup, troubleshooting, common failures |
 | [`docs/API.md`](docs/API.md) | every endpoint with request/response examples |
-| [`docs/DATABASE.md`](docs/DATABASE.md) | schema, relationships, migrations, why there is no `users` table |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | schema, relationships, migrations, and why identity is kept out of the clinical tables |
 | [`docs/NLP_PIPELINE.md`](docs/NLP_PIPELINE.md) | each stage in detail, with the bugs found and fixed |
 | [`docs/TRANSFORMER.md`](docs/TRANSFORMER.md) | model selection experiment, anisotropy finding, measured latency |
 | [`docs/MODEL_PIPELINE.md`](docs/MODEL_PIPELINE.md) | configuration → load → cache → infer → provenance, failure modes, how to swap an encoder |
@@ -432,7 +452,8 @@ Start with the learning guide if you are new to the codebase.
 | [`docs/RESEARCH_EVALUATION.md`](docs/RESEARCH_EVALUATION.md) | the evaluation apparatus: every script, what it measures, and how a number reaches the screen |
 | [`docs/TESTING.md`](docs/TESTING.md) | test strategy and what each suite covers |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Docker, configuration, operational notes |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | data handling, privacy posture, the absence of authentication |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | data handling, privacy posture, and why sign-in is not authorisation |
+| [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) | optional phone and Google sign-in, what is stored, and why assessments stay unlinked |
 | [`docs/RESEARCH_METHODOLOGY.md`](docs/RESEARCH_METHODOLOGY.md) | research questions, method, contributions, threats to validity |
 | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) | technical, clinical and research limitations, stated plainly |
 | [`docs/VIVA_QUESTIONS.md`](docs/VIVA_QUESTIONS.md) | ~70 likely examiner questions with grounded answers |
@@ -503,9 +524,16 @@ not in the registry. Browse them in the app under *Knowledge base*, or see
 
 ## Security posture
 
-This is a **local research deployment with no authentication**. Every endpoint is
-unauthenticated, so the stack must not be exposed to a public network or the
-internet without adding authentication, authorisation and rate limiting first.
+Optional sign-in exists (phone code or Google, off by default — see
+[`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md)), but **no endpoint requires it**.
+There are no roles and no record ownership: a signed-in user can do exactly what an
+anonymous visitor can. So this remains a **local research deployment**, and the stack
+must not be exposed to a public network or the internet without adding authorisation
+and rate limiting first.
+
+Signing in does not touch the clinical record. `assessments` has no `user_id` column,
+so a person is never attached to their symptom description and enabling sign-in does not
+turn the corpus into identified health data.
 
 Assessments are pseudonymous: the symptom text is stored because it is the research
 datum, but no name, contact detail, date of birth or record number is requested or

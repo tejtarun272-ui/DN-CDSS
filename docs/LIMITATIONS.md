@@ -107,11 +107,23 @@ than contributory.
 
 ### System
 
-**No authentication.** Every endpoint is open. The stack must not be exposed to a
-public network without adding authentication, authorisation and rate limiting.
+**No authorisation.** Optional sign-in exists, but no endpoint requires it and there are
+no roles or record ownership — a signed-in user can do exactly what an anonymous visitor
+can, including reading and deleting every stored assessment. The stack must not be
+exposed to a public network without adding authorisation and rate limiting.
 
-**Single-turn only.** The system cannot ask a follow-up question, which is exactly how a
-clinician would resolve the unaddressed questionnaire items.
+**Sign-in has no hardened session transport.** The bearer token is readable by page
+script because the frontend and API are cross-origin in development. Mitigated by
+server-side revocation; the fix is an `HttpOnly` cookie on a single-origin deployment.
+See `AUTHENTICATION.md`.
+
+**Google sign-in depends on Google being reachable.** ID tokens are verified through
+Google's `tokeninfo` endpoint rather than validated locally against its JWKS, so an
+outage at Google blocks that sign-in method.
+
+**Follow-up questions are not persisted.** The result page can ask about screening items
+the description left unaddressed, but the answers live only in the open tab; they are not
+stored and do not enter the assessment record.
 
 **Not load tested.** Concurrency, memory behaviour under sustained load and model
 thread-safety under high parallelism are unmeasured. The design assumes a small number

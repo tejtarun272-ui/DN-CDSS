@@ -160,8 +160,10 @@ This list is the useful half of the picture:
   exception propagates before any row is inserted, so a failure leaves no trace in
   the database — only in the logs, with its request id.
 
-There is **no `users` table and no authentication**, so no name, contact detail or
-record number exists to leak. An assessment is free-text symptoms plus timestamps.
+**No account reaches this flow.** Optional sign-in exists (`AUTHENTICATION.md`), but
+`assessments` has no `user_id` column and this write path touches no identity table. So
+an assessment is free-text symptoms plus timestamps whether or not the submitter was
+signed in, and no name, contact detail or record number is attached to it.
 
 ### 2.7 Two failures that are deliberately swallowed
 

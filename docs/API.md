@@ -5,8 +5,10 @@ Base URL: `http://localhost:8010` (from `API_PORT`). All endpoints are under
 
 Interactive docs: `/api/docs` (disabled when `APP_ENV=production`).
 
-**No authentication.** Every endpoint is unauthenticated. See
-[`SECURITY.md`](SECURITY.md).
+**No endpoint requires authentication.** Optional sign-in exists under `/api/auth`
+(see [`AUTHENTICATION.md`](AUTHENTICATION.md)) and issues a bearer token, but no other
+route demands or checks one. Sending `Authorization` is harmless and changes nothing
+about a response. See [`SECURITY.md`](SECURITY.md).
 
 ---
 
@@ -300,6 +302,100 @@ terminology auditable.
 The full active methodology: description, step-by-step methodology text, source
 citations, all indicators, bands, categories, recommendation rules, modifiers, red
 flags, standing limitations and safety wording.
+
+---
+
+## Authentication
+
+Optional. Off unless `AUTH_ENABLED=true`. Full reasoning in
+[`AUTHENTICATION.md`](AUTHENTICATION.md).
+
+### `GET /api/auth/capabilities`
+
+Which sign-in methods this server can actually complete. Always **200**, including when
+the feature is off — "disabled" is an answer a client needs, not an error. Resolved by
+attempting to construct each provider, so a missing credential surfaces here rather than
+on a user's first click.
+
+```json
+{
+  "enabled": true,
+  "methods": [
+    {
+      "method": "phone",
+      "available": true,
+      "note": "Development transport: the code is written to the server log instead of being sent by SMS.",
+      "parameters": { "otp_length": 6, "delivers_to_handset": false, "default_country_code": "+91" }
+    },
+    {
+      "method": "google",
+      "available": false,
+      "note": "Google sign-in needs AUTH_GOOGLE_CLIENT_ID. Create an OAuth 2.0 Web client in Google Cloud Console and set it.",
+      "parameters": {}
+    }
+  ],
+  "session_ttl_hours": 336,
+  "privacy_note": "..."
+}
+```
+
+`parameters.client_id` for Google is public by design — it is embedded in the page that
+starts the flow. A client *secret* is a different value and this flow never needs one.
+
+### `POST /api/auth/phone/request-code`
+
+```json
+{ "phone": "9876543210" }
+```
+
+Returns `phone_masked`, `expires_at`, `otp_length`, `resend_after_seconds` and
+`delivers_to_handset`. **Never returns the code.** The response is identical whether or
+not the number already has an account, so this cannot be used to test whether a given
+person uses the service.
+
+`delivers_to_handset: false` means the server used its development transport and wrote
+the code to its log. A client must say so rather than telling the user to check a phone.
+
+Errors: `429 auth_rate_limited` (hourly cap or resend cooldown),
+`401 auth_invalid_credential` (unusable number), `503 auth_unavailable` (SMS provider),
+`503 auth_disabled`, `503 auth_not_configured`.
+
+### `POST /api/auth/phone/verify`
+
+```json
+{ "phone": "9876543210", "code": "324398" }
+```
+
+On success returns a `SessionResponse`: `token`, `expires_at`, `issued_via`, `user`. The
+token is returned **once**; only its SHA-256 is stored.
+
+Errors: `401 auth_invalid_credential` (wrong or expired code — deliberately not
+distinguished), `429 auth_rate_limited` (attempt limit reached; the challenge is burned).
+
+### `POST /api/auth/google`
+
+```json
+{ "credential": "<ID token from Google Identity Services>" }
+```
+
+The token is verified against Google and then its audience, issuer and expiry are checked
+locally. Same `SessionResponse` on success.
+
+### `GET /api/auth/session`
+
+Reads `Authorization: Bearer <token>`. Returns **200** with
+`{"authenticated": false, "user": null}` for a missing, malformed, expired or revoked
+token — not 401, because this runs on every page load and an anonymous visitor is normal.
+
+### `POST /api/auth/logout`
+
+Revokes the presented token. Idempotent, always **204**, including for an unknown token.
+
+The `user` object in every response carries `id`, `display_name`, `methods`, `created_at`
+and `last_seen_at`. It deliberately does **not** carry the phone number, the Google
+subject or the email: a client is told *which* methods an account uses, not the
+identifiers behind them. There is also no assessment link to expose, because
+`assessments` has no `user_id`.
 
 ---
 

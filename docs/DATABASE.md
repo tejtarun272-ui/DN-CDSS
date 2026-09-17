@@ -59,18 +59,32 @@ of the labels and scores it displayed.
 
 ## 3. Design decisions
 
-### No `users` table
+### Identity is separate from clinical data
 
-The brief lists one; this schema deliberately omits it.
+This schema originally had no `users` table, on the reasoning that an unused one would
+be dead schema and would invite storing personal data the research design does not
+need.
 
-There is no authentication and no user concept. The system collects **no identifiers**
-— no name, contact detail, date of birth or record number. An assessment is
-pseudonymous free text plus timestamps.
+Sign-in was subsequently required, so four identity tables now exist: `users`,
+`user_identities`, `auth_sessions` and `otp_challenges` (revision `589bf19fbc14`, see
+`AUTHENTICATION.md`). The earlier claim is therefore obsolete and is replaced here
+rather than left to mislead.
 
-An unused `users` table would be dead schema, and worse, it would invite storing
-personal data the research design does not need. Data minimisation is the stronger
-position for a clinical research prototype. If authentication is added later, a
-`researchers` table plus a nullable FK is a small migration.
+**What did not change is the part that mattered.** `assessments` has **no `user_id`
+column**, and no clinical table references an account. Signing in controls who may use
+the application; it does not attach a person to their symptom description. So an
+assessment is still pseudonymous free text plus timestamps, and turning sign-in on does
+not convert the corpus into identified health data.
+
+That property is enforced, not merely intended. One test scans `Assessment.__table__`
+for any column mentioning a user or an account; another scans every module in
+`app/auth/` for imports of a clinical model. Both fail loudly, because a join like that
+is easy to add for convenience and expensive to discover later.
+
+The identity tables are also inert unless `AUTH_ENABLED=true`. The migration creates
+them regardless — schema and feature flags are separate concerns, and a migration that
+branched on runtime configuration would make the database shape depend on when it
+happened to be run.
 
 ### Portable column types
 

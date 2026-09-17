@@ -62,11 +62,15 @@ function so `POST` and `GET` cannot drift apart. A test asserts byte equality.
 Nowhere. It renders what the API returns. Even the disclaimer and input limits come from
 `/api/meta`, so the backend stays the single source of truth.
 
-**10. Why no `users` table when the brief lists one?**
-There is no authentication and the system deliberately collects no identifiers. An
-unused table would be dead schema and would invite storing personal data the research
-design does not need. Data minimisation is the stronger position. Documented in
-`DATABASE.md`.
+**10. You added sign-in. Doesn't that make the clinical data identifiable?**
+No, and that was the design question. `assessments` has no `user_id` column and no
+clinical table references an account, so signing in controls who may use the application
+without attaching a person to their symptom description. The schema originally had no
+identity tables at all on data-minimisation grounds; when sign-in became a requirement,
+the property worth keeping was not "no accounts" but "no link between an account and a
+clinical row". Two tests enforce it: one scans the assessments table for any column
+mentioning a user, another scans `app/auth/` for imports of a clinical model. Sign-in is
+also off by default, and no endpoint requires it. `AUTHENTICATION.md`, `DATABASE.md`.
 
 ---
 

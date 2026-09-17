@@ -152,11 +152,17 @@ Each row records `embedding_model`, and the retriever **refuses** to build an in
 from vectors produced by a different model — mixing vector spaces is the most
 dangerous silent failure a similarity system has.
 
-### No `users` table
+### Identity, kept away from the clinical record
 
-There is no authentication and no user concept. Adding an unused `users` table
-would be dead schema and would invite storing personal data the research design
-does not need. Assessments are pseudonymous. See [`SECURITY.md`](SECURITY.md).
+There was originally no user concept at all, on the reasoning that an unused `users`
+table would be dead schema and would invite storing personal data the research
+design does not need.
+
+Sign-in was later required, so identity tables exist. The reasoning above was
+preserved where it counts: `assessments` gained **no `user_id`**, so signing in
+decides who may use the application and not whose symptoms these are. Assessments
+remain pseudonymous either way, and the feature is off by default. See
+[`AUTHENTICATION.md`](AUTHENTICATION.md) and [`SECURITY.md`](SECURITY.md).
 
 ### Model lifecycle: lazy, per-role, deduplicated
 

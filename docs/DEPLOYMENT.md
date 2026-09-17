@@ -1,7 +1,9 @@
 # Deployment
 
-> This stack has **no authentication**. Everything below assumes a local machine or a
-> private network. Read [`SECURITY.md`](SECURITY.md) before exposing it anywhere.
+> **No endpoint on this stack requires authentication.** Optional sign-in exists
+> ([`AUTHENTICATION.md`](AUTHENTICATION.md)) but adds identity, not authorisation, so
+> everything below still assumes a local machine or a private network. Read
+> [`SECURITY.md`](SECURITY.md) before exposing it anywhere.
 
 ## Docker Compose
 

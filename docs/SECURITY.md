@@ -1,12 +1,24 @@
 # Security and data handling
 
-## 1. There is no authentication
+## 1. Sign-in exists, but nothing is authorised
 
-**Every endpoint is unauthenticated.** Anyone who can reach the port can submit an
-assessment, read all stored assessments, and delete them.
+**Optional sign-in was added, and it does not change this section's conclusion.**
+Phone and Google sign-in can be switched on with `AUTH_ENABLED=true`
+(`AUTHENTICATION.md`). It adds *identity* only.
 
-This is a deliberate scope decision for a local research prototype, not an oversight —
-but it has a hard consequence:
+**Every other endpoint remains unauthenticated.** Anyone who can reach the port can
+submit an assessment, read all stored assessments, and delete them, signed in or not.
+There are no roles, no permissions, and no ownership of records — a signed-in user can
+do exactly what an anonymous visitor can.
+
+An earlier version of this document said the system had no accounts at all and treated
+that as a privacy feature. That is no longer true, so the claim has been replaced rather
+than left standing. What survives is the property the old claim was protecting:
+`assessments` has no `user_id` column, so signing in does not attach a person to their
+symptom text, and enabling sign-in does not convert the clinical corpus into identified
+health data. Two tests enforce that.
+
+The deployment consequence is unchanged, and it is hard:
 
 > **Do not expose this stack to a public network or the internet.** Bind to
 > `127.0.0.1`, or keep it behind a firewall or VPN.
@@ -22,8 +34,8 @@ uvicorn app.main:app --host 127.0.0.1 --port 8010
 
 | Missing | Needed |
 |---|---|
-| Authentication | OAuth2/OIDC or session auth on every endpoint |
-| Authorisation | who may read or delete which assessments |
+| Authentication on the API | sign-in exists, but no endpoint requires it. Every route would need to demand a session |
+| Authorisation | who may read or delete which assessments. Currently: anyone |
 | Rate limiting | inference is expensive; an open endpoint is a DoS target |
 | Audit logging | who accessed which clinical record, when |
 | Transport security | TLS termination |
