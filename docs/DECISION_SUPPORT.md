@@ -146,18 +146,38 @@ Rules are evaluated in descending priority; the first whose predicates all hold 
 | Priority | Key | Condition |
 |---|---|---|
 | 100 | `urgent_foot_assessment` | any red flag present |
-| 80 | `clinical_evaluation_indicated` | score ≥ 4 |
-| 70 | `discuss_at_next_review_escalated` | score ≥ 2 **and** an escalating modifier |
-| 60 | `discuss_at_next_review` | score ≥ 1 |
+| 82 | `clinical_evaluation_indicated` | score ≥ 4 **and** diabetes context |
+| 81 | `clinical_evaluation_indicated_cause_unknown` | score ≥ 4 **and** no diabetes context |
+| 72 | `discuss_at_next_review_escalated` | score ≥ 2, escalating modifier, diabetes context |
+| 71 | `discuss_sooner_cause_unknown` | score ≥ 2, escalating modifier, no diabetes context |
+| 62 | `discuss_at_next_review` | score ≥ 1 **and** diabetes context |
+| 61 | `discuss_with_doctor_cause_unknown` | score ≥ 1 **and** no diabetes context |
 | 10 | `no_indicators_identified` | always (fallback) |
 
 Red flags outrank every score-based rule: an active foot wound needs attention
-regardless of how many sensory indicators were reported.
+regardless of how many sensory indicators were reported, and regardless of whether
+the cause is known.
+
+**Why the score-based rules come in pairs.** Wording that is right for one reader is
+wrong for the other. "Raise these symptoms at the next diabetes review" presumes
+diabetes care that someone who never mentioned diabetes may not have, and following
+it would send them somewhere that cannot help them. The paired rule asks for the same
+clinical thing — a foot and neurological examination — while naming a place they can
+actually go, and states that these symptoms have causes other than diabetes. The
+score is identical either way: diabetes history is context, not an indicator, and
+does not inflate the count. Asserted by
+`test_identical_symptoms_score_the_same_either_way`.
 
 The predicate vocabulary is fixed and small: `red_flags_present`,
 `min_indicator_score`, `max_indicator_score`, `min_assessed_items`, `escalated`,
-`always`. **An unknown predicate raises** rather than evaluating false — a typo in
-the ruleset must not silently change clinical behaviour. Asserted by
+`requires_context`, `excludes_context`, `always`. The two context predicates take a
+key from `context_requirements` and are generic over it — the engine has no notion of
+what `diabetes_context` means, which is what keeps the clinical judgement in
+versioned data. A test parses `engine.py`, strips comments and docstrings, and fails
+if the remaining code contains "diabetes", "diabetic", "b12" or "thyroid".
+
+**An unknown predicate raises** rather than evaluating false — a typo in the ruleset
+must not silently change clinical behaviour. Asserted by
 `test_unknown_predicate_raises_rather_than_evaluating_false`.
 
 A ruleset with no unconditional fallback also raises, so there is no path where the
@@ -178,9 +198,35 @@ Asserted by `test_modifiers_never_change_the_score`.
 | `additional_risk_factors` | ≥ 1 vascular/metabolic risk factor | no |
 | `barefoot_exposure` | barefoot walking mentioned | no |
 
-`context_requirements` add interpretive notes. If no diabetes history is stated, a
-limitation is added: the instrument was developed for people with diabetes, so its
-applicability is uncertain.
+### Context: what the description established
+
+`context_requirements` record whether the text established the conditions under which
+this instrument means anything. There are two: `diabetes_context` and
+`body_location_context`.
+
+`diabetes_context` is the clinically important one, and it now does three things
+rather than one:
+
+1. It selects the recommendation wording, through `requires_context` /
+   `excludes_context` above.
+2. When unsatisfied it adds a limitation, as before.
+3. It produces a `context_notes` entry that is **persisted and shown**. When no
+   diabetes history was stated, that note says what was actually found — a symptom
+   pattern compatible with neuropathic features — and states plainly that this is not
+   evidence of diabetes-associated neuropathy. It names the other common causes of
+   the same symptoms: vitamin B12 deficiency, thyroid disease, alcohol use,
+   medication effects, nerve compression and inherited neuropathies.
+
+The distinction that matters: `satisfied: false` means **the text did not say**, never
+**the person does not have**. A test asserts no note contains "you do not have
+diabetes", "is not diabetic" or similar hardening of an absence into a finding.
+
+Until ruleset v1.1.0 these notes were computed on every assessment and then
+discarded: `assessment_decisions` had no column for them and the response mapper set
+the field to an empty list. So the system worked out whether a diabetes-specific
+instrument applied to each description and never told anyone the answer. They are now
+stored per assessment, which also means a historical result keeps the judgement it was
+actually given rather than being reinterpreted by a later ruleset.
 
 ## 5. Red flags
 

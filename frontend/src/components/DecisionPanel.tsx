@@ -49,6 +49,14 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
   const blocked = decision.indicators.filter((item) => item.status === 'blocked');
   const notAddressed = decision.indicators.filter((item) => item.status === 'not_addressed');
 
+  // Unsatisfied contexts first: an unstated diabetes history changes how the score
+  // should be read, so it should not sit below a note confirming something that was
+  // stated. Assessments created before this was persisted have none, and the section
+  // is then absent rather than empty.
+  const contextNotes = [...(decision.context_notes ?? [])].sort(
+    (first, second) => Number(first.satisfied) - Number(second.satisfied),
+  );
+
   const visible = showAllIndicators
     ? [...supported, ...denied, ...blocked, ...notAddressed]
     : [...supported, ...denied, ...blocked];
@@ -332,6 +340,68 @@ export function DecisionPanel({ decision }: { decision: Decision }) {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+      ) : null}
+
+      {/* ------------------------------------------------ what this frames
+          Placed above the limitations because it changes how the score should be
+          read, rather than merely qualifying it. The instrument this ruleset
+          derives from was built for people with diabetes, so the same indicator
+          count means different things depending on whether the description
+          established a diabetes history. Every sentence here comes from the
+          versioned ruleset. */}
+      {contextNotes.length > 0 ? (
+        <section aria-labelledby="context-heading" className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="text-base font-bold text-ink" id="context-heading">
+                How to read this result
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                What the description did and did not establish.
+              </p>
+            </div>
+          </div>
+          <div className="card-body space-y-3">
+            {contextNotes.map((note) => (
+              <div
+                className={`rounded-xl border px-4 py-3 ${
+                  note.satisfied
+                    ? 'border-line bg-subtle'
+                    : 'border-warn-line bg-warn-tint'
+                }`}
+                key={note.key}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <p
+                    className={`text-sm font-semibold ${
+                      note.satisfied ? 'text-ink' : 'text-warn-ink'
+                    }`}
+                  >
+                    {note.label_en}
+                  </p>
+                  {/* Stated as a fact about the text, not as a judgement about the
+                      person. "Not stated" is not "absent". */}
+                  <span
+                    className={`badge ${
+                      note.satisfied
+                        ? 'bg-surface text-ink-soft'
+                        : 'bg-surface text-warn-ink'
+                    }`}
+                  >
+                    {note.satisfied ? 'stated' : 'not stated'}
+                  </span>
+                </div>
+                <p
+                  className={`mt-1.5 text-sm leading-relaxed ${
+                    note.satisfied ? 'text-ink-soft' : 'text-warn-ink'
+                  }`}
+                >
+                  {note.note_en}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       ) : null}

@@ -275,7 +275,19 @@ export function buildAssessment(overrides: Partial<Assessment> = {}): Assessment
       ],
       modifiers: [],
       red_flags: [],
-      context_notes: [],
+      // The fixture text mentions no diabetes, so this mirrors what the real
+      // engine returns for it: the instrument was applied, and the description did
+      // not establish that it applies.
+      context_notes: [
+        {
+          key: 'diabetes_context',
+          label_en: 'Diabetes history stated',
+          satisfied: false,
+          note_en:
+            'No diabetes history was stated in the text. What was identified is a symptom pattern compatible with neuropathic features - it is not evidence of diabetes-associated neuropathy, which this description does not establish.',
+          matched_concepts: [],
+        },
+      ],
       limitations: ['This is a research prototype and does not diagnose diabetic neuropathy.'],
     },
     explanation: [

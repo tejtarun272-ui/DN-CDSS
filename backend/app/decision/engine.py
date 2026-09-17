@@ -287,11 +287,21 @@ def _evaluate_recommendation_predicates(
     assessed_items: int,
     red_flags_present: bool,
     escalated: bool,
+    satisfied_contexts: set[str],
     rule_key: str,
 ) -> bool:
     """All predicates in ``condition`` must hold (logical AND)."""
     for predicate, value in condition.items():
-        if predicate == "always":
+        if predicate == "requires_context":
+            # Generic over any key in `context_requirements`. The engine has no
+            # notion of what "diabetes_context" means; the ruleset does. That is
+            # what keeps the clinical judgement in data rather than in code.
+            if str(value) not in satisfied_contexts:
+                return False
+        elif predicate == "excludes_context":
+            if str(value) in satisfied_contexts:
+                return False
+        elif predicate == "always":
             if not bool(value):
                 return False
         elif predicate == "red_flags_present":
@@ -322,6 +332,8 @@ def _evaluate_recommendation_predicates(
                         "max_indicator_score",
                         "min_assessed_items",
                         "escalated",
+                        "requires_context",
+                        "excludes_context",
                     ],
                 },
             )
@@ -526,9 +538,16 @@ def evaluate(
     # -- context notes and limitations -------------------------------------
     limitations = [str(item).strip() for item in (definition.get("standing_limitations") or [])]
     context_notes: list[dict[str, Any]] = []
+    # Which contexts the text actually established. Tracked separately from the
+    # notes because a recommendation rule may depend on a context that carries no
+    # note, and because satisfaction is a fact about the text while a note is
+    # presentation.
+    satisfied_contexts: set[str] = set()
     for spec in definition.get("context_requirements") or []:
         concept_keys = [str(item) for item in (spec.get("concepts") or [])]
         present = [key for key in concept_keys if key in picture.present]
+        if present:
+            satisfied_contexts.add(str(spec.get("key", "")))
         if present:
             note = spec.get("when_present_note_en")
             if note:
@@ -583,6 +602,7 @@ def evaluate(
             assessed_items=assessed_items,
             red_flags_present=bool(red_flags),
             escalated=escalated,
+            satisfied_contexts=satisfied_contexts,
             rule_key=str(rule.get("key", "")),
         ):
             selected = rule

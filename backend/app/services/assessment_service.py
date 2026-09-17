@@ -358,6 +358,7 @@ def persist_assessment(
             components=[indicator.to_dict() for indicator in decision.indicators],
             modifiers=[modifier.to_dict() for modifier in decision.modifiers],
             red_flags=[flag.to_dict() for flag in decision.red_flags],
+            context_notes=decision.context_notes,
             limitations=decision.limitations,
         )
     )
@@ -654,7 +655,10 @@ def to_response(assessment: Assessment, settings: Settings | None = None) -> Ass
             indicators=list(row.components or []),
             modifiers=list(row.modifiers or []),
             red_flags=list(row.red_flags or []),
-            context_notes=[],
+            # Previously hardcoded to an empty list, which meant the engine computed
+            # the diabetes-context distinction on every assessment and it was
+            # discarded before any client could see it.
+            context_notes=list(row.context_notes or []),
             limitations=list(row.limitations or []),
         )
 

@@ -29,7 +29,7 @@
 # =============================================================================
 
 ruleset_key: mnsi_derived_free_text
-version: "1.0.0"
+version: "1.1.0"
 name: "MNSI-derived free-text symptom indicator scoring"
 is_active: true
 
@@ -440,15 +440,35 @@ context_requirements:
       - medical_history.type_1_diabetes
       - medical_history.type_2_diabetes
     when_present_note_en: >-
-      A history of diabetes was stated in the text, which is the context in which
-      these symptom indicators are interpreted.
+      A history of diabetes was stated in the text. The symptom indicators below
+      describe features that can occur in peripheral neuropathy, and the stated
+      diabetes history is the context in which a diabetes-specific screening
+      instrument applies to them.
+    when_present_note_hi: >-
+      विवरण में मधुमेह का इतिहास बताया गया है। नीचे दिए गए लक्षण संकेतक परिधीय
+      न्यूरोपैथी में दिखने वाली विशेषताएँ हैं, और बताया गया मधुमेह इतिहास ही वह
+      संदर्भ है जिसमें मधुमेह-विशिष्ट स्क्रीनिंग उपकरण लागू होता है।
     when_absent_note_en: >-
-      No diabetes history was stated in the text. The screening instrument this
-      assessment is derived from was developed for people with diabetes, so the
-      indicator count should be interpreted with that in mind.
+      No diabetes history was stated in the text. What was identified is a symptom
+      pattern compatible with neuropathic features - it is not evidence of
+      diabetes-associated neuropathy, which this description does not establish.
+      Burning, numbness and tingling in the feet have many causes besides diabetes,
+      including vitamin B12 deficiency, thyroid disease, alcohol use, medication
+      effects, nerve compression and inherited neuropathies. The screening
+      instrument this assessment derives from was developed for people with
+      diabetes, so its indicator count does not carry the same meaning here.
+    when_absent_note_hi: >-
+      विवरण में मधुमेह का इतिहास नहीं बताया गया। जो पाया गया वह न्यूरोपैथिक
+      विशेषताओं से मेल खाने वाला लक्षण पैटर्न है - यह मधुमेह-संबंधित न्यूरोपैथी का
+      प्रमाण नहीं है, जो इस विवरण से स्थापित नहीं होता। पैरों में जलन, सुन्नपन और
+      झुनझुनी के मधुमेह के अलावा और भी कई कारण होते हैं, जैसे विटामिन बी12 की कमी,
+      थायरॉइड रोग, शराब का सेवन, दवाओं का प्रभाव, तंत्रिका दबाव और आनुवंशिक
+      न्यूरोपैथी।
     when_absent_limitation: >-
-      Diabetes history was not mentioned, so the applicability of a
-      diabetes-specific screening instrument to this description is uncertain.
+      Diabetes history was not mentioned. A diabetes-specific screening instrument
+      was still applied, so the indicator count describes neuropathic features
+      rather than diabetes-associated neuropathy, and an alternative cause has not
+      been excluded.
 
   - key: body_location_context
     label_en: "Body location stated"
@@ -542,7 +562,23 @@ modifiers:
 #   max_indicator_score  : number
 #   min_assessed_items    : integer
 #   escalated            : bool   (any modifier with escalates_recommendation)
+#   requires_context     : key from context_requirements that must be satisfied
+#   excludes_context     : key from context_requirements that must NOT be satisfied
 #   always               : bool
+#
+# Why several rules come in pairs
+# -------------------------------
+# The score-based advice is split on `diabetes_context`, because wording that is
+# correct for one reader is wrong for the other. "Raise this at your next diabetes
+# review" presumes diabetes care that somebody who never mentioned diabetes may not
+# have, and following it would send them somewhere that cannot help. The paired rule
+# says the same clinical thing - get a foot and neurological examination - while
+# naming the right place to get it and stating that neuropathic symptoms have causes
+# other than diabetes.
+#
+# The engine knows nothing about what `diabetes_context` means. It only checks
+# whether the key is in the satisfied set, so this remains a clinical judgement
+# expressed in data.
 # ---------------------------------------------------------------------------
 recommendation_rules:
   - key: urgent_foot_assessment
@@ -558,8 +594,8 @@ recommendation_rules:
       का इंतजार न करें - जल्द ही डॉक्टर, मधुमेह क्लिनिक या फुट केयर सेवा से संपर्क करें।
 
   - key: clinical_evaluation_indicated
-    priority: 80
-    when: { min_indicator_score: 4 }
+    priority: 82
+    when: { min_indicator_score: 4, requires_context: diabetes_context }
     label_en: "Clinical evaluation for peripheral neuropathy is indicated"
     text_en: >-
       The number of symptom indicators identified supports arranging a clinical
@@ -570,9 +606,27 @@ recommendation_rules:
       जाँच कराना उचित है, जिसमें पैर और तंत्रिका परीक्षण शामिल हो। यह विवरण
       अपॉइंटमेंट पर साथ ले जाएँ।
 
+  - key: clinical_evaluation_indicated_cause_unknown
+    priority: 81
+    when: { min_indicator_score: 4, excludes_context: diabetes_context }
+    label_en: "Clinical evaluation for the cause of these symptoms is indicated"
+    text_en: >-
+      Several symptom indicators were identified, which supports arranging a
+      clinical evaluation including a foot and neurological examination. Because no
+      diabetes history was stated, that evaluation should establish the cause
+      rather than assume one: nerve symptoms like these are also caused by vitamin
+      B12 deficiency, thyroid disease, alcohol use, some medications and nerve
+      compression. See a doctor or a neurology service and bring this description.
+    text_hi: >-
+      कई लक्षण संकेतक मिले, जिनके आधार पर पैर और तंत्रिका परीक्षण सहित चिकित्सकीय
+      जाँच कराना उचित है। चूँकि मधुमेह का इतिहास नहीं बताया गया, इसलिए जाँच का
+      उद्देश्य कारण मान लेना नहीं बल्कि कारण पता करना होना चाहिए: ऐसे तंत्रिका
+      लक्षण विटामिन बी12 की कमी, थायरॉइड रोग, शराब, कुछ दवाओं और तंत्रिका दबाव से
+      भी होते हैं। डॉक्टर या तंत्रिका रोग सेवा से मिलें और यह विवरण साथ ले जाएँ।
+
   - key: discuss_at_next_review_escalated
-    priority: 70
-    when: { min_indicator_score: 2, escalated: true }
+    priority: 72
+    when: { min_indicator_score: 2, escalated: true, requires_context: diabetes_context }
     label_en: "Arrange review sooner than the next routine appointment"
     text_en: >-
       Symptom indicators were identified and the description suggests the problem
@@ -583,9 +637,25 @@ recommendation_rules:
       नियमित अपॉइंटमेंट से पहले जाँच कराना उचित होगा, जिसमें पैर और तंत्रिका
       परीक्षण शामिल हो।
 
+  - key: discuss_sooner_cause_unknown
+    priority: 71
+    when: { min_indicator_score: 2, escalated: true, excludes_context: diabetes_context }
+    label_en: "Arrange a medical review sooner rather than later"
+    text_en: >-
+      Symptom indicators were identified and the description suggests the problem
+      is progressing, so a medical review sooner rather than later is reasonable,
+      with a foot and neurological examination. No diabetes history was stated, so
+      the cause of these symptoms is not established by this description and is
+      worth investigating rather than assuming.
+    text_hi: >-
+      लक्षण संकेतक मिले हैं और विवरण से समस्या बढ़ने का संकेत मिलता है, इसलिए जल्दी
+      चिकित्सकीय जाँच कराना उचित होगा, जिसमें पैर और तंत्रिका परीक्षण शामिल हो।
+      मधुमेह का इतिहास नहीं बताया गया, इसलिए इन लक्षणों का कारण इस विवरण से तय नहीं
+      होता और उसे मान लेने की जगह जाँचना चाहिए।
+
   - key: discuss_at_next_review
-    priority: 60
-    when: { min_indicator_score: 1 }
+    priority: 62
+    when: { min_indicator_score: 1, requires_context: diabetes_context }
     label_en: "Discuss these symptoms at the next diabetes review"
     text_en: >-
       One or more symptom indicators were identified. Raise these symptoms at the
@@ -597,6 +667,26 @@ recommendation_rules:
       बताएँ और पैरों की जाँच के लिए कहें। टाइप 2 मधुमेह वाले सभी लोगों तथा पाँच
       वर्ष या अधिक समय से टाइप 1 मधुमेह वाले लोगों के लिए वार्षिक जाँच की सलाह दी
       जाती है।
+
+  - key: discuss_with_doctor_cause_unknown
+    priority: 61
+    when: { min_indicator_score: 1, excludes_context: diabetes_context }
+    label_en: "Discuss these symptoms with a doctor"
+    text_en: >-
+      One or more symptom indicators were identified. These are features that can
+      occur in peripheral neuropathy, and they have several possible causes - this
+      description does not identify which one applies. Discuss them with a doctor
+      and ask for a foot and neurological examination. If you do have diabetes and
+      simply did not mention it, say so, because annual assessment for distal
+      symmetric polyneuropathy is recommended for people with type 2 diabetes and
+      for people who have had type 1 diabetes for five years or more.
+    text_hi: >-
+      एक या अधिक लक्षण संकेतक मिले। ये परिधीय न्यूरोपैथी में दिख सकने वाली
+      विशेषताएँ हैं और इनके कई संभावित कारण होते हैं - इस विवरण से यह तय नहीं होता
+      कि कौन सा कारण लागू है। डॉक्टर से इन पर बात करें और पैर तथा तंत्रिका परीक्षण
+      के लिए कहें। यदि आपको मधुमेह है और आपने बताया नहीं, तो बताइए, क्योंकि टाइप 2
+      मधुमेह वाले लोगों तथा पाँच वर्ष या अधिक समय से टाइप 1 मधुमेह वाले लोगों के
+      लिए वार्षिक जाँच की सलाह दी जाती है।
 
   - key: no_indicators_identified
     priority: 10

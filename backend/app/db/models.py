@@ -786,6 +786,14 @@ class AssessmentDecision(Base):
     modifiers: Mapped[list[dict[str, Any]] | None] = mapped_column(SAJSON)
     #: Red flags requiring prompt review, as defined by the ruleset.
     red_flags: Mapped[list[dict[str, Any]] | None] = mapped_column(SAJSON)
+    #: Which interpretive contexts the text established, and which it did not.
+    #:
+    #: Clinically the most important field here after the score. The instrument this
+    #: ruleset derives from was developed for people with diabetes, so "four
+    #: indicators with a stated diabetes history" and "four indicators with no
+    #: diabetes mentioned" are different findings. Persisted rather than recomputed
+    #: so a stored assessment keeps the distinction it was actually given.
+    context_notes: Mapped[list[dict[str, Any]] | None] = mapped_column(SAJSON)
     limitations: Mapped[list[str] | None] = mapped_column(SAJSON)
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.current_timestamp()

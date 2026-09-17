@@ -188,6 +188,36 @@ describe('AnalysisPage', () => {
     expect(screen.getByText(/does not diagnose any condition/i)).toBeInTheDocument();
   });
 
+  it('separates neuropathic features from a diabetes-associated cause', async () => {
+    // The instrument this ruleset derives from was built for people with diabetes,
+    // so an unstated diabetes history changes how the score should be read. The
+    // engine has always computed this; it used to be discarded before rendering.
+    renderAnalysis(buildAssessment());
+    await screen.findByText(/decision support assessment/i);
+
+    expect(await screen.findByText(/how to read this result/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/compatible with neuropathic features/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/not evidence of diabetes-associated neuropathy/i),
+    ).toBeInTheDocument();
+    // "not stated" is a fact about the text, never a claim about the person.
+    expect(screen.getByText('not stated')).toBeInTheDocument();
+  });
+
+  it('omits the framing section for assessments that predate it', async () => {
+    // Rows created before context notes were persisted genuinely have none, and
+    // inventing one retrospectively would attribute today's ruleset to an older run.
+    const legacy = buildAssessment();
+    renderAnalysis({
+      ...legacy,
+      decision: { ...legacy.decision!, context_notes: [] },
+    });
+    await screen.findByText(/decision support assessment/i);
+    expect(screen.queryByText(/how to read this result/i)).not.toBeInTheDocument();
+  });
+
   it('offers the depth control here, where it actually applies', async () => {
     // It was removed from the application header, which implied a global scope it
     // never had. Removing it outright would have stranded the researcher-only

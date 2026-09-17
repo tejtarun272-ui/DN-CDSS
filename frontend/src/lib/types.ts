@@ -351,8 +351,29 @@ export interface Decision {
   indicators: Indicator[];
   modifiers: Modifier[];
   red_flags: RedFlag[];
-  context_notes: Array<Record<string, unknown>>;
+  context_notes: DecisionContextNote[];
   limitations: string[];
+}
+
+/**
+ * Whether the description established an interpretive context.
+ *
+ * The important one is `diabetes_context`. The screening instrument this ruleset
+ * derives from was developed for people with diabetes, so the same indicator count
+ * means different things depending on whether a diabetes history was stated. When it
+ * was not, `note_en` says that what was found is a symptom pattern compatible with
+ * neuropathic features rather than evidence of diabetes-associated neuropathy.
+ *
+ * `satisfied: false` means "the text did not say", never "the person does not have".
+ */
+export interface DecisionContextNote {
+  key: string;
+  label_en: string | null;
+  satisfied: boolean;
+  /** Wording from the versioned ruleset. Rendered verbatim. */
+  note_en: string;
+  /** Concept keys that established the context, empty when unsatisfied. */
+  matched_concepts: string[];
 }
 
 export interface ExplanationStep {
