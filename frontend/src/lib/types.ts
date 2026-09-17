@@ -871,3 +871,68 @@ export interface ConceptGraph {
   notes: string[];
   provenance: string;
 }
+
+// ---------------------------------------------------------------------------
+// Authentication
+//
+// Note what is absent from `AuthUser`: no phone number, no Google subject, no
+// email. The client is told *which* methods an account signs in with, not the
+// identifiers behind them, and there is no link to any assessment to expose.
+// ---------------------------------------------------------------------------
+export interface AuthMethod {
+  /** `phone` or `google`. */
+  method: string;
+  /** False when this server is missing the configuration the method needs. */
+  available: boolean;
+  /** Plain-language reason an unavailable method cannot be used. Shown as-is. */
+  note: string | null;
+  /**
+   * Non-secret values the browser legitimately needs: a Google OAuth client id,
+   * the expected code length, the resend cooldown. Never a client secret.
+   */
+  parameters: Record<string, unknown>;
+}
+
+export interface AuthCapabilities {
+  /** False when AUTH_ENABLED is off; the UI then offers no sign-in at all. */
+  enabled: boolean;
+  methods: AuthMethod[];
+  session_ttl_hours: number;
+  privacy_note: string;
+}
+
+export interface PhoneCodeChallenge {
+  /** e.g. `+91******3210`. The full number never comes back. */
+  phone_masked: string;
+  expires_at: string;
+  otp_length: number;
+  resend_after_seconds: number;
+  /**
+   * False when the server used its development transport, i.e. wrote the code to
+   * its log rather than sending an SMS. The UI must say so rather than telling the
+   * user to check a phone that will never ring.
+   */
+  delivers_to_handset: boolean;
+}
+
+export interface AuthUser {
+  id: string;
+  display_name: string | null;
+  /** Sign-in methods present on the account, e.g. `["phone"]`. */
+  methods: string[];
+  created_at: string;
+  last_seen_at: string | null;
+}
+
+export interface SessionGrant {
+  /** Returned exactly once, by the endpoint that mints it. Only its hash is stored. */
+  token: string;
+  expires_at: string;
+  issued_via: string;
+  user: AuthUser;
+}
+
+export interface CurrentSession {
+  authenticated: boolean;
+  user: AuthUser | null;
+}

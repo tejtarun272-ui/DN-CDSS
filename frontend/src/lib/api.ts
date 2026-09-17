@@ -12,8 +12,13 @@
  *   `knowledge_base_unavailable` and show a useful message rather than "failed".
  */
 
+import { getAuthToken } from './authToken';
 import { apiUrl, config } from './config';
 import type {
+  AuthCapabilities,
+  CurrentSession,
+  PhoneCodeChallenge,
+  SessionGrant,
   CareCapabilities,
   CareSearchResponse,
   CareSpecialty,
@@ -100,12 +105,18 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     else signal.addEventListener('abort', () => controller.abort(), { once: true });
   }
 
+  // Attached here rather than at each call site, so a new endpoint cannot forget
+  // it. Read per request, not captured once: signing out mid-session must take
+  // effect on the very next call.
+  const token = getAuthToken();
+
   let response: Response;
   try {
     response = await fetch(apiUrl(path), {
       method,
       headers: {
         Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -272,6 +283,40 @@ export const api = {
    * An empty `facilities` array is a SUCCESS meaning "nothing matched within the
    * radius" - only a genuine fault throws.
    */
+  /**
+   * Which sign-in methods this server can actually complete.
+   *
+   * Called before the login screen renders anything. A method whose configuration
+   * is missing arrives as `available: false` with a reason, so the UI can say why
+   * instead of offering a button that fails on click.
+   */
+  authCapabilities: () => request<AuthCapabilities>('/auth/capabilities'),
+
+  /** Send a one-time code. Never returns the code. */
+  requestPhoneCode: (phone: string) =>
+    request<PhoneCodeChallenge>('/auth/phone/request-code', {
+      method: 'POST',
+      body: { phone },
+    }),
+
+  verifyPhoneCode: (phone: string, code: string) =>
+    request<SessionGrant>('/auth/phone/verify', { method: 'POST', body: { phone, code } }),
+
+  /** Exchange a Google ID token for a session. The token is verified server-side. */
+  googleSignIn: (credential: string) =>
+    request<SessionGrant>('/auth/google', { method: 'POST', body: { credential } }),
+
+  /**
+   * Who the caller currently is.
+   *
+   * Returns `authenticated: false` with 200 rather than 401 for a missing or stale
+   * token, because this runs on every load and an anonymous visitor is normal.
+   */
+  currentSession: () => request<CurrentSession>('/auth/session'),
+
+  /** Revoke the current session. Always succeeds, so sign-out cannot get stuck. */
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
+
   careNearby: (params: {
     latitude: number;
     longitude: number;
@@ -310,6 +355,8 @@ export const queryKeys = {
   evaluation: ['evaluation'] as const,
   conceptGraph: (params: Record<string, unknown>) => ['knowledge', 'graph', params] as const,
   careCapabilities: ['care', 'capabilities'] as const,
+  authCapabilities: ['auth', 'capabilities'] as const,
+  authSession: ['auth', 'session'] as const,
   // Coordinates are rounded into the key by the caller, not stored here: a cache
   // key is still a record, and it should not pin a precise location.
   careNearby: (params: Record<string, unknown>) => ['care', 'nearby', params] as const,

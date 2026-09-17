@@ -25,6 +25,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { useMeta } from './MetaProvider';
+import { AccountButton } from './AccountButton';
 import { CommandPalette } from './CommandPalette';
 import { InterfaceLanguageSelector } from './LanguageSelector';
 import { ThemeToggle } from './ThemeToggle';
@@ -238,8 +239,9 @@ export function AppShell() {
 
               <InterfaceLanguageSelector className="hidden sm:inline-flex" />
               <ThemeToggle />
-              {/* The account control is added with the authentication work; a button
-                  that did nothing would be worse than an absent one. */}
+              {/* Renders nothing when the server has sign-in switched off, rather
+                  than a disabled control for a feature that does not exist. */}
+              <AccountButton />
 
               <button
                 aria-controls="mobile-nav"

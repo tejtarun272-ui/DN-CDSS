@@ -13,6 +13,7 @@ import { AppShell } from '@/components/AppShell';
 import { MetaProvider } from '@/components/MetaProvider';
 import { EmptyState } from '@/components/States';
 import { ApiError } from '@/lib/api';
+import { AuthProvider } from '@/lib/auth';
 import { AboutPage } from '@/pages/AboutPage';
 import { AnalysisPage } from '@/pages/AnalysisPage';
 import { AssessmentPage } from '@/pages/AssessmentPage';
@@ -23,6 +24,7 @@ import { HistoryPage } from '@/pages/HistoryPage';
 import { HomePage } from '@/pages/HomePage';
 import { CohortPage } from '@/pages/CohortPage';
 import { LanguageSupportPage } from '@/pages/LanguageSupportPage';
+import { LoginPage } from '@/pages/LoginPage';
 import { ModelInfoPage } from '@/pages/ModelInfoPage';
 
 export function createQueryClient(): QueryClient {
@@ -51,6 +53,10 @@ const queryClient = createQueryClient();
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Inside the query client on purpose: the provider reads sign-in
+          capabilities through React Query, so the login page and the header share
+          one cached answer instead of each asking the server. */}
+      <AuthProvider>
       <MetaProvider>
         <Routes>
           <Route element={<AppShell />}>
@@ -65,6 +71,11 @@ export function App() {
             <Route path="cohort" element={<CohortPage />} />
             <Route path="care" element={<CarePage />} />
             <Route path="about" element={<AboutPage />} />
+            {/* Not in the primary navigation: it is reached from the account
+                control, and only when the server has sign-in enabled. The route
+                exists unconditionally so a direct visit gets the honest
+                "not enabled here" panel instead of a 404. */}
+            <Route path="login" element={<LoginPage />} />
             {/* Legacy/alias paths kept so bookmarks do not break. */}
             <Route path="analysis" element={<Navigate to="/assessment" replace />} />
             <Route
@@ -79,6 +90,7 @@ export function App() {
           </Route>
         </Routes>
       </MetaProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

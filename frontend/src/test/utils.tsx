@@ -12,6 +12,7 @@ import { render, type RenderResult } from '@testing-library/react';
 import { vi } from 'vitest';
 
 import { MetaProvider } from '@/components/MetaProvider';
+import { AuthProvider } from '@/lib/auth';
 import { I18nProvider } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
 import { ViewModeProvider } from '@/lib/viewMode';
@@ -62,9 +63,15 @@ export function mockFetch(responses: MockResponse[]): ReturnType<typeof vi.fn> {
  * sections has to opt in, mirroring what a real reader has to do.
  *
  * `ThemeProvider` likewise: `useTheme` throws without it, so anything rendering the
- * application chrome needs it. The nesting order here mirrors `src/main.tsx`; if
- * that file changes, change this one too, or tests will pass against a provider
- * stack the application does not actually have.
+ * application chrome needs it. The nesting order here mirrors `src/main.tsx` and
+ * `src/App.tsx`; if either changes, change this one too, or tests will pass against
+ * a provider stack the application does not actually have.
+ *
+ * `AuthProvider` sits outermost, inside the query client, because that is where
+ * `App.tsx` puts it. It probes `/auth/capabilities` on mount, so a test whose fetch
+ * mock does not answer that route gets `enabled: false` - which is the real
+ * behaviour of a server with sign-in switched off, and means existing tests need no
+ * change.
  */
 function TestProviders({ children, route }: { children: ReactNode; route: string }) {
   const client = new QueryClient({
@@ -75,15 +82,17 @@ function TestProviders({ children, route }: { children: ReactNode; route: string
   });
   return (
     <QueryClientProvider client={client}>
-      <MetaProvider>
-        <ThemeProvider>
-          <ViewModeProvider>
-            <I18nProvider>
-              <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
-            </I18nProvider>
-          </ViewModeProvider>
-        </ThemeProvider>
-      </MetaProvider>
+      <AuthProvider>
+        <MetaProvider>
+          <ThemeProvider>
+            <ViewModeProvider>
+              <I18nProvider>
+                <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+              </I18nProvider>
+            </ViewModeProvider>
+          </ThemeProvider>
+        </MetaProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
