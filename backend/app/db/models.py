@@ -11,11 +11,14 @@ Reading order
 
 Design decisions worth knowing for the viva
 -------------------------------------------
-*No ``users`` table.* The system performs no authentication and deliberately
-collects no identifiers (no name, contact details or MRN). An assessment is
-pseudonymous: free-text symptoms plus timestamps. Adding an unused ``users``
-table would be dead schema and would invite storing PII the research design
-does not need. See ``docs/SECURITY.md``.
+*Identity is optional and separate from clinical data.* The system originally had
+no ``users`` table at all. It now has one, because sign-in was required, but the
+original property is preserved where it matters: **``assessments`` has no
+``user_id``**. Authentication controls who may use the application; it does not
+attach a person to their symptom text. So an assessment is still pseudonymous,
+and enabling sign-in does not convert the clinical corpus into identified health
+data. The identity tables are inert unless ``AUTH_ENABLED`` is true. See
+``docs/AUTHENTICATION.md`` and ``docs/SECURITY.md``.
 
 *Embeddings are stored as raw ``float32`` bytes* in a ``LargeBinary`` column
 alongside their dimension and the model that produced them, rather than in a
@@ -303,6 +306,148 @@ class DecisionRuleset(Base, TimestampMixin):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<DecisionRuleset {self.ruleset_key}@{self.version}>"
+
+
+# ===========================================================================
+# Identity
+# ===========================================================================
+# Deliberately minimal, and deliberately not joined to anything clinical. Three
+# tables: who exists, how they prove it, and which sessions are live. Nothing here
+# records a symptom, a score or an assessment id.
+
+
+class User(Base, TimestampMixin):
+    """An authenticated account.
+
+    Holds no clinical data and no profile beyond a display name, which is only ever
+    populated from what an identity provider supplied. There is no address, no date
+    of birth and no medical record number, because nothing in the application needs
+    them.
+    """
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    #: Whatever the provider gave us, if anything. Never required, never prompted for.
+    display_name: Mapped[str | None] = mapped_column(String(255))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    last_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+
+    identities: Mapped[list[UserIdentity]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+    sessions: Mapped[list[AuthSession]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<User {self.id}>"
+
+
+class UserIdentity(Base, TimestampMixin):
+    """One way a user can sign in.
+
+    Separate from :class:`User` so one person can hold both a phone and a Google
+    identity without duplicate accounts, and so revoking one method does not delete
+    the account.
+
+    ``subject`` is the provider's stable identifier: an E.164 phone number, or
+    Google's ``sub`` claim. Note that Google's ``sub`` is an opaque id rather than an
+    email address - the email is stored separately and only when the provider
+    reported it verified, because an unverified email is not an identity.
+    """
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        UniqueConstraint("provider", "subject", name="user_identities_provider_subject"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    #: ``phone`` | ``google``
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(320))
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_used_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(back_populates="identities")
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<UserIdentity {self.provider}>"
+
+
+class AuthSession(Base, TimestampMixin):
+    """A live sign-in.
+
+    The token itself is **never stored**. Only ``token_sha256`` is, so a database
+    dump does not hand out sessions. A plain SHA-256 is sufficient here precisely
+    because the token is 256 bits of randomness - there is nothing to brute-force,
+    unlike the six-digit codes in :class:`OtpChallenge`, which need a slow hash.
+
+    Sessions are rows rather than self-contained signed tokens so that logout and
+    revocation actually take effect immediately. A stateless JWT cannot be revoked
+    before it expires without a server-side blocklist, which is this table anyway.
+    """
+
+    __tablename__ = "auth_sessions"
+    __table_args__ = (Index("ix_auth_sessions_user_expires", "user_id", "expires_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_sha256: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    #: Which method issued it, so a user can see "signed in with Google".
+    issued_via: Mapped[str] = mapped_column(String(32), nullable=False)
+    expires_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    revoked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(back_populates="sessions")
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<AuthSession {self.id}>"
+
+
+class OtpChallenge(Base, TimestampMixin):
+    """A pending phone verification.
+
+    The code is stored as PBKDF2-HMAC-SHA256 over a per-row salt, not as a plain
+    hash. A six-digit code has only a million possible values, so an unsalted fast
+    digest of one is reversible on a laptop in under a second; the whole point of
+    hashing it would be lost.
+
+    ``attempts`` is enforced server-side and the row is consumed on success, so a
+    code cannot be replayed.
+    """
+
+    __tablename__ = "otp_challenges"
+    __table_args__ = (Index("ix_otp_challenges_phone_created", "phone_e164", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    #: E.164, e.g. ``+919876543210``. Normalised before storage so one number
+    #: cannot hold several concurrent challenges under different spellings.
+    phone_e164: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    code_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    code_salt: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: Recorded so a stored challenge can still be verified after the cost factor
+    #: is raised for new ones.
+    iterations: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    consumed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Which transport was asked to deliver it, for operational diagnosis.
+    transport: Mapped[str] = mapped_column(String(32), nullable=False)
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<OtpChallenge {self.id}>"
 
 
 # ===========================================================================
@@ -687,12 +832,16 @@ __all__ = [
     "AssessmentExplanation",
     "AssessmentRiskFactor",
     "AssessmentSymptom",
+    "AuthSession",
     "DecisionRuleset",
     "KnowledgeChunk",
     "KnowledgeDocument",
     "ModelPrediction",
     "ModelVersion",
+    "OtpChallenge",
     "RetrievalResult",
     "TerminologyConcept",
     "TerminologyVariant",
+    "User",
+    "UserIdentity",
 ]

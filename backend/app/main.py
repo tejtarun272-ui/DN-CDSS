@@ -34,6 +34,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routes import (
     assessment,
+    auth,
     care,
     health,
     insights,
@@ -133,7 +134,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=settings.cors_origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept", REQUEST_ID_HEADER],
+        # Authorization carries the session bearer token. Without it listed here the
+        # browser's preflight fails and every signed-in request is blocked before it
+        # is sent - a failure that looks like a backend bug from the console.
+        allow_headers=["Authorization", "Content-Type", "Accept", REQUEST_ID_HEADER],
         expose_headers=[REQUEST_ID_HEADER, "Location"],
         max_age=600,
     )
@@ -279,6 +283,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(languages.router, prefix=prefix)
     application.include_router(research.router, prefix=prefix)
     application.include_router(care.router, prefix=prefix)
+    application.include_router(auth.router, prefix=prefix)
 
     @application.get("/", include_in_schema=False)
     async def root() -> dict[str, Any]:

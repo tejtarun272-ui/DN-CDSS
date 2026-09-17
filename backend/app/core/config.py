@@ -84,6 +84,23 @@ class CareSearchProvider(StrEnum):
     GOOGLE_PLACES = "google_places"
 
 
+class OtpTransport(StrEnum):
+    """How a one-time code reaches the user.
+
+    ``LOG`` writes the code to the server log. The code is genuinely random and
+    genuinely verified - only the delivery channel is local - which makes the phone
+    flow testable without a paid SMS account. It refuses to run when ``APP_ENV`` is
+    ``production``, because a code in a log file is not a delivered code.
+
+    ``TWILIO`` sends a real SMS through Twilio's REST API using ``httpx``, which is
+    already a runtime dependency. It needs an account SID, an auth token and a
+    sending number.
+    """
+
+    LOG = "log"
+    TWILIO = "twilio"
+
+
 class VectorStoreBackend(StrEnum):
     """Vector index implementation.
 
@@ -286,6 +303,41 @@ class Settings(BaseSettings):
     #: disabled rather than silently returning nothing.
     care_search_enabled: bool = True
 
+    # -- authentication ----------------------------------------------------
+    # Off by default, and that default is the safe one for a research prototype:
+    # the system collects no identifiers unless an operator deliberately turns
+    # identity on. With this false, every endpoint behaves exactly as it did before
+    # authentication existed, and /auth/capabilities reports the feature as
+    # disabled rather than pretending a login screen will work.
+    #
+    # Enabling this introduces the project's first personal data - a phone number or
+    # a Google account - so docs/AUTHENTICATION.md records what is stored and why
+    # assessments are still not linked to a user.
+    auth_enabled: bool = False
+    #: How long an issued session stays valid. Sessions are revocable server-side.
+    auth_session_ttl_hours: int = Field(default=336, ge=1, le=8760)
+    #: OAuth client id for "Continue with Google". Public by design - it is sent to
+    #: the browser - unlike a client secret, which this flow never needs.
+    auth_google_client_id: str | None = None
+    auth_otp_transport: OtpTransport = OtpTransport.LOG
+    auth_otp_length: int = Field(default=6, ge=4, le=10)
+    auth_otp_ttl_seconds: int = Field(default=300, ge=30, le=1800)
+    #: Wrong guesses allowed before a challenge is burned. Low on purpose: a
+    #: six-digit code with unlimited attempts is not a secret.
+    auth_otp_max_attempts: int = Field(default=5, ge=1, le=20)
+    #: Codes one number may request per hour, so this cannot be used to bill an
+    #: operator's SMS account or to harass a phone.
+    auth_otp_max_per_hour: int = Field(default=5, ge=1, le=60)
+    auth_otp_resend_seconds: int = Field(default=30, ge=0, le=600)
+    #: Dialling code applied to a local number typed without one, e.g. ``+91``.
+    #: Unset means a number must be given in full international form; nothing is
+    #: assumed about where a user is.
+    auth_default_country_code: str | None = None
+    auth_twilio_account_sid: str | None = None
+    auth_twilio_auth_token: str | None = None
+    #: Sending number or messaging-service SID that Twilio should send from.
+    auth_twilio_from_number: str | None = None
+
     # ------------------------------------------------------------------
     # validators
     # ------------------------------------------------------------------
@@ -309,13 +361,47 @@ class Settings(BaseSettings):
             return None
         return value if value.is_absolute() else (REPO_ROOT / value).resolve()
 
-    @field_validator("clinical_model_revision", "retrieval_model_revision", "concept_model_name", mode="before")
+    @field_validator(
+        "clinical_model_revision",
+        "retrieval_model_revision",
+        "concept_model_name",
+        "auth_google_client_id",
+        "auth_default_country_code",
+        "auth_twilio_account_sid",
+        "auth_twilio_auth_token",
+        "auth_twilio_from_number",
+        mode="before",
+    )
     @classmethod
     def _empty_string_is_none(cls, value: object) -> object:
-        """Treat ``KEY=`` in a .env file as "unset" rather than empty string."""
+        """Treat ``KEY=`` in a .env file as "unset" rather than empty string.
+
+        This matters more for the auth settings than the model ones: a commented-out
+        credential left as ``AUTH_GOOGLE_CLIENT_ID=`` must read as "not configured",
+        so the capabilities endpoint reports Google as unavailable instead of
+        offering a button that fails on click.
+        """
         if isinstance(value, str) and not value.strip():
             return None
         return value
+
+    @field_validator("auth_default_country_code", mode="after")
+    @classmethod
+    def _validate_country_code(cls, value: str | None) -> str | None:
+        """A dialling code must look like one, or startup should say so."""
+        if value is None:
+            return None
+        candidate = value.strip()
+        if not candidate.startswith("+"):
+            candidate = f"+{candidate}"
+        digits = candidate[1:]
+        if not digits.isdigit() or not 1 <= len(digits) <= 4:
+            msg = (
+                "AUTH_DEFAULT_COUNTRY_CODE must be a dialling code such as '+91' "
+                f"(got {value!r})."
+            )
+            raise ValueError(msg)
+        return candidate
 
     @field_validator("clinical_model_local_path", "model_cache_dir", mode="before")
     @classmethod

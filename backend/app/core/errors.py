@@ -193,8 +193,76 @@ class CareSearchNotConfiguredError(AppError):
     )
 
 
+# ---------------------------------------------------------------------------
+# Authentication
+# ---------------------------------------------------------------------------
+# Separate codes for the same reason the care feature has three: the UI's correct
+# response differs. Disabled means hide the login route entirely. Not configured is
+# an operator problem the user cannot fix. Rate limited means wait, and the message
+# should say how long. An invalid code means try again with the same challenge; an
+# invalid session means start over.
+class AuthDisabledError(AppError):
+    """``AUTH_ENABLED`` is false."""
+
+    code = "auth_disabled"
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    user_message = "Sign-in is not enabled on this server."
+
+
+class AuthNotConfiguredError(AppError):
+    """The requested sign-in method needs configuration that is absent."""
+
+    code = "auth_not_configured"
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    user_message = (
+        "This sign-in method is not configured on this server. See "
+        "docs/AUTHENTICATION.md for how to enable it."
+    )
+
+
+class AuthUnavailableError(AppError):
+    """An external identity or messaging provider could not be reached."""
+
+    code = "auth_unavailable"
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    user_message = "Sign-in is temporarily unavailable. Please try again shortly."
+
+
+class AuthRateLimitedError(AppError):
+    """Too many codes requested, or too many wrong guesses."""
+
+    code = "auth_rate_limited"
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
+    user_message = "Too many attempts. Please wait before trying again."
+
+
+class AuthInvalidCredentialError(AppError):
+    """A one-time code or identity token did not verify."""
+
+    code = "auth_invalid_credential"
+    status_code = HTTPStatus.UNAUTHORIZED
+    # Deliberately does not say whether the code was wrong or the challenge had
+    # expired: distinguishing them tells an attacker which numbers have live
+    # challenges.
+    user_message = "That code is not valid. Please request a new one."
+
+
+class AuthSessionInvalidError(AppError):
+    """The presented session token is unknown, expired or revoked."""
+
+    code = "auth_session_invalid"
+    status_code = HTTPStatus.UNAUTHORIZED
+    user_message = "Your session has ended. Please sign in again."
+
+
 __all__ = [
     "AppError",
+    "AuthDisabledError",
+    "AuthInvalidCredentialError",
+    "AuthNotConfiguredError",
+    "AuthRateLimitedError",
+    "AuthSessionInvalidError",
+    "AuthUnavailableError",
     "CareSearchDisabledError",
     "CareSearchNotConfiguredError",
     "CareSearchUnavailableError",
