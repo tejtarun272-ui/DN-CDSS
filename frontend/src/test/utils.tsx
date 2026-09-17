@@ -13,6 +13,7 @@ import { vi } from 'vitest';
 
 import { MetaProvider } from '@/components/MetaProvider';
 import { I18nProvider } from '@/lib/i18n';
+import { ThemeProvider } from '@/lib/theme';
 import { ViewModeProvider } from '@/lib/viewMode';
 
 import type { Assessment, Meta } from '@/lib/types';
@@ -59,6 +60,11 @@ export function mockFetch(responses: MockResponse[]): ReturnType<typeof vi.fn> {
  * `ViewModeProvider` is here for the same reason - `useViewMode` throws without it.
  * It defaults to patient mode, which means a test that wants researcher-only
  * sections has to opt in, mirroring what a real reader has to do.
+ *
+ * `ThemeProvider` likewise: `useTheme` throws without it, so anything rendering the
+ * application chrome needs it. The nesting order here mirrors `src/main.tsx`; if
+ * that file changes, change this one too, or tests will pass against a provider
+ * stack the application does not actually have.
  */
 function TestProviders({ children, route }: { children: ReactNode; route: string }) {
   const client = new QueryClient({
@@ -70,11 +76,13 @@ function TestProviders({ children, route }: { children: ReactNode; route: string
   return (
     <QueryClientProvider client={client}>
       <MetaProvider>
-        <ViewModeProvider>
-          <I18nProvider>
-            <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
-          </I18nProvider>
-        </ViewModeProvider>
+        <ThemeProvider>
+          <ViewModeProvider>
+            <I18nProvider>
+              <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+            </I18nProvider>
+          </ViewModeProvider>
+        </ThemeProvider>
       </MetaProvider>
     </QueryClientProvider>
   );

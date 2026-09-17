@@ -115,7 +115,8 @@
     "skipToContent": "പ്രധാന ഉള്ളടക്കത്തിലേക്ക് പോകുക",
     "researchPrototype": "ഗവേഷണ പ്രോട്ടോടൈപ്പ്",
     "notDiagnostic": "ഇത് രോഗനിർണയ ഉപകരണമല്ല",
-    "apiUnreachable": "API ലഭ്യമല്ല"
+    "apiUnreachable": "API ലഭ്യമല്ല",
+    "tagline": "ഡയബറ്റിക് ന്യൂറോപ്പതി ക്ലിനിക്കൽ തീരുമാന സഹായം"
   },
   "viewMode": {
     "label": "അവതരണ മോഡ്",

@@ -11,6 +11,7 @@
  * the command that produces it.
  */
 
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bar,
@@ -69,6 +70,14 @@ export function DashboardPage() {
             Aggregates computed from stored assessments. Nothing on this page is simulated: if a
             figure is absent, the underlying data does not exist yet.
           </p>
+          {/*
+            The clinical cohort is a sub-view of this page rather than a top-level
+            destination, so it is reached from here instead of from the header.
+          */}
+          <Link className="btn-secondary mt-4 inline-flex" to="/cohort">
+            Clinical cohort reference
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
         </div>
       </header>
 

@@ -28,13 +28,21 @@ import { useMeta } from './MetaProvider';
 import { CommandPalette } from './CommandPalette';
 import { InterfaceLanguageSelector } from './LanguageSelector';
 import { ThemeToggle } from './ThemeToggle';
-import { ViewModeToggle } from './ViewModeToggle';
 import { StatusPill } from './ui';
 import { useI18n } from '@/lib/i18n';
 
 /**
- * Navigation. Labels are i18n keys, not literals, so the chrome follows the
- * selected interface language.
+ * Primary navigation. Labels are i18n keys, not literals, so the chrome follows
+ * the selected interface language.
+ *
+ * `/cohort` is deliberately absent. It is a research sub-view of the dashboard
+ * rather than a top-level destination, and ten items crowded the header at laptop
+ * widths. The route still exists and is linked from the Research Dashboard, so
+ * nothing became unreachable.
+ *
+ * The Patient/Researcher control also used to live in this header. It only ever
+ * changed the analysis page, so a header position implied a scope it did not have;
+ * it now sits beside the tabs it governs.
  */
 const NAV_ITEMS: Array<{ to: string; labelKey: string; end?: boolean }> = [
   { to: '/', labelKey: 'nav.home', end: true },
@@ -44,7 +52,6 @@ const NAV_ITEMS: Array<{ to: string; labelKey: string; end?: boolean }> = [
   { to: '/dashboard', labelKey: 'nav.dashboard' },
   { to: '/model', labelKey: 'nav.model' },
   { to: '/languages', labelKey: 'nav.languages' },
-  { to: '/cohort', labelKey: 'nav.cohort' },
   { to: '/care', labelKey: 'nav.care' },
   { to: '/about', labelKey: 'nav.about' },
 ];
@@ -174,13 +181,27 @@ export function AppShell() {
                 <span className="block truncate text-sm font-bold tracking-tight text-ink">
                   {appShortName}
                 </span>
+                {/*
+                  What the acronym stands for. The "research prototype, not
+                  diagnostic" cue that used to sit here moved to the badge on the
+                  right, so this line can be the product name without the header
+                  carrying two sentences of small print.
+                */}
                 <span className="hidden truncate text-xs text-muted sm:block">
-                  {t('shell.researchPrototype')} &middot; {t('shell.notDiagnostic')}
+                  {t('shell.tagline')}
                 </span>
               </span>
             </NavLink>
 
             <div className="flex items-center gap-2">
+              {/*
+                Kept above the fold on purpose. The full disclaimer is in the footer
+                of every page, but "this does not diagnose" should not require
+                scrolling to discover.
+              */}
+              <span className="badge hidden bg-warn-tint text-warn-ink md:inline-flex">
+                {t('shell.researchPrototype')}
+              </span>
               {meta?.app_env && meta.app_env !== 'production' ? (
                 <span className="badge hidden bg-subtle text-muted lg:inline-flex">
                   {meta.app_env}
@@ -215,13 +236,10 @@ export function AppShell() {
               */}
               <CommandPalette />
 
-              {/*
-                Who is reading. Same data either way - this decides how much of it
-                is disclosed, never what the API returns.
-              */}
-              <ViewModeToggle className="hidden md:inline-flex" />
               <InterfaceLanguageSelector className="hidden sm:inline-flex" />
               <ThemeToggle />
+              {/* The account control is added with the authentication work; a button
+                  that did nothing would be worse than an absent one. */}
 
               <button
                 aria-controls="mobile-nav"
@@ -283,12 +301,9 @@ export function AppShell() {
               {NAV_ITEMS.map((item) => (
                 <MobileNavItem end={item.end} key={item.to} label={t(item.labelKey)} to={item.to} />
               ))}
-              {/* The header has no room for these below md, so they live here. */}
-              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3 md:hidden">
-                <ViewModeToggle />
-                <span className="sm:hidden">
-                  <InterfaceLanguageSelector />
-                </span>
+              {/* The header has no room for this below sm, so it lives here. */}
+              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3 sm:hidden">
+                <InterfaceLanguageSelector />
               </div>
             </div>
           </nav>

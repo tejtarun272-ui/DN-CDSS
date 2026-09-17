@@ -21,6 +21,7 @@ import { EntityLegend, HighlightedText } from '@/components/HighlightedText';
 import { FootHealthFollowUp } from '@/components/FootHealthFollowUp';
 import { GridTexture } from '@/components/NeuralBackground';
 import { NextSteps } from '@/components/NextSteps';
+import { ViewModeToggle } from '@/components/ViewModeToggle';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { MeterBar, TabBar, tabId } from '@/components/ui';
 import { api, queryKeys } from '@/lib/api';
@@ -199,10 +200,18 @@ export function AnalysisPage() {
         }))}
       />
 
-      {/* Says what the current mode is doing, so hidden detail is never a mystery. */}
-      <p className="text-xs text-muted">
-        {isResearcher ? t('viewMode.researcherHint') : t('viewMode.patientHint')}
-      </p>
+      {/*
+        The depth control lives here rather than in the application header. It only
+        changes this page, and a global switch implied it applied everywhere. Placing
+        it beside the tabs it governs also keeps the researcher-only sections
+        reachable, which removing it outright would not.
+      */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-xs text-muted">
+          {isResearcher ? t('viewMode.researcherHint') : t('viewMode.patientHint')}
+        </p>
+        <ViewModeToggle className="shrink-0" />
+      </div>
 
       {/* One panel whose content changes, relabelled by the active tab. */}
       <div aria-labelledby={tabId(tab)} className="space-y-6" id="result-panel" role="tabpanel">

@@ -115,7 +115,8 @@
     "skipToContent": "ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ",
     "researchPrototype": "ಸಂಶೋಧನಾ ಮಾದರಿ",
     "notDiagnostic": "ಇದು ರೋಗನಿರ್ಣಯ ಸಾಧನವಲ್ಲ",
-    "apiUnreachable": "API ಲಭ್ಯವಿಲ್ಲ"
+    "apiUnreachable": "API ಲಭ್ಯವಿಲ್ಲ",
+    "tagline": "ಮಧುಮೇಹ ನರರೋಗ ವೈದ್ಯಕೀಯ ನಿರ್ಧಾರ ಬೆಂಬಲ"
   },
   "viewMode": {
     "label": "ಪ್ರಸ್ತುತಿ ಮೋಡ್",

@@ -8,7 +8,7 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 
@@ -186,5 +186,22 @@ describe('AnalysisPage', () => {
     // and must survive in the most restricted mode.
     expect(await screen.findByText(/what to do next/i)).toBeInTheDocument();
     expect(screen.getByText(/does not diagnose any condition/i)).toBeInTheDocument();
+  });
+
+  it('offers the depth control here, where it actually applies', async () => {
+    // It was removed from the application header, which implied a global scope it
+    // never had. Removing it outright would have stranded the researcher-only
+    // sections, so it has to be reachable from this page.
+    renderAnalysis(buildAssessment());
+    await screen.findByText(/decision support assessment/i);
+
+    const control = screen.getByRole('group', { name: /presentation mode/i });
+    expect(control).toBeInTheDocument();
+
+    // The accessible name carries both the full and short label, because jsdom
+    // applies no CSS and the responsive spans are therefore both present.
+    const user = userEvent.setup();
+    await user.click(within(control).getByRole('button', { name: /researcher/i }));
+    expect(await screen.findByRole('tab', { name: /technical detail/i })).toBeInTheDocument();
   });
 });

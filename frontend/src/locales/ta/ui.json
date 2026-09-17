@@ -115,7 +115,8 @@
     "skipToContent": "முதன்மை உள்ளடக்கத்திற்குச் செல்",
     "researchPrototype": "ஆய்வு முன்மாதிரி",
     "notDiagnostic": "இது நோயறிதல் கருவி அல்ல",
-    "apiUnreachable": "API கிடைக்கவில்லை"
+    "apiUnreachable": "API கிடைக்கவில்லை",
+    "tagline": "நீரிழிவு நரம்பு பாதிப்பு மருத்துவ முடிவு உதவி"
   },
   "viewMode": {
     "label": "காட்சி முறை",

@@ -122,7 +122,8 @@
     "skipToContent": "Skip to main content",
     "researchPrototype": "Research prototype",
     "notDiagnostic": "Not a diagnostic device",
-    "apiUnreachable": "API unreachable"
+    "apiUnreachable": "API unreachable",
+    "tagline": "Diabetic Neuropathy Clinical Decision Support"
   },
   "viewMode": {
     "label": "Presentation mode",
